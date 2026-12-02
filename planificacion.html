@@ -412,6 +412,31 @@ function renderZonaIzquierda(){
   }
   zIzq.appendChild(grid);
 }
+function renderPanel(){
+  var pan = document.getElementById('panelLateral'); pan.innerHTML='';
+  var pParts = diaSel.split('-');
+  var dtObj = new Date(parseInt(pParts[0],10), parseInt(pParts[1],10)-1, parseInt(pParts[2],10));
+  var semNum = getSemanaISO(dtObj);
+
+  var head = el('div','row');
+  var titBox = el('div');
+  titBox.appendChild(el('strong','','📅 '+diaSel+' · Semana '+semNum));
+  if(datosTurnos && Array.isArray(datosTurnos.festivos)){
+    var fObj = datosTurnos.festivos.find(function(f){return f.f===diaSel;});
+    if(fObj){
+      var fEl = el('div','','🔴 FESTIVO (Cuadrante): '+fObj.n);
+      fEl.style.cssText='color:#dc2626;font-weight:800;font-size:12px;margin-top:2px';
+      titBox.appendChild(fEl);
+    }
+  }
+  var btnsTop = el('div','no-p'); btnsTop.style.cssText='display:flex;gap:5px';
+  var bAdd = el('button','btn b2',formAbierto?'✕ Cerrar':'+ Añadir aquí');
+  bAdd.onclick = function(){formAbierto=!formAbierto; editId=null; renderPanel();};
+  var bDisp = el('button','btn b8',verDisponibilidad?'👷 Ocultar Plantilla':'👷 Ver Disponibles');
+  bDisp.onclick = function(){verDisponibilidad=!verDisponibilidad; renderPanel();};
+  btnsTop.append(bAdd, bDisp); head.append(titBox, btnsTop); pan.appendChild(head);
+
+
   if(formAbierto){
     var evEd = editId ? eventos.find(function(x){return x.id===editId;}) : null;
     var fBox = el('div'); fBox.style.cssText='background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:9px;margin-top:9px;display:flex;flex-direction:column;gap:6px;font-size:12px';
