@@ -1,3 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Mantenimiento - Jealsa Bodión</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+.top-nav{background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.nav-brand{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+.nav-btns{display:flex;gap:5px;flex-wrap:wrap}
+.nbtn{padding:6px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;background:#1e293b;color:#cbd5e1}
+.nbtn:hover,.nbtn.act{background:#0284c7;color:#fff}
+.container{padding:12px;max-width:1480px;margin:0 auto}
+.portal-hero{text-align:center;padding:24px 12px 14px}
+.portal-hero h1{margin:0 0 6px;font-size:22px;color:#0f172a}
+.portal-hero p{margin:0;color:#475569;font-size:13.5px}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:16px}
+.p-card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 4px 12px rgba(0,0,0,0.07);border:2px solid #e2e8f0;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.p-card:hover{border-color:#0284c7}
+.p-ico{font-size:32px}
+.p-tit{font-size:17px;font-weight:800;color:#0f172a}
+.p-desc{font-size:13px;color:#475569;line-height:1.4}
+.p-tag{align-self:flex-start;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;background:#e0f2fe;color:#0369a1}
+.box{background:#fff;padding:11px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.btn{padding:6px 10px;border:none;border-radius:5px;cursor:pointer;font-weight:700;font-size:12px;color:#fff}
+.b1{background:#1e3a8a}.b2{background:#16a34a}.b3{background:#0f766e}.b4{background:#dc2626}.b5{background:#64748b}.b6{background:#d97706}.b7{background:#7c3aed}.b8{background:#0284c7}
+.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-bottom:10px;background:#fff;padding:8px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.tab-btn{padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;cursor:pointer;flex-shrink:0}
+.tab-btn.active{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px}
+.t-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:800;font-size:11px;text-align:center;min-width:26px}
+.t-M{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.t-T{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
+.t-N{background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc}
+.t-JP{background:#f3e8ff;color:#6b21a8;border:1px solid #d8b4fe}
+.t-V{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.t-L{background:#ccfbf1;color:#115e59;border:1px solid #5eead4}
+.t-B{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+.inp-sm{padding:5px 6px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px}
+.inp-num{width:44px;padding:3px 4px;border:1px solid #94a3b8;border-radius:4px;font-weight:700;text-align:center;font-size:12px}
+.alerta-box{background:#fef2f2;border:1px solid #fca5a5;border-left:5px solid #dc2626;color:#991b1b;padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:8px}
+.ok-box{background:#f0fdf4;border:1px solid #86efac;border-left:5px solid #16a34a;color:#166534;padding:8px 10px;border-radius:6px;font-size:12px;margin-bottom:8px}
+table.mat-t{border-collapse:collapse;width:100%;font-size:11px;background:#fff}
+table.mat-t th,table.mat-t td{border:1px solid #cbd5e1;padding:4px 5px;text-align:center}
+table.mat-t th{background:#1e3a8a;color:#fff}
+table.mat-t td.nom-fijo{position:sticky;left:0;background:#f8fafc;font-weight:700;text-align:left;min-width:115px;z-index:5}
+.msg{position:fixed;bottom:14px;right:14px;background:#16a34a;color:#fff;padding:9px 14px;border-radius:6px;font-weight:700;display:none;z-index:999}
+@media print{.no-p,.top-nav,.tabs{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="msg" class="msg"></div>
+<div class="top-nav no-p">
+  <div class="nav-brand">🏭 MANTENIMIENTO BODIÓN</div>
+  <div class="nav-btns" id="topNavBtns"></div>
+</div>
+<div class="container" id="appRoot"></div>
+<script>
+var CLAVE_PORTAL = 'portal_mantenimiento_bodion_v1';
+
+var FESTIVOS_2027 = [
+  {f:'2027-01-01', n:'Año Nuevo'},
+  {f:'2027-01-06', n:'Epifanía del Señor (Reyes)'},
+  {f:'2027-03-19', n:'San José (Galicia)'},
+  {f:'2027-03-25', n:'Jueves Santo'},
+  {f:'2027-03-26', n:'Viernes Santo'},
+  {f:'2027-05-01', n:'Fiesta del Trabajo'},
+  {f:'2027-05-17', n:'Día das Letras Galegas'},
+  {f:'2027-07-16', n:'Virxe do Carme (Local Boiro)'},
+  {f:'2027-08-15', n:'Asunción de la Virgen'},
+  {f:'2027-08-31', n:'San Ramón (Local Boiro)'},
+  {f:'2027-10-12', n:'Fiesta Nacional de España'},
+  {f:'2027-11-01', n:'Todos los Santos'},
+  {f:'2027-12-06', n:'Día de la Constitución'},
+  {f:'2027-12-08', n:'Inmaculada Concepción'},
+  {f:'2027-12-25', n:'Natividad del Señor'}
+];
+
+var PERSONAL_CIERRE_INIT = [
+  {id:'t1', n:'Marcos', rol:'ENCARGADO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t2', n:'Esteban', rol:'ENCARGADO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t3', n:'Fran', rol:'ENCARGADO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t4', n:'Julian', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t5', n:'Peinado', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t6', n:'Manolo', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t7', n:'Toño', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t8', n:'David', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t9', n:'Fernando', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t10', n:'Ruben', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t11', n:'Trillo', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t12', n:'Fran Lopez', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t13', n:'Ruben Vila', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t14', n:'Pepe Torrado', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
+  {id:'t15', n:'Esteban Toucedo', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]}
+];
+var ROTACION_2027_A = [
+  ['1 NAV.','2027-01-04','2027-01-10',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'M',t6:'M',t7:'N (D-V)',t8:'N (L-S)',t9:'M',t10:'T',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['2','2027-01-11','2027-01-17',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'N (D-V)',t6:'N (L-S)',t7:'T',t8:'T',t9:'T',t10:'M',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}],
+  ['3','2027-01-18','2027-01-24',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'T',t6:'T',t7:'M',t8:'M',t9:'M',t10:'T',t11:'N (L-S)',t12:'N (D-V)',t13:'M',t14:'T',t15:'M'}],
+  ['4','2027-01-25','2027-01-31',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'M',t6:'M',t7:'T',t8:'N (D-V)',t9:'N (L-S)',t10:'M',t11:'T',t12:'T',t13:'T',t14:'M',t15:'JP'}],
+  ['5','2027-02-01','2027-02-07',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'T',t6:'N (L-S)',t7:'M',t8:'T',t9:'T',t10:'N (D-V)',t11:'M',t12:'M',t13:'M',t14:'T',t15:'M'}],
+  ['6','2027-02-08','2027-02-14',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'M',t6:'T',t7:'N (L-S)',t8:'M',t9:'M',t10:'T',t11:'N (D-V)',t12:'T',t13:'T',t14:'M',t15:'JP'}],
+  ['7','2027-02-15','2027-02-21',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'N (L-S)',t6:'M',t7:'T',t8:'T',t9:'N (D-V)',t10:'M',t11:'T',t12:'M',t13:'M',t14:'T',t15:'M'}],
+  ['8','2027-02-22','2027-02-28',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'T',t6:'N (D-V)',t7:'M',t8:'M',t9:'T',t10:'T',t11:'M',t12:'N (L-S)',t13:'T',t14:'M',t15:'JP'}],
+  ['9','2027-03-01','2027-03-07',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'M',t6:'T',t7:'N (D-V)',t8:'N (L-S)',t9:'M',t10:'M',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['10','2027-03-08','2027-03-14',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'N (D-V)',t6:'M',t7:'T',t8:'T',t9:'T',t10:'N (L-S)',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}],
+  ['11','2027-03-15','2027-03-21',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'T',t6:'N (L-S)',t7:'M',t8:'M',t9:'M',t10:'T',t11:'N (D-V)',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['12','2027-03-22','2027-03-28',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'M',t6:'T',t7:'T',t8:'N (D-V)',t9:'N (L-S)',t10:'M',t11:'T',t12:'M',t13:'T',t14:'M',t15:'JP'}],
+  ['13','2027-03-29','2027-04-04',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'T',t6:'M',t7:'M',t8:'T',t9:'T',t10:'N (D-V)',t11:'M',t12:'N (L-S)',t13:'M',t14:'T',t15:'M'}],
+  ['14','2027-04-05','2027-04-11',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'M',t6:'N (D-V)',t7:'N (L-S)',t8:'M',t9:'M',t10:'T',t11:'T',t12:'T',t13:'T',t14:'M',t15:'JP'}],
+  ['15','2027-04-12','2027-04-18',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'N (L-S)',t6:'T',t7:'T',t8:'T',t9:'N (D-V)',t10:'M',t11:'M',t12:'M',t13:'M',t14:'T',t15:'M'}],
+  ['16','2027-04-19','2027-04-25',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'T',t6:'M',t7:'M',t8:'M',t9:'T',t10:'T',t11:'N (L-S)',t12:'N (D-V)',t13:'T',t14:'M',t15:'JP'}],
+  ['17','2027-04-26','2027-05-02',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'M',t6:'N (L-S)',t7:'T',t8:'N (D-V)',t9:'M',t10:'M',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['18','2027-05-03','2027-05-09',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'N (D-V)',t6:'T',t7:'M',t8:'T',t9:'T',t10:'N (L-S)',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}],
+  ['19','2027-05-10','2027-05-16',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'T',t6:'M',t7:'N (L-S)',t8:'M',t9:'M',t10:'T',t11:'N (D-V)',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['20','2027-05-17','2027-05-23',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'M',t6:'N (D-V)',t7:'T',t8:'T',t9:'N (L-S)',t10:'M',t11:'T',t12:'M',t13:'T',t14:'M',t15:'JP'}],
+  ['21','2027-05-24','2027-05-30',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'T',t6:'T',t7:'M',t8:'M',t9:'T',t10:'N (D-V)',t11:'M',t12:'N (L-S)',t13:'M',t14:'T',t15:'M'}],
+  ['22','2027-05-31','2027-06-06',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'M',t6:'M',t7:'N (D-V)',t8:'N (L-S)',t9:'M',t10:'T',t11:'T',t12:'T',t13:'T',t14:'M',t15:'JP'}],
+  ['23','2027-06-07','2027-06-13',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'N (D-V)',t6:'N (L-S)',t7:'T',t8:'T',t9:'T',t10:'M',t11:'M',t12:'M',t13:'M',t14:'T',t15:'M'}],
+  ['24','2027-06-14','2027-06-20',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'T',t6:'T',t7:'M',t8:'M',t9:'M',t10:'T',t11:'N (L-S)',t12:'N (D-V)',t13:'T',t14:'M',t15:'JP'}],
+  ['25','2027-06-21','2027-06-27',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'M',t6:'M',t7:'T',t8:'N (D-V)',t9:'N (L-S)',t10:'M',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
+  ['26','2027-06-28','2027-07-04',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'T',t6:'N (D-V)',t7:'M',t8:'T',t9:'T',t10:'N (L-S)',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}]
+];
 var ROTACION_2027_B = [
   ['27 F. BOI','2027-07-05','2027-07-11',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'M',t6:'T',t7:'N (L-S)',t8:'M',t9:'M',t10:'T',t11:'N (D-V)',t12:'T',t13:'M',t14:'T',t15:'M'}],
   ['28','2027-07-12','2027-07-18',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'N (L-S)',t6:'M',t7:'T',t8:'T',t9:'N (D-V)',t10:'M',t11:'T',t12:'M',t13:'T',t14:'M',t15:'JP'}],
@@ -171,6 +297,246 @@ function renderHome(root){
   cRep.append(el('div','p-ico','🔩'),el('div','p-tit','Gestión de Repuestos y Pedidos'),el('div','p-desc','Control de stock crítico, consumos por línea y pedidos pendientes de recepción. (Próxima ampliación).'),el('span','p-tag','Próximamente'));
   cRep.onclick=function(){moduloActivo='REPUESTOS';renderApp();};
   grid.append(cTurnos,cPlan,cParada,cRep);root.appendChild(grid);
+}
+
+function renderTurnos(root){
+  var boxTop=el('div','box');
+  var r1=el('div','row');
+  r1.appendChild(el('strong','','🏭 Taller: Cierre (2027)'));
+  var grpTop=el('div','no-p');grpTop.style.cssText='display:flex;gap:6px;align-items:center';
+  var btnCfg=el('button','btn b5',cfgTurnosAbierta?'⚙️ Ocultar Ajustes ▲':'⚙️ Mínimos / Ajustes ▼');
+  btnCfg.onclick=function(){cfgTurnosAbierta=!cfgTurnosAbierta;renderApp();};
+  var btnPrt=el('button','btn b1','🖨️');btnPrt.onclick=function(){window.print();};
+  grpTop.append(btnCfg,btnPrt);r1.appendChild(grpTop);boxTop.appendChild(r1);
+  if(cfgTurnosAbierta){
+    var cfgPanel=el('div');cfgPanel.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px';
+    ['M','T','N'].forEach(function(k){
+      var lbl=k==='M'?'Mín. M:':(k==='T'?'Mín. T:':'Mín. N:');
+      var inp=el('input','inp-num');inp.type='number';inp.min='0';inp.value=pst.minimos[k];
+      inp.onchange=function(){pst.minimos[k]=parseInt(this.value,10)||0;renderApp();};
+      cfgPanel.append(el('span','',lbl),inp);
+    });
+    var inpMaxA=el('input','inp-num');inpMaxA.type='number';inpMaxA.min='1';inpMaxA.value=pst.maxAusentes;
+    inpMaxA.onchange=function(){pst.maxAusentes=parseInt(this.value,10)||1;renderApp();};
+    cfgPanel.append(el('span','','Máx. vac/lib:'),inpMaxA);boxTop.appendChild(cfgPanel);
+  }
+  root.appendChild(boxTop);
+  var tabs=el('div','tabs no-p');
+  [{id:'SEMANAL', lbl:'📆 Semanal'},{id:'AUSENCIAS', lbl:'🏖️ Vac/Bajas'},{id:'ANUAL_OP', lbl:'👤 Ficha Anual'},{id:'EQUIDAD', lbl:'⚖️ Equidad'},{id:'MATRIZ', lbl:'📊 52 Sem.'},{id:'FESTIVOS', lbl:'🗓️ Festivos ('+pst.festivos.length+')'}].forEach(function(si){
+    var b=el('button','tab-btn'+(subVistaTurnos===si.id?' active':''),si.lbl);
+    b.onclick=function(){subVistaTurnos=si.id;renderApp();};tabs.appendChild(b);
+  });
+  root.appendChild(tabs);
+  if(subVistaTurnos==='SEMANAL') renderTurnosSemanal(root);
+  else if(subVistaTurnos==='AUSENCIAS') renderTurnosAusencias(root);
+  else if(subVistaTurnos==='ANUAL_OP') renderTurnosFichaAnual(root);
+  else if(subVistaTurnos==='EQUIDAD') renderTurnosEquidad(root);
+  else if(subVistaTurnos==='MATRIZ') renderTurnosMatriz(root);
+  else if(subVistaTurnos==='FESTIVOS') renderTurnosFestivos(root);
+}
+function renderTurnosSemanal(root){
+  var sem=pst.semanas[semSelIdx]||pst.semanas[0], ev=evaluarSemana(sem);
+  var navS=el('div','box');
+  var rNav=el('div');rNav.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px';
+  var bPrev=el('button','btn b8','◀');bPrev.style.cssText='font-size:15px;padding:7px 12px';bPrev.onclick=function(){semSelIdx=Math.max(0,semSelIdx-1);renderApp();};
+  var selS=el('select','inp-sm');selS.style.cssText='font-weight:700;flex:1;max-width:260px;padding:7px';
+  pst.semanas.forEach(function(s,i){
+    var evI=evaluarSemana(s);
+    var op=el('option','',(evI.alertas.length?'⚠️ ':'✅ ')+'S'+s.num+' ('+s.ini.slice(5)+' → '+s.fin.slice(5)+')');
+    op.value=i;if(i===semSelIdx)op.selected=true;selS.appendChild(op);
+  });
+  selS.onchange=function(){semSelIdx=parseInt(this.value,10);renderApp();};
+  var bNext=el('button','btn b8','▶');bNext.style.cssText='font-size:15px;padding:7px 12px';bNext.onclick=function(){semSelIdx=Math.min(pst.semanas.length-1,semSelIdx+1);renderApp();};
+  rNav.append(bPrev,selS,bNext);
+
+  var rAccMob=el('div','no-p');rAccMob.style.cssText='display:flex;gap:6px;margin-top:8px;justify-content:space-between';
+  var btnHerra=el('button','btn b5',herraSemAbierta?'🛠️ Ocultar ▲':'🛠️ Fecha / Permuta / Nota ▼');btnHerra.style.flex='1';
+  btnHerra.onclick=function(){herraSemAbierta=!herraSemAbierta;renderApp();};
+  var btnWa=el('button','btn b2','📲 WhatsApp');
+  btnWa.onclick=function(){
+    var txt='*📅 TURNOS CIERRE - SEMANA '+sem.num+' ('+sem.ini+' al '+sem.fin+')*\n\n';
+    txt+='*☀️ MAÑANA:* '+ev.efectivos.M.map(function(x){return x.p.n+(x.p.rol==='ENCARGADO'?' (Enc.)':'');}).join(', ')+'\n';
+    txt+='*🌤️ TARDE:* '+ev.efectivos.T.map(function(x){return x.p.n+(x.p.rol==='ENCARGADO'?' (Enc.)':'');}).join(', ')+'\n';
+    txt+='*🌙 NOCHE:* '+ev.efectivos.N.map(function(x){return x.p.n+(x.p.rol==='ENCARGADO'?' (Enc.)':'')+(x.cod.indexOf('(')!==-1?' '+x.cod.slice(x.cod.indexOf('(')):'');}).join(', ')+'\n';
+    if(ev.efectivos.JP.length)txt+='*🟣 JP:* '+ev.efectivos.JP.map(function(x){return x.p.n;}).join(', ')+'\n';
+    if(ev.efectivos.ausentes.length)txt+='*🏖️ VAC/BAJAS:* '+ev.efectivos.ausentes.map(function(x){return x.p.n+' ['+x.est.txt+']';}).join(', ')+'\n';
+    if(sem.nota)txt+='\n*📝 NOTA:* '+sem.nota;
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){msg('Copiado para WhatsApp',true);});
+  };
+  rAccMob.append(btnHerra,btnWa);navS.append(rNav,rAccMob);
+
+  if(herraSemAbierta){
+    var panelH=el('div','no-p');panelH.style.cssText='margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;flex-direction:column;gap:7px;font-size:12px';
+    var rBusq=el('div');rBusq.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center';
+    rBusq.appendChild(el('strong','','🔍 Fecha:'));
+    var inpFBus=el('input','inp-sm');inpFBus.type='date';inpFBus.value=sem.ini;
+    var btnIrF=el('button','btn b1','Ir');
+    btnIrF.onclick=function(){var f=inpFBus.value;if(!f)return;var idxF=pst.semanas.findIndex(function(s){return f>=s.ini && f<=s.fin;});if(idxF>=0){semSelIdx=idxF;renderApp();msg('Semana del '+f,true);}else msg('Fuera de 2027');};
+    rBusq.append(inpFBus,btnIrF);
+
+    var rPerm=el('div');rPerm.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center';
+    rPerm.appendChild(el('strong','','🔄 Permuta:'));
+    var selP1=el('select','inp-sm'),selP2=el('select','inp-sm');
+    pst.personal.forEach(function(p){selP1.appendChild(new Option(p.n+' ('+(sem.asig[p.id]||'-')+')',p.id));selP2.appendChild(new Option(p.n+' ('+(sem.asig[p.id]||'-')+')',p.id));});
+    if(pst.personal[1])selP2.value=pst.personal[1].id;
+    var btnPerm=el('button','btn b7','Cambiar');
+    btnPerm.onclick=function(){
+      if(selP1.value===selP2.value)return msg('Elige dos distintos');
+      var pA=pst.personal.find(function(x){return x.id===selP1.value;}),pB=pst.personal.find(function(x){return x.id===selP2.value;});
+      var tA=sem.asig[pA.id],tB=sem.asig[pB.id];sem.asig[pA.id]=tB;sem.asig[pB.id]=tA;
+      pst.permutas.unshift({id:'pm'+Date.now(),sem:sem.num,ini:sem.ini,a:pA.n,b:pB.n,tA:tA,tB:tB});
+      renderApp();msg('Intercambiado: '+pA.n+' ↔ '+pB.n,true);
+    };
+    rPerm.append(selP1,el('span','','↔'),selP2,btnPerm);
+
+    var rNota=el('div');rNota.style.cssText='display:flex;gap:5px;align-items:center';
+    var inpNotaS=el('input','inp-sm');inpNotaS.style.flex='1';inpNotaS.placeholder='📝 Nota semanal (auditoría, arranque, refuerzo...)';inpNotaS.value=sem.nota||'';
+    inpNotaS.onchange=function(){sem.nota=this.value;savePortal();msg('Nota guardada',true);};
+    rNota.appendChild(inpNotaS);panelH.append(rBusq,rPerm,rNota);navS.appendChild(panelH);
+  }else if(sem.nota){
+    var nShow=el('div','','📝 '+sem.nota);nShow.style.cssText='margin-top:6px;font-size:11.5px;background:#fffbeb;padding:4px 8px;border-radius:5px;border:1px solid #fde68a';
+    navS.appendChild(nShow);
+  }
+  root.appendChild(navS);
+
+  var vacSemana=ev.efectivos.ausentes.filter(function(x){return x.est.tipo==='V'||x.est.tipo==='L';});
+  var encAus=ev.efectivos.ausentes.filter(function(x){return x.p.rol==='ENCARGADO';});
+  var alertasTot=ev.alertas.slice();
+  if(vacSemana.length>pst.maxAusentes)alertasTot.push('Solapamiento: '+vacSemana.length+' de vac/lib (máx. '+pst.maxAusentes+')');
+  if(encAus.length>=2)alertasTot.push(encAus.length+' encargados ausentes');
+
+  if(alertasTot.length>0) root.appendChild(el('div','alerta-box','⚠️ S'+sem.num+': '+alertasTot.join(' | ')));
+  else root.appendChild(el('div','ok-box','✅ S'+sem.num+' OK (M:'+ev.opsM+' · T:'+ev.opsT+' · N:'+ev.opsN+' · Aus:'+vacSemana.length+'/'+pst.maxAusentes+')'));
+
+  var grid=el('div','grid');
+  [{k:'M', tit:'☀️ MAÑANA', min:pst.minimos.M, cnt:ev.opsM, lista:ev.efectivos.M},{k:'T', tit:'🌤️ TARDE', min:pst.minimos.T, cnt:ev.opsT, lista:ev.efectivos.T},{k:'N', tit:'🌙 NOCHE', min:pst.minimos.N, cnt:ev.opsN, lista:ev.efectivos.N}].forEach(function(bl){
+    var falta=bl.cnt<bl.min, card=el('div','card');card.style.borderTop='5px solid '+(falta?'#dc2626':'#16a34a');
+    var h=el('div','row');h.append(el('strong','',bl.tit),el('span','t-badge '+(falta?'t-B':'t-V'),bl.cnt+' / mín. '+bl.min));card.appendChild(h);
+    bl.lista.forEach(function(item){
+      var rP=el('div','row');rP.style.cssText='padding:4px 6px;background:#f8fafc;border-radius:5px;font-size:12px';
+      var lblN=item.p.n+(item.p.rol==='ENCARGADO'?' ⭐':'')+(item.cod.indexOf('(')!==-1?' '+item.cod.slice(item.cod.indexOf('(')):'');
+      if(item.est.tipo==='PARCIAL') lblN+=' ['+item.est.txt+']';
+      var selT=el('select','inp-sm');
+      ['M','T','N','N (D-V)','N (L-S)','JP','LIBRE'].forEach(function(opC){var o=el('option','',opC);o.value=opC;if(item.cod===opC)o.selected=true;selT.appendChild(o);});
+      selT.onchange=function(){sem.asig[item.p.id]=this.value;renderApp();};
+      rP.append(el('span','',lblN),selT);card.appendChild(rP);
+    });
+    grid.appendChild(card);
+  });
+
+  if(ev.efectivos.JP.length>0 || ev.efectivos.ausentes.length>0){
+    var cardExtra=el('div','card');cardExtra.style.borderTop='5px solid #7c3aed';
+    cardExtra.appendChild(el('strong','','📋 JP y Ausencias'));
+    ev.efectivos.JP.forEach(function(it){var rJ=el('div','row');rJ.style.cssText='padding:4px 6px;background:#f3e8ff;border-radius:5px;font-size:12px';rJ.append(el('span','',it.p.n+' (JP)'),el('span','t-badge t-JP','JP'));cardExtra.appendChild(rJ);});
+    ev.efectivos.ausentes.forEach(function(it){var rA=el('div','row');rA.style.cssText='padding:4px 6px;background:#fef2f2;border-radius:5px;font-size:12px;color:#991b1b';rA.append(el('span','',it.p.n+' ('+it.cod+')'),el('strong','',it.est.txt));cardExtra.appendChild(rA);});
+    grid.appendChild(cardExtra);
+  }
+  root.appendChild(grid);
+
+  if(pst.permutas && pst.permutas.length>0){
+    var boxP=el('div','box');boxP.style.marginTop='10px';boxP.appendChild(el('strong','','🔄 Historial de Permutas'));
+    pst.permutas.forEach(function(pm,idx){
+      var rPm=el('div','row');rPm.style.cssText='font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0';
+      rPm.append(el('span','','S'+pm.sem+': '+pm.a+' ('+pm.tA+'→'+pm.tB+') ↔ '+pm.b+' ('+pm.tB+'→'+pm.tA+')'),el('button','btn b4 no-p','×'));
+      rPm.lastChild.style.padding='1px 6px';rPm.lastChild.onclick=function(){pst.permutas.splice(idx,1);renderApp();};
+      boxP.appendChild(rPm);
+    });
+    root.appendChild(boxP);
+  }
+}
+function renderTurnosAusencias(root){
+  var boxForm=el('div','box');
+  boxForm.appendChild(el('strong','','➕ Registrar Vacaciones o Días Libres (descuenta solo días laborables, excluyendo festivos y fines de semana)'));
+  var fRow=el('div');fRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px';
+  var selP=el('select','inp-sm');
+  pst.personal.forEach(function(p){var o=el('option','',p.n);o.value=p.id;selP.appendChild(o);});
+  var selTipo=el('select','inp-sm');
+  selTipo.append(new Option('🏖️ Vacaciones (V)','V'),new Option('📅 Días Libres (L)','L'));
+  var inpIni=el('input','inp-sm');inpIni.type='date';inpIni.value='2027-07-05';
+  var inpFin=el('input','inp-sm');inpFin.type='date';inpFin.value='2027-07-11';
+  var lblCalc=el('span','t-badge t-V','5 días laborables');
+  function updCalc(){var d=contarDiasLaborables(inpIni.value,inpFin.value);lblCalc.textContent=d+' días laborables';}
+  inpIni.onchange=updCalc;inpFin.onchange=updCalc;
+  var inpNota=el('input','inp-sm');inpNota.placeholder='Nota opcional...';
+  var btnAddA=el('button','btn b2','+ Descontar y Aplicar');
+  btnAddA.onclick=function(){
+    var d=contarDiasLaborables(inpIni.value,inpFin.value);
+    if(d<=0)return msg('Rango de fechas sin días laborables');
+    pst.ausencias.push({id:'au'+Date.now(),pid:selP.value,tipo:selTipo.value,ini:inpIni.value,fin:inpFin.value,dias:d,nota:inpNota.value.trim()});
+    renderApp();msg('Registrados '+d+' días laborables descontando festivos',true);
+  };
+  fRow.append(selP,selTipo,el('span','','Del:'),inpIni,el('span','','al:'),inpFin,lblCalc,inpNota,btnAddA);
+  boxForm.appendChild(fRow);root.appendChild(boxForm);
+
+  var boxAlta=el('div','box no-p');
+  var rAlta=el('div');rAlta.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  rAlta.appendChild(el('strong','','👷 Alta nuevo trabajador en Cierre:'));
+  var inpNom=el('input','inp-sm');inpNom.placeholder='Nombre y apellido...';
+  var selRol=el('select','inp-sm');selRol.append(new Option('Operario','OPERARIO'),new Option('Encargado','ENCARGADO'));
+  var inpV0=el('input','inp-num');inpV0.type='number';inpV0.value=22;
+  var inpL0=el('input','inp-num');inpL0.type='number';inpL0.value=10;
+  var btnAlta=el('button','btn b1','+ Añadir Plantilla');
+  btnAlta.onclick=function(){
+    if(!inpNom.value.trim())return;
+    var nid='t'+Date.now();
+    pst.personal.push({id:nid,n:inpNom.value.trim(),rol:selRol.value,vacTot:parseInt(inpV0.value,10)||0,libTot:parseInt(inpL0.value,10)||0,bajas:[]});
+    pst.semanas.forEach(function(s){s.asig[nid]='M';});
+    renderApp();msg('Trabajador añadido a plantilla',true);
+  };
+  rAlta.append(inpNom,selRol,el('span','','Vac:'),inpV0,el('span','','Libres:'),inpL0,btnAlta);
+  boxAlta.appendChild(rAlta);root.appendChild(boxAlta);
+
+  var grid=el('div','grid');
+  pst.personal.forEach(function(p){
+    if(!Array.isArray(p.bajas))p.bajas=[];
+    var sal=saldoPersona(p);
+    var card=el('div','card');if(p.bajas.length>0)card.style.borderLeft='5px solid #dc2626';
+    var h=el('div','row');
+    h.append(el('strong','',(p.bajas.length>0?'🚫 ':'👷 ')+p.n+(p.rol==='ENCARGADO'?' ⭐':'')),el('div'));
+    var btnRes=el('button','btn b8','📊 Resumen Anual');btnRes.style.marginRight='5px';
+    btnRes.onclick=function(){tecAnualSel=p.id;subVistaTurnos='ANUAL_OP';renderApp();};
+    var btnDelP=el('button','btn b4','🗑️');
+    btnDelP.onclick=function(){if(confirm('¿Eliminar a '+p.n+' de la plantilla?')){pst.personal=pst.personal.filter(function(x){return x.id!==p.id;});renderApp();}};
+    h.lastChild.append(btnRes,btnDelP);
+    card.appendChild(h);
+
+    var rBolsa=el('div');rBolsa.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#f8fafc;padding:6px;border-radius:6px;font-size:12px';
+    var iVac=el('input','inp-num');iVac.type='number';iVac.value=p.vacTot;iVac.onchange=function(){p.vacTot=parseInt(this.value,10)||0;renderApp();};
+    var iLib=el('input','inp-num');iLib.type='number';iLib.value=p.libTot;iLib.onchange=function(){p.libTot=parseInt(this.value,10)||0;renderApp();};
+    rBolsa.append(el('span','','🏖️ Vac:'),iVac,el('span','t-badge '+(sal.vacRest<0?'t-B':'t-V'),'Quedan: '+sal.vacRest),el('span','','| 📅 Lib:'),iLib,el('span','t-badge '+(sal.libRest<0?'t-B':'t-L'),'Quedan: '+sal.libRest));
+    card.appendChild(rBolsa);
+
+    var rBaja=el('div');rBaja.style.cssText='display:flex;gap:4px;flex-wrap:wrap;align-items:center;background:#fef2f2;padding:6px;border-radius:6px;font-size:11.5px';
+    var inpMot=el('input','inp-sm');inpMot.placeholder='Motivo baja / no disp...';inpMot.style.width='125px';
+    var inpB1=el('input','inp-sm');inpB1.type='date';inpB1.value='2027-01-04';
+    var inpB2=el('input','inp-sm');inpB2.type='date';inpB2.value='2027-01-10';
+    var btnAddB=el('button','btn b4','+ Añadir Baja');
+    btnAddB.onclick=function(){
+      p.bajas.push({id:'b'+Date.now(),motivo:inpMot.value.trim()||'Baja / No disponible',ini:inpB1.value,fin:inpB2.value});
+      renderApp();msg('Baja registrada para '+p.n,true);
+    };
+    rBaja.append(inpMot,inpB1,inpB2,btnAddB);
+    card.appendChild(rBaja);
+
+    p.bajas.forEach(function(b){
+      var rBL=el('div','row');rBL.style.cssText='font-size:11.5px;padding:3px 6px;background:#fee2e2;color:#991b1b;border-radius:4px';
+      rBL.append(el('span','','🚫 '+b.motivo+': '+b.ini+' → '+b.fin),el('button','btn b4','×'));
+      rBL.lastChild.style.padding='1px 6px';
+      rBL.lastChild.onclick=function(){p.bajas=p.bajas.filter(function(x){return x.id!==b.id;});renderApp();};
+      card.appendChild(rBL);
+    });
+
+    var misAus=pst.ausencias.filter(function(a){return a.pid===p.id;});
+    misAus.forEach(function(a){
+      var rA=el('div','row');rA.style.cssText='font-size:11.5px;padding:3px 6px;border-bottom:1px dashed #cbd5e1';
+      rA.append(el('span','',(a.tipo==='V'?'🏖️ Vacaciones: ':'📅 Libre: ')+a.ini+' → '+a.fin+' ('+a.dias+'d)'+(a.nota?' · '+a.nota:'')),el('button','btn b4','×'));
+      rA.lastChild.style.padding='1px 6px';
+      rA.lastChild.onclick=function(){pst.ausencias=pst.ausencias.filter(function(x){return x.id!==a.id;});renderApp();};
+      card.appendChild(rA);
+    });
+    grid.appendChild(card);
+  });
+  root.appendChild(grid);
 }
 function renderTurnosFichaAnual(root){
   var boxSel=el('div','box');
