@@ -15,7 +15,7 @@ body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:0;color:#1e293b
 .portal-hero{text-align:center;padding:24px 12px 14px}
 .portal-hero h1{margin:0 0 6px;font-size:22px;color:#0f172a}
 .portal-hero p{margin:0;color:#475569;font-size:13.5px}
-.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:16px}
+.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
 .p-card{background:#fff;border-radius:12px;padding:18px;box-shadow:0 4px 12px rgba(0,0,0,0.07);border:2px solid #e2e8f0;cursor:pointer;display:flex;flex-direction:column;gap:8px}
 .p-card:hover{border-color:#0284c7}
 .p-ico{font-size:32px}
@@ -96,6 +96,7 @@ var PERSONAL_CIERRE_INIT = [
   {id:'t14', n:'Pepe Torrado', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]},
   {id:'t15', n:'Esteban Toucedo', rol:'OPERARIO', vacTot:22, libTot:10, bajas:[]}
 ];
+
 var ROTACION_2027_A = [
   ['1 NAV.','2027-01-04','2027-01-10',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'M',t6:'M',t7:'N (D-V)',t8:'N (L-S)',t9:'M',t10:'T',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
   ['2','2027-01-11','2027-01-17',{t1:'N',t2:'M',t3:'T',t4:'M',t5:'N (D-V)',t6:'N (L-S)',t7:'T',t8:'T',t9:'T',t10:'M',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}],
@@ -152,6 +153,7 @@ var ROTACION_2027_B = [
   ['51 NAV.','2027-12-20','2027-12-26',{t1:'T',t2:'N',t3:'M',t4:'M',t5:'M',t6:'T',t7:'N (D-V)',t8:'N (L-S)',t9:'M',t10:'M',t11:'T',t12:'T',t13:'M',t14:'T',t15:'M'}],
   ['52 NAV.','2027-12-27','2028-01-02',{t1:'M',t2:'T',t3:'N',t4:'M',t5:'N (D-V)',t6:'M',t7:'T',t8:'T',t9:'T',t10:'N (L-S)',t11:'M',t12:'M',t13:'T',t14:'M',t15:'JP'}]
 ];
+
 function initPortal(){
   var todasSemanas = ROTACION_2027_A.concat(ROTACION_2027_B).map(function(r, i){
     return {id:'s'+(i+1), num:r[0], ini:r[1], fin:r[2], asig:JSON.parse(JSON.stringify(r[3])), nota:''};
@@ -172,6 +174,7 @@ try{var rawP = window.localStorage ? window.localStorage.getItem(CLAVE_PORTAL) :
 if(!pst || !pst.semanas || !pst.personal) pst = initPortal();
 if(!Array.isArray(pst.ausencias)) pst.ausencias = [];
 if(!Array.isArray(pst.permutas)) pst.permutas = [];
+
 if(pst.maxAusentes === undefined) pst.maxAusentes = 2;
 pst.personal.forEach(function(p){if(!Array.isArray(p.bajas))p.bajas=[];});
 
@@ -193,8 +196,9 @@ function pullTurnosFB(){
       if(j !== _fbTLast){
         _fbTLast = j; pst = d;
         if(!Array.isArray(pst.ausencias)) pst.ausencias = [];
-        if(!Array.isArray(pst.permutas)) pst.permutas = [];
-        if(!Array.isArray(pst.festivos)) pst.festivos = JSON.parse(JSON.stringify(FESTIVOS_2027));
+if(!Array.isArray(pst.permutas)) pst.permutas = [];
+if(!Array.isArray(pst.festivos)) pst.festivos = JSON.parse(JSON.stringify(FESTIVOS_2027));
+
         pst.personal.forEach(function(p){if(!Array.isArray(p.bajas))p.bajas=[];});
         _fbTBlock = true; renderApp(); _fbTBlock = false;
       }
@@ -259,13 +263,9 @@ function evaluarSemana(sem){
 }
 function renderNav(){
   var nav=document.getElementById('topNavBtns');nav.innerHTML='';
-  [{id:'HOME', lbl:'🏠 Inicio'},{id:'TURNOS', lbl:'📅 Turnos 2027'},{id:'PLANIFICACION', lbl:'📆 Planificación'},{id:'PARADA', lbl:'🔧 Parada'},{id:'REPUESTOS', lbl:'🔩 Repuestos'}].forEach(function(it){
+  [{id:'HOME', lbl:'🏠 Inicio'},{id:'TURNOS', lbl:'📅 Turnos 2027'},{id:'PARADA', lbl:'🔧 Parada'},{id:'REPUESTOS', lbl:'🔩 Repuestos'}].forEach(function(it){
     var b=el('button','nbtn'+(moduloActivo===it.id?' act':''),it.lbl);
-    b.onclick=function(){
-      if(it.id==='PLANIFICACION'){window.location.href='planificacion.html';return;}
-      if(it.id==='PARADA'){window.location.href='parada.html';return;}
-      moduloActivo=it.id;renderApp();
-    };
+    b.onclick=function(){moduloActivo=it.id;renderApp();};
     nav.appendChild(b);
   });
   var bSave=el('button','nbtn','💾 Guardar');bSave.style.background='#16a34a';bSave.style.color='#fff';
@@ -275,8 +275,9 @@ function renderNav(){
   inpF.onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(d&&d.semanas&&d.personal){pst=d;renderApp();msg('Datos cargados',true);}}catch(err){msg('Archivo inválido');}};r.readAsText(f);};
   bLoad.onclick=function(){inpF.click();};
   var bInit=el('button','nbtn','⚡ Cargar 2027');bInit.style.background='#d97706';bInit.style.color='#fff';
-  bInit.onclick=function(){pst=initPortal();renderApp();msg('52 semanas y plantilla 2027 cargadas y subidas a la nube',true);};
-  nav.append(bInit,bSave,bLoad,inpF);
+bInit.onclick=function(){pst=initPortal();renderApp();msg('52 semanas y plantilla 2027 cargadas y subidas a la nube',true);};
+nav.append(bInit,bSave,bLoad,inpF);
+
 }
 
 function renderHome(root){
@@ -287,16 +288,13 @@ function renderHome(root){
   var cTurnos=el('div','p-card');
   cTurnos.append(el('div','p-ico','📅'),el('div','p-tit','Cuadrante Anual de Turnos 2027'),el('div','p-desc','Rotación semanal y anual de Cierre (52 semanas), mínimos con alertas, vacaciones/libres descontando festivos, bajas múltiples y pluses.'),el('span','p-tag','Activo · Taller Cierre'));
   cTurnos.onclick=function(){moduloActivo='TURNOS';renderApp();};
-  var cPlan=el('div','p-card');
-  cPlan.append(el('div','p-ico','📆'),el('div','p-tit','Planificación Anual y Auditorías'),el('div','p-desc','Calendario anual con nº de semana, paradas programadas, actuaciones, auditorías, avisos de proximidad y envío a WhatsApp.'),el('span','p-tag','Activo · Conectado a Turnos'));
-  cPlan.onclick=function(){window.location.href='planificacion.html';};
   var cParada=el('div','p-card');
   cParada.append(el('div','p-ico','🔧'),el('div','p-tit','Parada de Mantenimiento'),el('div','p-desc','Acceso directo al cuadrante de parada, cronograma diario, contratas, costes y seguimiento de actuaciones PAR.'),el('span','p-tag','En producción (parada.html)'));
-  cParada.onclick=function(){window.location.href='parada.html';};
+  cParada.onclick=function(){moduloActivo='PARADA';renderApp();};
   var cRep=el('div','p-card');
   cRep.append(el('div','p-ico','🔩'),el('div','p-tit','Gestión de Repuestos y Pedidos'),el('div','p-desc','Control de stock crítico, consumos por línea y pedidos pendientes de recepción. (Próxima ampliación).'),el('span','p-tag','Próximamente'));
   cRep.onclick=function(){moduloActivo='REPUESTOS';renderApp();};
-  grid.append(cTurnos,cPlan,cParada,cRep);root.appendChild(grid);
+  grid.append(cTurnos,cParada,cRep);root.appendChild(grid);
 }
 
 function renderTurnos(root){
@@ -308,6 +306,7 @@ function renderTurnos(root){
   btnCfg.onclick=function(){cfgTurnosAbierta=!cfgTurnosAbierta;renderApp();};
   var btnPrt=el('button','btn b1','🖨️');btnPrt.onclick=function(){window.print();};
   grpTop.append(btnCfg,btnPrt);r1.appendChild(grpTop);boxTop.appendChild(r1);
+
   if(cfgTurnosAbierta){
     var cfgPanel=el('div');cfgPanel.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px';
     ['M','T','N'].forEach(function(k){
@@ -319,14 +318,17 @@ function renderTurnos(root){
     var inpMaxA=el('input','inp-num');inpMaxA.type='number';inpMaxA.min='1';inpMaxA.value=pst.maxAusentes;
     inpMaxA.onchange=function(){pst.maxAusentes=parseInt(this.value,10)||1;renderApp();};
     cfgPanel.append(el('span','','Máx. vac/lib:'),inpMaxA);boxTop.appendChild(cfgPanel);
+
   }
   root.appendChild(boxTop);
+
   var tabs=el('div','tabs no-p');
   [{id:'SEMANAL', lbl:'📆 Semanal'},{id:'AUSENCIAS', lbl:'🏖️ Vac/Bajas'},{id:'ANUAL_OP', lbl:'👤 Ficha Anual'},{id:'EQUIDAD', lbl:'⚖️ Equidad'},{id:'MATRIZ', lbl:'📊 52 Sem.'},{id:'FESTIVOS', lbl:'🗓️ Festivos ('+pst.festivos.length+')'}].forEach(function(si){
     var b=el('button','tab-btn'+(subVistaTurnos===si.id?' active':''),si.lbl);
     b.onclick=function(){subVistaTurnos=si.id;renderApp();};tabs.appendChild(b);
   });
   root.appendChild(tabs);
+
   if(subVistaTurnos==='SEMANAL') renderTurnosSemanal(root);
   else if(subVistaTurnos==='AUSENCIAS') renderTurnosAusencias(root);
   else if(subVistaTurnos==='ANUAL_OP') renderTurnosFichaAnual(root);
@@ -538,6 +540,7 @@ function renderTurnosAusencias(root){
   });
   root.appendChild(grid);
 }
+
 function renderTurnosFichaAnual(root){
   var boxSel=el('div','box');
   var r=el('div','row');
@@ -587,7 +590,6 @@ function renderTurnosFichaAnual(root){
   });
   root.appendChild(gridS);
 }
-
 function renderTurnosEquidad(root){
   var box=el('div','box');
   var h=el('div','row');
@@ -672,6 +674,13 @@ function renderTurnosFestivos(root){
   root.appendChild(box);
 }
 
+function renderParadaEmbed(root){
+  var ifr=document.createElement('iframe');
+  ifr.src='parada.html';
+  ifr.style.cssText='width:100%;height:calc(100vh - 68px);border:none;border-radius:8px;background:#fff';
+  root.appendChild(ifr);
+}
+
 function renderRepuestos(root){
   var box=el('div','box');
   box.innerHTML='<h3>🔩 Módulo: Gestión de Repuestos y Pedidos</h3><p>Espacio preparado para la siguiente fase del Portal de Mantenimiento Bodión.</p>';
@@ -684,10 +693,39 @@ function renderApp(){
   var root=document.getElementById('appRoot');root.innerHTML='';
   if(moduloActivo==='HOME') renderHome(root);
   else if(moduloActivo==='TURNOS') renderTurnos(root);
+  else if(moduloActivo==='PARADA') renderParadaEmbed(root);
   else if(moduloActivo==='REPUESTOS') renderRepuestos(root);
 }
 
 renderApp();
+var _origRenderNav = renderNav;
+renderNav = function() {
+  _origRenderNav();
+  var nav = document.getElementById('topNavBtns');
+  var bPlan = el('button', 'nbtn', '📆 Planificación');
+  bPlan.onclick = function() { window.location.href = 'planificacion.html'; };
+  nav.insertBefore(bPlan, nav.children[2]);
+};
+
+var _origRenderHome = renderHome;
+renderHome = function(root) {
+  _origRenderHome(root);
+  var grid = root.querySelector('.portal-grid');
+  if (grid) {
+    var cPlan = el('div', 'p-card');
+    cPlan.append(
+      el('div', 'p-ico', '📆'),
+      el('div', 'p-tit', 'Planificación Anual y Auditorías'),
+      el('div', 'p-desc', 'Calendario anual con nº de semana, paradas programadas, actuaciones, auditorías, avisos de proximidad y envío a WhatsApp.'),
+      el('span', 'p-tag', 'Activo · Conectado a Turnos')
+    );
+    cPlan.onclick = function() { window.location.href = 'planificacion.html'; };
+    grid.insertBefore(cPlan, grid.children[1]);
+  }
+};
+
+renderApp();
+
 </script>
 </body>
 </html>
