@@ -261,13 +261,16 @@ function evaluarSemana(sem){
   if(opsN<pst.minimos.N)alertas.push('Noche: '+opsN+' op. (mín. '+pst.minimos.N+')');
   return {efectivos:efectivos, opsM:opsM, opsT:opsT, opsN:opsN, alertas:alertas};
 }
-function renderNav(){
-  var nav=document.getElementById('topNavBtns');nav.innerHTML='';
-  [{id:'HOME', lbl:'🏠 Inicio'},{id:'TURNOS', lbl:'📅 Turnos 2027'},{id:'PARADA', lbl:'🔧 Parada'},{id:'REPUESTOS', lbl:'🔩 Repuestos'}].forEach(function(it){
+  [{id:'HOME', lbl:'🏠 Inicio'},{id:'TURNOS', lbl:'📅 Turnos 2027'},{id:'PLANIFICACION', lbl:'📆 Planificación'},{id:'PARADA', lbl:'🔧 Parada'},{id:'REPUESTOS', lbl:'🔩 Repuestos'}].forEach(function(it){
     var b=el('button','nbtn'+(moduloActivo===it.id?' act':''),it.lbl);
-    b.onclick=function(){moduloActivo=it.id;renderApp();};
+    b.onclick=function(){
+      if(it.id==='PLANIFICACION'){window.location.href='planificacion.html';return;}
+      if(it.id==='PARADA'){window.location.href='parada.html';return;}
+      moduloActivo=it.id;renderApp();
+    };
     nav.appendChild(b);
   });
+
   var bSave=el('button','nbtn','💾 Guardar');bSave.style.background='#16a34a';bSave.style.color='#fff';
   bSave.onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(pst,null,2)],{type:'application/json'}));a.download='portal_turnos_bodion_2027.json';a.click();msg('Copia guardada',true);};
   var bLoad=el('button','nbtn','📂 Cargar');
@@ -294,7 +297,12 @@ function renderHome(root){
   var cRep=el('div','p-card');
   cRep.append(el('div','p-ico','🔩'),el('div','p-tit','Gestión de Repuestos y Pedidos'),el('div','p-desc','Control de stock crítico, consumos por línea y pedidos pendientes de recepción. (Próxima ampliación).'),el('span','p-tag','Próximamente'));
   cRep.onclick=function(){moduloActivo='REPUESTOS';renderApp();};
-  grid.append(cTurnos,cParada,cRep);root.appendChild(grid);
+    var cPlan=el('div','p-card');
+  cPlan.append(el('div','p-ico','📆'),el('div','p-tit','Planificación Anual y Auditorías'),el('div','p-desc','Calendario anual con nº de semana, paradas, actuaciones, auditorías, avisos de proximidad y envío a WhatsApp.'),el('span','p-tag','Activo · Conectado a Turnos'));
+  cPlan.onclick=function(){window.location.href='planificacion.html';};
+  cParada.onclick=function(){window.location.href='parada.html';};
+  grid.append(cTurnos,cPlan,cParada,cRep);root.appendChild(grid);
+
 }
 
 function renderTurnos(root){
