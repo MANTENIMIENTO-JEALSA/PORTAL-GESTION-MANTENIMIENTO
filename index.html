@@ -1048,6 +1048,64 @@ renderTurnosMatriz = function(r){ var orig=pst.personal; pst.personal=filtrarPer
 renderTurnosCiclos = function(r){ var orig=pst.personal; pst.personal=filtrarPersActivos(orig); _oldCic(r); pst.personal=orig; };
 
 renderApp();
+var _prevRenderHome = renderHome;
+renderHome = function(root){
+  var bakTalleres = talleresActivos.slice();
+  talleresActivos = TALLERES_LISTA.slice();
+  _prevRenderHome(root);
+  talleresActivos = bakTalleres;
+
+  var pHoy = root.querySelector('.hoy-panel');
+  if(!pHoy) return;
+  var hoyIso = new Date().toISOString().slice(0,10);
+  var semHoy = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+
+  var oldGrid = pHoy.querySelector('.hoy-grid');
+  if(oldGrid) oldGrid.remove();
+
+  var gridTalleres = el('div');
+  gridTalleres.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin-top:10px';
+
+  TALLERES_LISTA.forEach(function(tal){
+    var persTal = pst.personal.filter(function(p){
+      return (p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre')) === tal;
+    });
+    if(persTal.length === 0) return;
+
+    var m=[], t=[], n=[], jp=[], aus=[];
+    persTal.forEach(function(p){
+      var est = estadoPersonaEnSemana(p, semHoy);
+      var tip = p.tipo || 'PROPIO';
+      var tag = tip!=='PROPIO' ? ' ['+tip+']' : (p.rol==='ENCARGADO'?' ⭐':'');
+      if(est.tipo==='BAJA'||est.tipo==='V'||est.tipo==='L'){
+        aus.push(p.n + ' (' + est.txt + ')');
+        return;
+      }
+      var cod = semHoy.asig[p.id] || '';
+      var nom = p.n + tag;
+      if(cod.indexOf('M')===0) m.push(nom);
+      else if(cod.indexOf('T')===0) t.push(nom);
+      else if(cod.indexOf('N')===0) n.push(nom);
+      else if(cod.indexOf('JP')===0) jp.push(nom);
+    });
+
+    var cardT = el('div','hoy-box');
+    cardT.style.borderLeft = tal==='Responsables' ? '4px solid #0f172a' : '4px solid #0284c7';
+    var html = '<div style="font-weight:800;font-size:13px;color:#0f172a;margin-bottom:5px;border-bottom:1px solid #e2e8f0;padding-bottom:3px">' +
+      (tal==='Responsables'?'👔 ':'🏭 ') + tal + ' (' + persTal.length + ')</div>';
+    if(m.length) html += '<div>☀️ <b>M:</b> ' + m.join(', ') + '</div>';
+    if(t.length) html += '<div>🌤️ <b>T:</b> ' + t.join(', ') + '</div>';
+    if(n.length) html += '<div>🌙 <b>N:</b> ' + n.join(', ') + '</div>';
+    if(jp.length) html += '<div>🟣 <b>JP:</b> ' + jp.join(', ') + '</div>';
+    if(aus.length) html += '<div style="color:#dc2626;margin-top:2px">🏖️ <b>Aus:</b> ' + aus.join(', ') + '</div>';
+    if(!m.length && !t.length && !n.length && !jp.length && !aus.length) html += '<div style="color:#64748b">Sin turnos asignados esta semana</div>';
+    cardT.innerHTML = html;
+    gridTalleres.appendChild(cardT);
+  });
+
+  pHoy.appendChild(gridTalleres);
+};
+renderApp();
 
 </script>
 </body>
