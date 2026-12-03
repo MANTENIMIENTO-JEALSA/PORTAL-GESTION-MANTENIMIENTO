@@ -883,6 +883,42 @@ renderPanel = function(){
   });
 };
 renderPanel();
+(function(){
+  var ordenNavTop = ['HOME','TURNOS','PLANIFICACION','PARADA','REPUESTOS','AGENDA'];
+  try{var oN=JSON.parse(localStorage.getItem('bodion_orden_nav_v1'));if(Array.isArray(oN)&&oN.length)ordenNavTop=oN;}catch(e){}
+  function saveOrdenNav(){localStorage.setItem('bodion_orden_nav_v1',JSON.stringify(ordenNavTop));fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(ordenNavTop)}).catch(function(){});}
+  var modEditOrden = false;
+
+  function pintarNavUnificada(){
+    var nav = document.querySelector('.top-nav .nav-btns');
+    if(!nav) return;
+    nav.innerHTML = '';
+    var mapa = {
+      'HOME': {lbl:'🏠 Inicio', href:'index.html?mod=HOME'},
+      'TURNOS': {lbl:'📅 Turnos 2027', href:'index.html?mod=TURNOS'},
+      'PLANIFICACION': {lbl:'📆 Planificación', href:'planificacion.html', act:true},
+      'PARADA': {lbl:'🔧 Paradas', href:'parada.html'},
+      'REPUESTOS': {lbl:'🔩 Repuestos', href:'index.html?mod=REPUESTOS'},
+      'AGENDA': {lbl:'📞 Teléfonos', href:'index.html?mod=AGENDA'}
+    };
+    ordenNavTop.forEach(function(id, idx){
+      var it = mapa[id]; if(!it) return;
+      var wrap = el('span'); wrap.style.cssText='display:inline-flex;align-items:center;gap:2px';
+      var a = el('a','nbtn'+(it.act?' act':''), it.lbl); a.href = it.href;
+      wrap.appendChild(a);
+      if(modEditOrden){
+        if(idx > 0){var bl=el('button','nbtn','◀');bl.style.padding='4px';bl.onclick=function(){var t=ordenNavTop[idx-1];ordenNavTop[idx-1]=id;ordenNavTop[idx]=t;saveOrdenNav();pintarNavUnificada();};wrap.appendChild(bl);}
+        if(idx < ordenNavTop.length-1){var br=el('button','nbtn','▶');br.style.padding='4px';br.onclick=function(){var t=ordenNavTop[idx+1];ordenNavTop[idx+1]=id;ordenNavTop[idx]=t;saveOrdenNav();pintarNavUnificada();};wrap.appendChild(br);}
+      }
+      nav.appendChild(wrap);
+    });
+    var bOrd = el('button','nbtn'+(modEditOrden?' act':''), modEditOrden?'✅ Listo':'🔀 Ordenar');
+    bOrd.onclick = function(){modEditOrden=!modEditOrden;pintarNavUnificada();};
+    nav.appendChild(bOrd);
+  }
+  pintarNavUnificada();
+  fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){ordenNavTop=d;pintarNavUnificada();}}).catch(function(){});
+})();
 
 </script>
 </body>

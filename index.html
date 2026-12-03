@@ -1714,6 +1714,54 @@ renderTurnosEquidad = function(root){
   }
 };
 renderApp();
+var ordenNavTop = ['HOME','TURNOS','PLANIFICACION','PARADA','REPUESTOS','AGENDA'];
+try{var oN=JSON.parse(localStorage.getItem('bodion_orden_nav_v1'));if(Array.isArray(oN)&&oN.length)ordenNavTop=oN;}catch(e){}
+function saveOrdenNav(){localStorage.setItem('bodion_orden_nav_v1',JSON.stringify(ordenNavTop));fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(ordenNavTop)}).catch(function(){});}
+fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){ordenNavTop=d;renderNav();}}).catch(function(){});
+
+var modEditOrden = false;
+var _homeSinRelevo = renderHome;
+renderHome = function(root){
+  _homeSinRelevo(root);
+  root.querySelectorAll('.p-card').forEach(function(c){
+    if(c.textContent.indexOf('Relevo de Turno') !== -1) c.remove();
+  });
+};
+
+renderNav = function(){
+  var nav = document.getElementById('topNavBtns');
+  if(!nav) return;
+  nav.innerHTML = '';
+  var mapa = {
+    'HOME': {lbl:'🏠 Inicio', fn:function(){moduloActivo='HOME';renderApp();}},
+    'TURNOS': {lbl:'📅 Turnos 2027', fn:function(){moduloActivo='TURNOS';renderApp();}},
+    'PLANIFICACION': {lbl:'📆 Planificación', fn:function(){window.location.href='planificacion.html';}},
+    'PARADA': {lbl:'🔧 Paradas', fn:function(){window.location.href='parada.html';}},
+    'REPUESTOS': {lbl:'🔩 Repuestos', fn:function(){moduloActivo='REPUESTOS';renderApp();}},
+    'AGENDA': {lbl:'📞 Teléfonos', fn:function(){moduloActivo='AGENDA';renderApp();}}
+  };
+  ordenNavTop.forEach(function(id, idx){
+    var it = mapa[id]; if(!it) return;
+    var wrap = el('span'); wrap.style.cssText='display:inline-flex;align-items:center;gap:2px';
+    var b = el('button','nbtn'+(moduloActivo===id?' act':''), it.lbl);
+    b.onclick = it.fn;
+    wrap.appendChild(b);
+    if(modEditOrden){
+      if(idx > 0){var bl=el('button','nbtn','◀');bl.style.padding='4px';bl.onclick=function(){var t=ordenNavTop[idx-1];ordenNavTop[idx-1]=id;ordenNavTop[idx]=t;saveOrdenNav();renderNav();};wrap.appendChild(bl);}
+      if(idx < ordenNavTop.length-1){var br=el('button','nbtn','▶');br.style.padding='4px';br.onclick=function(){var t=ordenNavTop[idx+1];ordenNavTop[idx+1]=id;ordenNavTop[idx]=t;saveOrdenNav();renderNav();};wrap.appendChild(br);}
+    }
+    nav.appendChild(wrap);
+  });
+  var bOrd = el('button','nbtn'+(modEditOrden?' act':''), modEditOrden?'✅ Listo':'🔀 Ordenar');
+  bOrd.onclick = function(){modEditOrden=!modEditOrden;renderNav();};
+  var bSync = el('button','nbtn','🔄 Sync'); bSync.onclick = function(){forzarPullNube(true);};
+  var bUndo = el('button','nbtn','↩️ ('+undoTurnos.length+')'); bUndo.onclick = deshacerTurnos;
+  nav.append(bOrd, bSync, bUndo);
+};
+
+var urlMod = new URLSearchParams(window.location.search).get('mod');
+if(urlMod && ['HOME','TURNOS','REPUESTOS','AGENDA'].indexOf(urlMod)!==-1) moduloActivo = urlMod;
+renderApp();
 
 </script>
 </body>

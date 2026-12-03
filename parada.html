@@ -1083,6 +1083,46 @@ draw = function(){
   }
 };
 draw();
+(function(){
+  var ordenNavTop = ['HOME','TURNOS','PLANIFICACION','PARADA','REPUESTOS','AGENDA'];
+  try{var oN=JSON.parse(localStorage.getItem('bodion_orden_nav_v1'));if(Array.isArray(oN)&&oN.length)ordenNavTop=oN;}catch(e){}
+  function saveOrdenNav(){localStorage.setItem('bodion_orden_nav_v1',JSON.stringify(ordenNavTop));fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(ordenNavTop)}).catch(function(){});}
+  var modEditOrden = false;
+
+  function pintarNavParada(){
+    var navDiv = document.body.firstElementChild;
+    var btnsBox = navDiv ? navDiv.children[1] : null;
+    if(!btnsBox) return;
+    btnsBox.innerHTML = '';
+    var mapa = {
+      'HOME': {lbl:'🏠 Inicio', href:'index.html?mod=HOME'},
+      'TURNOS': {lbl:'📅 Turnos 2027', href:'index.html?mod=TURNOS'},
+      'PLANIFICACION': {lbl:'📆 Planificación', href:'planificacion.html'},
+      'PARADA': {lbl:'🔧 Paradas', href:'parada.html', act:true},
+      'REPUESTOS': {lbl:'🔩 Repuestos', href:'index.html?mod=REPUESTOS'},
+      'AGENDA': {lbl:'📞 Teléfonos', href:'index.html?mod=AGENDA'}
+    };
+    ordenNavTop.forEach(function(id, idx){
+      var it = mapa[id]; if(!it) return;
+      var wrap = el('span'); wrap.style.cssText='display:inline-flex;align-items:center;gap:2px';
+      var a = document.createElement('a');
+      a.textContent = it.lbl; a.href = it.href;
+      a.style.cssText = 'padding:5px 10px;border-radius:6px;font-weight:700;font-size:12px;text-decoration:none;background:'+(it.act?'#0284c7;color:#fff':'#1e293b;color:#cbd5e1');
+      wrap.appendChild(a);
+      if(modEditOrden){
+        if(idx > 0){var bl=el('button','btn b5','◀');bl.style.padding='3px 5px';bl.onclick=function(){var t=ordenNavTop[idx-1];ordenNavTop[idx-1]=id;ordenNavTop[idx]=t;saveOrdenNav();pintarNavParada();};wrap.appendChild(bl);}
+        if(idx < ordenNavTop.length-1){var br=el('button','btn b5','▶');br.style.padding='3px 5px';br.onclick=function(){var t=ordenNavTop[idx+1];ordenNavTop[idx+1]=id;ordenNavTop[idx]=t;saveOrdenNav();pintarNavParada();};wrap.appendChild(br);}
+      }
+      btnsBox.appendChild(wrap);
+    });
+    var bOrd = el('button','btn '+(modEditOrden?'b2':'b5'), modEditOrden?'✅ Listo':'🔀 Ordenar');
+    bOrd.style.padding = '5px 8px';
+    bOrd.onclick = function(){modEditOrden=!modEditOrden;pintarNavParada();};
+    btnsBox.appendChild(bOrd);
+  }
+  pintarNavParada();
+  fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){ordenNavTop=d;pintarNavParada();}}).catch(function(){});
+})();
 
 </script>
 </body>
