@@ -2014,6 +2014,83 @@ renderTurnos = function(root){
   }
 };
 renderApp();
+CICLOS_DEF['VACIO'] = {lbl:'⬜ Sin turno / Vacío (Externas)', seq:['']};
+
+renderTurnosCiclos = function(root){
+  var box = el('div','box');
+  box.appendChild(el('strong','','🔁 Generador Rápido de Rotación por Rango de Semanas'));
+  var f = el('div'); f.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px';
+  var selP = el('select','inp-sm');
+  filtrarPersActivos(pst.personal).forEach(function(p){
+    selP.appendChild(new Option(p.n + ' [' + (p.taller||'Cierre') + (p.tipo!=='PROPIO'?' · '+p.tipo:'') + ']', p.id));
+  });
+  var selIni = el('select','inp-sm'), selFin = el('select','inp-sm');
+  pst.semanas.forEach(function(s, idx){
+    selIni.appendChild(new Option('Desde S' + s.num + ' (' + s.ini.slice(5) + ')', idx));
+    var oF = new Option('Hasta S' + s.num + ' (' + s.fin.slice(5) + ')', idx);
+    if(idx === pst.semanas.length - 1) oF.selected = true;
+    selFin.appendChild(oF);
+  });
+  var selPat = el('select','inp-sm');
+  Object.keys(CICLOS_DEF).forEach(function(k){ selPat.appendChild(new Option(CICLOS_DEF[k].lbl, k)); });
+  var bAp = el('button','btn b2','⚡ Aplicar Rango');
+  bAp.onclick = function(){
+    var pid = selP.value, i1 = parseInt(selIni.value,10)||0, i2 = parseInt(selFin.value,10)||0;
+    if(!pid) return;
+    if(i1 > i2) return msg('La semana inicial no puede ser mayor que la final');
+    var seq = CICLOS_DEF[selPat.value].seq;
+    pushUndoT();
+    for(var i = i1; i <= i2; i++) pst.semanas[i].asig[pid] = seq[(i - i1) % seq.length];
+    renderApp(); msg('Aplicado de S' + pst.semanas[i1].num + ' a S' + pst.semanas[i2].num, true);
+  };
+  f.append(selP, selIni, selFin, selPat, bAp); box.appendChild(f); root.appendChild(box);
+};
+
+var _matrizConVacio = renderTurnosMatriz;
+renderTurnosMatriz = function(root){
+  _matrizConVacio(root);
+  var vis = filtrarPersActivos(pst.personal);
+  var topBar = root.querySelector('.box.row.no-p');
+  var wrap = root.querySelector('.box:last-of-type');
+  if(topBar && wrap){
+    var bHoy = el('button','btn b8','📍 Ir a Semana Actual');
+    bHoy.onclick = function(){
+      var hoy = new Date().toISOString().slice(0,10);
+      var idxH = pst.semanas.findIndex(function(s){return hoy>=s.ini && hoy<=s.fin;});
+      if(idxH >= 0){ _scrollMatrizX = Math.max(0, idxH * 42); wrap.scrollLeft = _scrollMatrizX; }
+    };
+    topBar.insertBefore(bHoy, topBar.lastElementChild);
+  }
+  var filas = wrap ? wrap.querySelectorAll('tbody tr') : [];
+  filas.forEach(function(tr, rIdx){
+    var p = vis[rIdx]; if(!p) return;
+    var celdas = tr.querySelectorAll('td');
+    pst.semanas.forEach(function(s, sIdx){
+      var td = celdas[sIdx + 1]; if(!td) return;
+      td.title = 'Clic para rotar: M → T → N → N(D-V) → N(L-S) → JP → Vacío';
+      td.onclick = function(){
+        _scrollMatrizX = wrap.scrollLeft;
+        pushUndoT();
+        var ord = ['M','T','N','N (D-V)','N (L-S)','JP',''];
+        var idx = ord.indexOf(s.asig[p.id] || '');
+        s.asig[p.id] = ord[(idx + 1) % ord.length];
+        renderApp();
+      };
+    });
+  });
+};
+
+var _semConVacioOpt = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  _semConVacioOpt(root);
+  root.querySelectorAll('.fila-tec').forEach(function(fila){
+    var selT = fila.querySelectorAll('select')[1];
+    if(selT && !Array.from(selT.options).some(function(o){return o.value==='';})){
+      selT.appendChild(new Option('⬜ Sin turno (Vacío)',''));
+    }
+  });
+};
+renderApp();
 
 </script>
 </body>
