@@ -665,6 +665,57 @@ document.getElementById('btnExcel').onclick = function(){
 };
 
 render();
+CATEGORIAS[0] = {id:'PARADA', lbl:'🟠 Parada Programada', bg:'#ffedd5', txt:'#9a3412', bord:'#ea580c', avDias:15};
+try{var cLoc=localStorage.getItem('bodion_cats_v1');if(cLoc){var pC=JSON.parse(cLoc);if(Array.isArray(pC)&&pC.length)CATEGORIAS=pC;}}catch(e){}
+function saveCategorias(){
+  localStorage.setItem('bodion_cats_v1', JSON.stringify(CATEGORIAS));
+  fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(CATEGORIAS)}).catch(function(){});
+}
+function hexToPastel(hex){
+  var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return 'rgba('+r+','+g+','+b+',0.22)';
+}
+function abrirGestorCategorias(){
+  var old=document.getElementById('modCats');if(old)old.remove();
+  var bg=el('div');bg.id='modCats';bg.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:300;padding:12px';
+  var bx=el('div','box');bx.style.cssText='max-width:480px;width:100%;max-height:85vh;overflow-y:auto';
+  bx.appendChild(el('strong','','🎨 Configurar Categorías y Colores'));
+  CATEGORIAS.forEach(function(c,idx){
+    var r=el('div','row');r.style.cssText='padding:5px;border-bottom:1px solid #e2e8f0;margin-top:4px';
+    var inpN=el('input','inp');inpN.value=c.lbl;inpN.style.flex='1';
+    inpN.onchange=function(){c.lbl=this.value;saveCategorias();initFiltros();render();};
+    var inpCol=el('input');inpCol.type='color';inpCol.value=c.bord||'#0284c7';
+    inpCol.onchange=function(){c.bord=this.value;c.txt=this.value;c.bg=hexToPastel(this.value);saveCategorias();initFiltros();render();};
+    var bDel=el('button','btn b4','🗑️');
+    bDel.onclick=function(){if(CATEGORIAS.length>1&&confirm('¿Eliminar "'+c.lbl+'"?')){CATEGORIAS.splice(idx,1);saveCategorias();initFiltros();render();abrirGestorCategorias();}};
+    r.append(inpCol,inpN,bDel);bx.appendChild(r);
+  });
+  var rNew=el('div','row');rNew.style.cssText='margin-top:8px;padding-top:8px;border-top:2px solid #cbd5e1';
+  var iColN=el('input');iColN.type='color';iColN.value='#0d9488';
+  var iNomN=el('input','inp');iNomN.placeholder='Nueva categoría...';iNomN.style.flex='1';
+  var bAddN=el('button','btn b2','+ Añadir');
+  bAddN.onclick=function(){
+    if(!iNomN.value.trim())return;
+    CATEGORIAS.push({id:'CAT_'+Date.now(),lbl:iNomN.value.trim(),bord:iColN.value,txt:iColN.value,bg:hexToPastel(iColN.value),avDias:7});
+    saveCategorias();initFiltros();render();abrirGestorCategorias();
+  };
+  rNew.append(iColN,iNomN,bAddN);bx.appendChild(rNew);
+  var bClose=el('button','btn b1','Listo / Cerrar');bClose.style.cssText='margin-top:10px;width:100%';
+  bClose.onclick=function(){bg.remove();};bx.appendChild(bClose);
+  bg.appendChild(bx);document.body.appendChild(bg);
+}
+var _origInitFiltros = initFiltros;
+initFiltros = function(){
+  document.getElementById('filtroCat').innerHTML = '<option value="TODAS">🎨 Todas las categorías</option>';
+  document.getElementById('barraLeyenda').innerHTML = '';
+  _origInitFiltros();
+  var bEditC = el('button','btn b5','🎨 Editar Categorías / Colores');
+  bEditC.style.padding = '3px 8px'; bEditC.onclick = abrirGestorCategorias;
+  document.getElementById('barraLeyenda').appendChild(bEditC);
+};
+initFiltros(); render();
+fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){CATEGORIAS=d;initFiltros();render();}}).catch(function(){});
+
 </script>
 </body>
 </html>
