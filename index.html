@@ -2163,6 +2163,30 @@ renderTurnosAusencias = function(root){
   });
 };
 renderApp();
+var _matrizColorVivo = renderTurnosMatriz;
+renderTurnosMatriz = function(root){
+  _matrizColorVivo(root);
+  var wrap = root.querySelector('.box:last-of-type');
+  if(!wrap) return;
+  wrap.querySelectorAll('tbody td').forEach(function(td){
+    var txt = td.textContent.trim();
+    if(txt === 'V'){
+      td.style.background = '#16a34a';
+      td.style.color = '#ffffff';
+      td.style.fontWeight = '900';
+      td.style.border = '1px solid #14532d';
+    } else if(txt === 'L'){
+      td.style.background = '#0d9488';
+      td.style.color = '#ffffff';
+      td.style.fontWeight = '800';
+    } else if(txt === 'BAJA'){
+      td.style.background = '#dc2626';
+      td.style.color = '#ffffff';
+      td.style.fontWeight = '800';
+    }
+  });
+};
+renderApp();
 
 </script>
 </body>
