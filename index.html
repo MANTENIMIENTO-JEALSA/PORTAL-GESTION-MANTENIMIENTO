@@ -1491,6 +1491,101 @@ renderTurnosFichaAnual = function(root){
   btnBar.appendChild(bExF);
 };
 renderApp();
+function generarTextoWaPorTalleres(sem, listaTalleres, filtroTipo){
+  var bloques = [];
+  listaTalleres.forEach(function(tal){
+    var pers = pst.personal.filter(function(p){
+      var t = p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre');
+      var tip = p.tipo || 'PROPIO';
+      if(t !== tal) return false;
+      if(filtroTipo==='PROPIOS' && tip!=='PROPIO') return false;
+      if(filtroTipo==='EXTERNOS' && tip==='PROPIO') return false;
+      return true;
+    });
+    if(pers.length === 0) return;
+
+    var m=[], t=[], n=[], jp=[], aus=[];
+    pers.forEach(function(p){
+      var est = estadoPersonaEnSemana(p, sem);
+      var tip = p.tipo || 'PROPIO';
+      var tag = tip!=='PROPIO' ? ' ['+tip+']' : (p.rol==='ENCARGADO'?' (Enc.)':'');
+      var pue = (sem.puestos && sem.puestos[p.id]) ? ' → '+sem.puestos[p.id] : '';
+      if(est.tipo==='BAJA'||est.tipo==='V'||est.tipo==='L'){
+        aus.push(p.n + ' [' + est.txt + ']');
+        return;
+      }
+      var cod = sem.asig[p.id] || '';
+      var nom = p.n + tag + pue;
+      if(cod.indexOf('M')===0) m.push(nom);
+      else if(cod.indexOf('T')===0) t.push(nom);
+      else if(cod.indexOf('N')===0) n.push(nom + (cod.indexOf('(')!==-1?' '+cod.slice(cod.indexOf('(')):''));
+      else if(cod.indexOf('JP')===0) jp.push(nom);
+    });
+
+    var apTal = (sem.apoyos||[]).filter(function(a){return a.taller===tal;});
+    var lin = ['*🏭 ' + tal.toUpperCase() + '*'];
+    if(m.length) lin.push('  ☀️ M: ' + m.join(', '));
+    if(t.length) lin.push('  🌤️ T: ' + t.join(', '));
+    if(n.length) lin.push('  🌙 N: ' + n.join(', '));
+    if(jp.length) lin.push('  🟣 JP: ' + jp.join(', '));
+    if(apTal.length) lin.push('  🏢 Apoyos: ' + apTal.map(function(a){return a.nom+' ('+a.turno+')';}).join(', '));
+    if(aus.length) lin.push('  🏖️ Aus: ' + aus.join(', '));
+    bloques.push(lin.join('\n'));
+  });
+  return bloques.join('\n\n');
+}
+
+var _homeWaSep = renderHome;
+renderHome = function(root){
+  _homeWaSep(root);
+  var pHoy = root.querySelector('.hoy-panel');
+  if(!pHoy) return;
+  var hoyIso = new Date().toISOString().slice(0,10);
+  var semHoy = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+
+  var bWaAll = pHoy.querySelector('button');
+  if(bWaAll){
+    bWaAll.onclick = function(){
+      var cuerpo = generarTextoWaPorTalleres(semHoy, TALLERES_LISTA, 'TODOS');
+      var txt = '*🏭 PRESENCIA MANTENIMIENTO BODIÓN (' + hoyIso + ' · S' + semHoy.num + ')*\n\n' + cuerpo +
+        (semHoy.guardia ? '\n\n*🚨 GUARDIA FINDE:* ' + semHoy.guardia : '');
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Parte separado por talleres copiado',true);});
+    };
+  }
+
+  pHoy.querySelectorAll('.hoy-box').forEach(function(card){
+    var titEl = card.querySelector('div');
+    if(!titEl) return;
+    var talMatch = TALLERES_LISTA.find(function(t){return titEl.textContent.indexOf(t)!==-1;});
+    if(!talMatch) return;
+    titEl.style.display = 'flex'; titEl.style.justifyContent = 'space-between'; titEl.style.alignItems = 'center';
+    var bMini = el('button','btn b2 no-p','📲 WA');
+    bMini.style.cssText = 'padding:2px 6px;font-size:10.5px';
+    bMini.onclick = function(){
+      var cuerpo = generarTextoWaPorTalleres(semHoy, [talMatch], 'TODOS');
+      var txt = '*📅 PRESENCIA ' + talMatch.toUpperCase() + ' (' + hoyIso + ' · S' + semHoy.num + ')*\n' + cuerpo;
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Parte de '+talMatch+' copiado',true);});
+    };
+    titEl.appendChild(bMini);
+  });
+};
+
+var _semWaSep = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  _semWaSep(root);
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+  var bWa = root.querySelector('.box .btn.b2');
+  if(bWa){
+    bWa.onclick = function(){
+      var cuerpo = generarTextoWaPorTalleres(sem, talleresActivos, tipoPersFiltro);
+      var txt = '*📅 TURNOS MANTENIMIENTO · SEMANA ' + sem.num + ' (' + sem.ini + ' al ' + sem.fin + ')*\n\n' + cuerpo +
+        (sem.guardia ? '\n\n*🚨 GUARDIA FINDE:* ' + sem.guardia : '') +
+        (sem.nota ? '\n*📝 NOTA:* ' + sem.nota : '');
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Turnos separados por taller copiados',true);});
+    };
+  }
+};
+renderApp();
 
 </script>
 </body>

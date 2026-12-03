@@ -794,6 +794,42 @@ renderPanel = function(){
   pan.appendChild(gridT);
 };
 renderPanel();
+var _origTextoWaEv = textoWhatsAppEvento;
+textoWhatsAppEvento = function(e){
+  var base = _origTextoWaEv(e);
+  var idxP = base.indexOf('\n👥 *Personal en planta');
+  if(idxP !== -1) base = base.slice(0, idxP);
+  if(!datosTurnos || !datosTurnos.semanas) return base;
+  var sem = datosTurnos.semanas.find(function(s){return e.ini >= s.ini && e.ini <= s.fin;});
+  if(!sem) return base;
+
+  var talleres = ['Responsables','Cierre','Estuchado','Lomera','Calderas','Suministros','Almacén','Servicios Auxiliares','Frigo Espiñeira'];
+  var bloques = [];
+  talleres.forEach(function(tal){
+    var pers = datosTurnos.personal.filter(function(p){return (p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre')) === tal;});
+    if(!pers.length) return;
+    var m=[], t=[], n=[], jp=[], aus=[];
+    pers.forEach(function(p){
+      var baj = (p.bajas||[]).find(function(b){return e.ini>=(b.ini||'2000-01-01') && e.ini<=(b.fin||'2099-12-31');});
+      if(baj){aus.push(p.n+' (Baja)');return;}
+      var aObj = (datosTurnos.ausencias||[]).find(function(a){return a.pid===p.id && e.ini>=a.ini && e.ini<=a.fin;});
+      if(aObj){aus.push(p.n+' ('+(aObj.tipo==='V'?'Vac':'Lib')+')');return;}
+      var cod = sem.asig[p.id] || '';
+      if(cod.indexOf('M')===0) m.push(p.n);
+      else if(cod.indexOf('T')===0) t.push(p.n);
+      else if(cod.indexOf('N')===0) n.push(p.n);
+      else if(cod.indexOf('JP')===0) jp.push(p.n);
+    });
+    var l = ['• *' + tal + ':*'];
+    if(m.length) l.push('M: ' + m.join(', '));
+    if(t.length) l.push('T: ' + t.join(', '));
+    if(n.length) l.push('N: ' + n.join(', '));
+    if(jp.length) l.push('JP: ' + jp.join(', '));
+    if(aus.length) l.push('Aus: ' + aus.join(', '));
+    if(l.length > 1) bloques.push(l.join(' | '));
+  });
+  return base + '\n\n👥 *Personal en planta por taller (' + e.ini + '):*\n' + bloques.join('\n');
+};
 
 </script>
 </body>
