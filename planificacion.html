@@ -830,6 +830,59 @@ textoWhatsAppEvento = function(e){
   });
   return base + '\n\n👥 *Personal en planta por taller (' + e.ini + '):*\n' + bloques.join('\n');
 };
+var _panelAutoRenov = renderPanel;
+renderPanel = function(){
+  _panelAutoRenov();
+  var pan = document.getElementById('panelLateral');
+  if(!pan) return;
+
+  var evsHoy = eventos.filter(function(e){return diaSel <= (e.fin||e.ini) && (diaFinSel||diaSel) >= e.ini;});
+  var cards = pan.querySelectorAll('.ev-card');
+
+  evsHoy.forEach(function(e, idx){
+    var card = cards[idx];
+    if(!card) return;
+    var acc = card.querySelector('.no-p:last-of-type');
+    if(!acc) return;
+
+    var btnAuto12 = el('button','btn '+(e.autoAnual?'b3':'b5'), e.autoAnual ? '🔄 Auto-Anual ON' : '🔄 Auto-Anual OFF');
+    btnAuto12.title = 'Si está ON, al marcarla como Completada creará automáticamente la cita del año siguiente';
+    btnAuto12.onclick = function(){
+      pushUndo();
+      e.autoAnual = !e.autoAnual;
+      savePlan(); render();
+      msg(e.autoAnual ? 'Auto-renovación anual activada' : 'Auto-renovación desactivada', true);
+    };
+    acc.appendChild(btnAuto12);
+
+    if(e.estado !== 'Completado'){
+      var btnDone = el('button','btn b2','✅ Completar');
+      btnDone.onclick = function(){
+        pushUndo();
+        e.estado = 'Completado';
+        if(e.autoAnual){
+          function sumar1Anio(iso){
+            var p = iso.split('-');
+            return (parseInt(p[0],10)+1) + '-' + p[1] + '-' + p[2];
+          }
+          var copia = JSON.parse(JSON.stringify(e));
+          copia.id = 'ev' + Date.now();
+          copia.ini = sumar1Anio(e.ini);
+          copia.fin = sumar1Anio(e.fin || e.ini);
+          copia.estado = 'Programado';
+          (copia.chk||[]).forEach(function(c){c.ok = false;});
+          eventos.push(copia);
+          msg('Completado y programada renovación para ' + copia.ini, true);
+        } else {
+          msg('Marcado como Completado', true);
+        }
+        savePlan(); render();
+      };
+      acc.insertBefore(btnDone, acc.firstChild);
+    }
+  });
+};
+renderPanel();
 
 </script>
 </body>

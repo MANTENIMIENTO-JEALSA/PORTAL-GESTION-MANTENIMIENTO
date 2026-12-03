@@ -1586,6 +1586,134 @@ renderTurnosSemanal = function(root){
   }
 };
 renderApp();
+var _origPushUndoT = pushUndoT;
+pushUndoT = function(){
+  undoTurnos.push(JSON.stringify({pst:pst, rel:relevosLista, rep:repuestosLista}));
+  if(undoTurnos.length > 20) undoTurnos.shift();
+};
+deshacerTurnos = function(){
+  if(undoTurnos.length === 0) return msg('No hay cambios anteriores para deshacer');
+  var snap = JSON.parse(undoTurnos.pop());
+  if(snap.pst){ pst = snap.pst; relevosLista = snap.rel||[]; repuestosLista = snap.rep||[]; saveRelevo(); saveRepuestos(); }
+  else pst = snap;
+  normalizarPst(); renderApp(); msg('Último cambio deshecho', true);
+};
+
+var _baseSemanalSep = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  if(talleresActivos.length <= 1){
+    _baseSemanalSep(root);
+    return;
+  }
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+  var bakAct = talleresActivos.slice();
+  _baseSemanalSep(root);
+
+  var oldGrid = root.querySelector('.grid');
+  var oldStatus = root.querySelector('.ok-box, .alerta-box');
+  if(oldGrid) oldGrid.remove();
+  if(oldStatus) oldStatus.remove();
+
+  bakAct.forEach(function(tal){
+    talleresActivos = [tal];
+    var temp = el('div');
+    _baseSemanalSep(temp);
+    var navTemp = temp.querySelector('.box');
+    if(navTemp) navTemp.remove();
+
+    var sec = el('div','box');
+    sec.style.borderLeft = tal==='Responsables' ? '5px solid #0f172a' : '5px solid #0284c7';
+    var tit = el('div','row');
+    tit.style.marginBottom = '8px';
+    var bWaT = el('button','btn b2 no-p','📲 WA ' + tal);
+    bWaT.style.padding = '3px 8px';
+    bWaT.onclick = function(){
+      var txt = '*📅 TURNOS ' + tal.toUpperCase() + ' · S' + sem.num + ' (' + sem.ini + ' al ' + sem.fin + ')*\n' +
+        generarTextoWaPorTalleres(sem, [tal], tipoPersFiltro);
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Turnos de '+tal+' copiados',true);});
+    };
+    tit.append(el('strong','', (tal==='Responsables'?'👔 ':'🏭 ') + tal.toUpperCase()), bWaT);
+    sec.appendChild(tit);
+    while(temp.firstChild) sec.appendChild(temp.firstChild);
+    root.appendChild(sec);
+  });
+  talleresActivos = bakAct;
+};
+
+var _prevVac = renderTurnosAusencias;
+renderTurnosAusencias = function(root){
+  _prevVac(root);
+  var selV = root.querySelector('.box select');
+  if(selV) selV.value = talleresActivos[0] || 'Cierre';
+};
+var FB_AGENDA = "https://firebasedatabase.app";
+var agendaContactos = [];
+try{agendaContactos=JSON.parse(localStorage.getItem('bodion_agenda_v1'))||[];}catch(e){}
+function saveAgenda(){localStorage.setItem('bodion_agenda_v1',JSON.stringify(agendaContactos));fetch(FB_AGENDA,{method:'PUT',body:JSON.stringify(agendaContactos)}).catch(function(){});}
+fetch(FB_AGENDA+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)){agendaContactos=d;if(moduloActivo==='AGENDA')renderApp();}}).catch(function(){});
+
+function renderAgenda(root){
+  var box=el('div','box');
+  box.append(el('strong','','📞 Directorio de Teléfonos y WhatsApp Directo (Técnicos, Responsables y Contratas)'));
+  var f=el('div','no-p');f.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1';
+  var iNom=el('input','inp-sm');iNom.placeholder='Nombre / Empresa...';iNom.style.width='160px';
+  var sGrp=el('select','inp-sm');['Plantilla Propia','Responsables / Encargados','Contrata / Externa','Proveedor / SAT'].forEach(function(g){sGrp.appendChild(new Option(g,g));});
+  var iTel=el('input','inp-sm');iTel.placeholder='Teléfono (ej. 600123456)...';iTel.style.width='140px';
+  var iNot=el('input','inp-sm');iNot.placeholder='Especialidad / Nota...';iNot.style.flex='1';
+  var bAdd=el('button','btn b2','+ Guardar Contacto');
+  bAdd.onclick=function(){
+    if(!iNom.value.trim()||!iTel.value.trim())return msg('Escribe nombre y teléfono');
+    agendaContactos.push({id:'ag_'+Date.now(),nom:iNom.value.trim(),grp:sGrp.value,tel:iTel.value.replace(/\s+/g,''),nota:iNot.value.trim()});
+    saveAgenda();renderApp();msg('Contacto guardado en la nube',true);
+  };
+  f.append(iNom,sGrp,iTel,iNot,bAdd);box.appendChild(f);root.appendChild(box);
+
+  var grid=el('div','grid');
+  agendaContactos.forEach(function(c,idx){
+    var esExt=(c.grp.indexOf('Contrata')!==-1||c.grp.indexOf('Proveedor')!==-1);
+    var card=el('div','card');card.style.borderLeft='5px solid '+(esExt?'#d97706':'#0284c7');
+    var top=el('div','row');top.append(el('strong','',c.nom),el('span','badge',c.grp));
+    var sub=el('div','','📱 '+c.tel+(c.nota?' · '+c.nota:''));sub.style.fontSize='12px';
+    var acc=el('div','no-p');acc.style.cssText='display:flex;gap:5px;margin-top:4px';
+    var aCall=el('a','btn b1','📞 Llamar');aCall.href='tel:'+c.tel;aCall.style.textDecoration='none';
+    var telWa=c.tel.indexOf('+')===0?c.tel.slice(1):(c.tel.length===9?'34'+c.tel:c.tel);
+    var aWa=el('a','btn b2','💬 Abrir WhatsApp');aWa.href='https://wa.me';
+    var bDel=el('button','btn b4','🗑️');bDel.style.marginLeft='auto';
+    bDel.onclick=function(){if(confirm('¿Borrar contacto?')){agendaContactos.splice(idx,1);saveAgenda();renderApp();}};
+    acc.append(aCall,aWa,bDel);card.append(top,sub,acc);grid.appendChild(card);
+  });
+  root.appendChild(grid);
+}
+
+var _navAg = renderNav;
+renderNav = function(){
+  _navAg();
+  var nav=document.getElementById('topNavBtns');if(!nav)return;
+  var bAg=el('button','nbtn'+(moduloActivo==='AGENDA'?' act':''),'📞 Teléfonos');
+  bAg.onclick=function(){moduloActivo='AGENDA';renderApp();};
+  nav.insertBefore(bAg, nav.children[5]);
+};
+
+var _appAg = renderApp;
+renderApp = function(){
+  _appAg();
+  if(moduloActivo==='AGENDA'){var root=document.getElementById('appRoot');root.innerHTML='';renderAgenda(root);}
+};
+
+var _eqGuardias = renderTurnosEquidad;
+renderTurnosEquidad = function(root){
+  _eqGuardias(root);
+  var conteoG={};
+  pst.semanas.forEach(function(s){if(s.guardia&&s.guardia.trim()){var k=s.guardia.trim();conteoG[k]=(conteoG[k]||0)+1;}});
+  var keys=Object.keys(conteoG);
+  if(keys.length>0){
+    var bG=el('div','box');bG.style.marginTop='10px';
+    bG.appendChild(el('strong','','🚨 Reparto Anual de Guardias de Fin de Semana / Arranque: '));
+    keys.forEach(function(k){bG.appendChild(el('span','t-badge t-N',k+': '+conteoG[k]+' sem.  '));});
+    root.appendChild(bG);
+  }
+};
+renderApp();
 
 </script>
 </body>

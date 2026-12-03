@@ -1012,6 +1012,77 @@ renderTarjetaZona = function(z, q, marcarAlerta){
   return card;
 };
 _origDraw();
+var soloPendientesParada = false;
+
+var _drawConProgreso = draw;
+draw = function(){
+  _drawConProgreso();
+  var barBus = document.getElementById('barraBusqueda');
+  if(barBus && !document.getElementById('btnSoloPend')){
+    var bPend = el('button','btn '+(soloPendientesParada?'b6':'b5'),'⏳ Ver solo trabajos pendientes');
+    bPend.id = 'btnSoloPend';
+    bPend.onclick = function(){
+      soloPendientesParada = !soloPendientesParada;
+      this.className = 'btn ' + (soloPendientesParada?'b6':'b5');
+      this.textContent = soloPendientesParada ? '📋 Mostrar todos los trabajos' : '⏳ Ver solo trabajos pendientes';
+      draw();
+    };
+    barBus.appendChild(bPend);
+  }
+
+  var cont = document.getElementById('zonas');
+  if(!cont) return;
+
+  if(soloPendientesParada){
+    cont.querySelectorAll('.card ul li.ok').forEach(function(li){ li.style.display = 'none'; });
+  }
+
+  var esVistaZ = AREAS.some(function(a){return a.id === vistaActual;});
+  if(esVistaZ){
+    var barProg = el('div','box no-p');
+    barProg.style.cssText = 'grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:8px 12px';
+    barProg.appendChild(el('strong','','📊 Avance por Taller:'));
+    AREAS.filter(function(a){return a.id !== 'GENERAL';}).forEach(function(ar){
+      var totT = 0, okT = 0;
+      st.z.forEach(function(z){
+        if(!z.off && z.area === ar.id){
+          z.t.forEach(function(t){ totT++; if(t.ok) okT++; });
+        }
+      });
+      if(totT === 0) return;
+      var pct = Math.round((okT / totT) * 100);
+      var pill = el('span','', ar.short + ': ' + okT + '/' + totT + ' (' + pct + '%)');
+      pill.style.cssText = 'padding:3px 8px;border-radius:12px;font-size:11.5px;font-weight:700;cursor:pointer;background:' +
+        (pct===100?'#dcfce7;color:#166534':'#e0f2fe;color:#0369a1');
+      pill.onclick = function(){ vistaActual = ar.id; draw(); };
+      barProg.appendChild(pill);
+    });
+    cont.insertBefore(barProg, cont.firstChild);
+  }
+
+  if(vistaActual === 'CONTRATAS'){
+    var tareasExt = [];
+    st.z.forEach(function(z){
+      if(z.off) return;
+      z.t.forEach(function(t){
+        if(t.ext) tareasExt.push({zona:z.n, txt:t.txt, ok:t.ok});
+      });
+    });
+    if(tareasExt.length > 0){
+      var cExt = el('div','card');
+      cExt.style.borderLeft = '5px solid #d97706';
+      cExt.appendChild(el('strong','','🏢 Trabajos Marcados como Externos en Zonas (' + tareasExt.length + ')'));
+      tareasExt.forEach(function(item){
+        var r = el('div','tec-item');
+        r.style.background = item.ok ? '#f0fdf4' : '#fef9c3';
+        r.innerHTML = '<span><b>' + item.zona + ':</b> ' + item.txt + '</span><span>' + (item.ok?'✅ Hecho':'⏳ Pendiente') + '</span>';
+        cExt.appendChild(r);
+      });
+      cont.appendChild(cExt);
+    }
+  }
+};
+draw();
 
 </script>
 </body>
