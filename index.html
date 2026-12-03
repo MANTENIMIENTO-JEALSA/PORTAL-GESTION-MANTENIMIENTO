@@ -1823,6 +1823,96 @@ renderApp();
   };
   renderNav();
 })();
+if(TALLERES_LISTA.indexOf('Guardia Emergencias') === -1){
+  TALLERES_LISTA.splice(1, 0, 'Guardia Emergencias');
+}
+PUESTOS_TALLER['Guardia Emergencias'] = ['Guardia Fin de Semana','Arranque Calderas','Emergencias Planta'];
+
+var _waTalleresConGuardia = generarTextoWaPorTalleres;
+generarTextoWaPorTalleres = function(sem, listaTalleres, filtroTipo){
+  var sinG = listaTalleres.filter(function(t){return t !== 'Guardia Emergencias';});
+  var res = _waTalleresConGuardia(sem, sinG, filtroTipo);
+  if(listaTalleres.indexOf('Guardia Emergencias') !== -1){
+    var gTxt = (sem.guardia && sem.guardia.trim()) ? sem.guardia.trim() : 'Sin asignar';
+    var blqG = '*🚨 GUARDIA EMERGENCIAS*\n  👷 Técnico: ' + gTxt;
+    res = res ? (blqG + '\n\n' + res) : blqG;
+  }
+  return res;
+};
+
+var _homeConGuardia = renderHome;
+renderHome = function(root){
+  _homeConGuardia(root);
+  var pHoy = root.querySelector('.hoy-panel');
+  if(!pHoy) return;
+  var hoyIso = new Date().toISOString().slice(0,10);
+  var semHoy = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+  var gridT = pHoy.lastElementChild;
+  if(!gridT) return;
+
+  var cardG = el('div','hoy-box');
+  cardG.style.cssText = 'border-left:4px solid #dc2626;background:#fef2f2';
+  var topG = el('div'); topG.style.cssText = 'font-weight:800;font-size:13px;color:#991b1b;margin-bottom:5px;border-bottom:1px solid #fecaca;padding-bottom:3px;display:flex;justify-content:space-between;align-items:center';
+  var bWaG = el('button','btn b2 no-p','📲 WA'); bWaG.style.cssText = 'padding:2px 6px;font-size:10.5px';
+  bWaG.onclick = function(){
+    var txt = '*🚨 GUARDIA EMERGENCIAS (' + hoyIso + ' · S' + semHoy.num + ')*\n👷 Técnico: ' + (semHoy.guardia||'Sin asignar');
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Guardia de emergencias copiada',true);});
+  };
+  topG.append(el('span','','🚨 Guardia Emergencias'), bWaG);
+  var bodyG = el('div','', '👷 ' + (semHoy.guardia && semHoy.guardia.trim() ? semHoy.guardia : 'Sin técnico asignado esta semana'));
+  bodyG.style.fontWeight = '700';
+  cardG.append(topG, bodyG);
+  gridT.insertBefore(cardG, gridT.children[1] || null);
+};
+
+var _semConGuardiaCard = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+  var tieneG = talleresActivos.indexOf('Guardia Emergencias') !== -1;
+  var bak = talleresActivos.slice();
+  if(tieneG && talleresActivos.length > 1){
+    talleresActivos = talleresActivos.filter(function(t){return t !== 'Guardia Emergencias';});
+  }
+  _semConGuardiaCard(root);
+  talleresActivos = bak;
+
+  if(tieneG){
+    if(talleresActivos.length === 1){
+      var oldG = root.querySelector('.grid'); if(oldG) oldG.remove();
+      var oldS = root.querySelector('.ok-box, .alerta-box'); if(oldS) oldS.remove();
+    }
+    var boxG = el('div','box');
+    boxG.style.cssText = 'border-left:5px solid #dc2626;background:#fef2f2';
+    var hG = el('div','row'); hG.style.marginBottom = '8px';
+    var bWaSG = el('button','btn b2 no-p','📲 WA Guardia Emergencias'); bWaSG.style.padding = '3px 8px';
+    bWaSG.onclick = function(){
+      var txt = '*🚨 GUARDIA EMERGENCIAS · S' + sem.num + ' (' + sem.ini + ' al ' + sem.fin + ')*\n👷 Técnico: ' + (sem.guardia||'Sin asignar');
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Guardia copiada para WhatsApp',true);});
+    };
+    hG.append(el('strong','','🚨 GUARDIA EMERGENCIAS (Semana ' + sem.num + ')'), bWaSG);
+
+    var rSelG = el('div'); rSelG.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+    var selG = el('select','inp-sm'); selG.style.cssText = 'font-weight:700;min-width:210px';
+    selG.appendChild(new Option('-- Seleccionar técnico de guardia --',''));
+    pst.personal.forEach(function(p){
+      var lbl = p.n + ' [' + (p.taller||'Cierre') + ']';
+      var o = new Option(lbl, lbl);
+      if(sem.guardia === lbl || sem.guardia === p.n) o.selected = true;
+      selG.appendChild(o);
+    });
+    selG.onchange = function(){ pushUndoT(); sem.guardia = this.value; renderApp(); msg('Guardia asignada: ' + (this.value||'Ninguno'), true); };
+
+    var inpExtraG = el('input','inp-sm'); inpExtraG.placeholder = 'O escribe nombre / detalle (ej. Arranque caldera)...'; inpExtraG.style.flex = '1';
+    inpExtraG.value = sem.guardia || '';
+    inpExtraG.onchange = function(){ pushUndoT(); sem.guardia = this.value.trim(); renderApp(); };
+    rSelG.append(el('span','','👷 Técnico de Guardia:'), selG, inpExtraG);
+    boxG.append(hG, rSelG);
+    var navBox = root.querySelectorAll('.box')[1];
+    if(navBox && navBox.nextSibling) root.insertBefore(boxG, navBox.nextSibling);
+    else root.appendChild(boxG);
+  }
+};
+renderApp();
 
 </script>
 </body>

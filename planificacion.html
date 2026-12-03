@@ -970,6 +970,33 @@ renderPanel();
     }
   };
 })();
+var _panelGuardiaPlan = renderPanel;
+renderPanel = function(){
+  _panelGuardiaPlan();
+  if(!verDisponibilidad || !datosTurnos || !datosTurnos.semanas) return;
+  var sem = datosTurnos.semanas.find(function(s){return diaSel >= s.ini && diaSel <= s.fin;});
+  if(!sem) return;
+  var pan = document.getElementById('panelLateral');
+  var gridT = pan ? pan.lastElementChild : null;
+  if(!gridT) return;
+
+  var bxG = el('div','disp-box');
+  bxG.style.cssText = 'border-left:4px solid #dc2626;background:#fef2f2';
+  bxG.innerHTML = '<strong>🚨 Guardia Emergencias</strong><div>👷 ' + (sem.guardia && sem.guardia.trim() ? sem.guardia : 'Sin asignar esta semana') + '</div>';
+  gridT.insertBefore(bxG, gridT.children[1] || null);
+};
+
+var _waEvGuardia = textoWhatsAppEvento;
+textoWhatsAppEvento = function(e){
+  var txt = _waEvGuardia(e);
+  if(!datosTurnos || !datosTurnos.semanas) return txt;
+  var sem = datosTurnos.semanas.find(function(s){return e.ini >= s.ini && e.ini <= s.fin;});
+  if(sem){
+    txt += '\n• *🚨 Guardia Emergencias:* ' + (sem.guardia && sem.guardia.trim() ? sem.guardia : 'Sin asignar');
+  }
+  return txt;
+};
+renderPanel();
 
 </script>
 </body>
