@@ -1913,6 +1913,107 @@ renderTurnosSemanal = function(root){
   }
 };
 renderApp();
+var busPlantillaTxt = '';
+
+function renderGestionPlantillaTalleres(root){
+  var boxTop = el('div','box row');
+  var totP = pst.personal.length;
+  var propP = pst.personal.filter(function(p){return (p.tipo||'PROPIO')==='PROPIO';}).length;
+  var extP = totP - propP;
+  var inpBus = el('input','inp-sm');
+  inpBus.placeholder = '🔍 Buscar trabajador en todos los talleres...';
+  inpBus.style.width = '240px';
+  inpBus.value = busPlantillaTxt;
+  inpBus.onkeyup = function(){ busPlantillaTxt = this.value.toLowerCase(); renderApp(); };
+  boxTop.append(el('strong','','👷 Plantilla Global (' + totP + ' total: ' + propP + ' propios · ' + extP + ' ext/dual)'), inpBus);
+  root.appendChild(boxTop);
+
+  var grid = el('div','grid');
+  TALLERES_LISTA.forEach(function(tal){
+    if(tal === 'Guardia Emergencias') return;
+    var persAll = pst.personal.filter(function(p){return (p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre')) === tal;});
+    var pers = busPlantillaTxt ? persAll.filter(function(p){return p.n.toLowerCase().indexOf(busPlantillaTxt)!==-1;}) : persAll;
+    if(busPlantillaTxt && pers.length === 0) return;
+
+    var nProp = persAll.filter(function(p){return (p.tipo||'PROPIO')==='PROPIO';}).length;
+    var nExt = persAll.length - nProp;
+
+    var card = el('div','card');
+    card.style.borderTop = tal==='Responsables' ? '5px solid #0f172a' : '5px solid #0284c7';
+    var h = el('div','row');
+    h.append(el('strong','', (tal==='Responsables'?'👔 ':'🏭 ') + tal), el('span','t-badge t-T', nProp + ' prop.' + (nExt>0?' + '+nExt+' ext':'')));
+    card.appendChild(h);
+
+    var rAdd = el('div','no-p');
+    rAdd.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;background:#f1f5f9;padding:5px;border-radius:6px';
+    var inpN = el('input','inp-sm'); inpN.placeholder = 'Nuevo en ' + tal + '...'; inpN.style.flex = '1'; inpN.style.minWidth = '105px';
+    var selR = el('select','inp-sm');
+    if(tal==='Responsables') selR.appendChild(new Option('Responsable','RESPONSABLE'));
+    else selR.append(new Option('Operario','OPERARIO'), new Option('Encargado','ENCARGADO'));
+    var selT = el('select','inp-sm');
+    selT.append(new Option('Propio','PROPIO'), new Option('Ext','EXT'), new Option('Dual','DUAL'));
+    var selCic = el('select','inp-sm'); selCic.title = 'Rotación inicial';
+    Object.keys(CICLOS_DEF).forEach(function(k){ selCic.appendChild(new Option(k, k)); });
+    var bAdd = el('button','btn b2','+');
+    bAdd.onclick = function(){
+      if(!inpN.value.trim()) return;
+      pushUndoT();
+      var nid = 't' + Date.now(), isExt = selT.value !== 'PROPIO', seq = CICLOS_DEF[selCic.value].seq;
+      pst.personal.push({id:nid, n:inpN.value.trim(), taller:tal, rol:selR.value, tipo:selT.value, vacTot:isExt?0:22, libTot:isExt?0:10, bajas:[]});
+      pst.semanas.forEach(function(s, idx){ s.asig[nid] = seq[idx % seq.length]; });
+      renderApp(); msg('Añadido a ' + tal + ' con ciclo ' + selCic.value, true);
+    };
+    rAdd.append(inpN, selR, selT, selCic, bAdd);
+    card.appendChild(rAdd);
+
+    pers.forEach(function(p){
+      var tip = p.tipo || 'PROPIO';
+      var fila = el('div','fila-tec' + (tip==='EXT'?' fila-ext':(tip==='DUAL'?' fila-dual':'')));
+      var izq = el('div'); izq.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap';
+      var ico = p.rol==='RESPONSABLE'?'👔 ':(p.rol==='ENCARGADO'?'⭐ ':'');
+      izq.appendChild(el('strong','', ico + p.n));
+      if(tip==='EXT') izq.appendChild(el('span','tag-ext','EXT'));
+      if(tip==='DUAL') izq.appendChild(el('span','tag-dual','DUAL'));
+
+      var der = el('div','no-p'); der.style.cssText = 'display:flex;gap:3px;align-items:center';
+      var selRolEdit = el('select','inp-sm'); selRolEdit.style.maxWidth = '72px';
+      [['OPERARIO','Op.'],['ENCARGADO','Enc.'],['RESPONSABLE','Resp.']].forEach(function(ro){var o=new Option(ro[1],ro[0]);if(p.rol===ro[0])o.selected=true;selRolEdit.appendChild(o);});
+      selRolEdit.onchange = function(){ pushUndoT(); p.rol = this.value; renderApp(); };
+
+      var selMove = el('select','inp-sm'); selMove.title = 'Mover de taller'; selMove.style.maxWidth = '92px';
+      TALLERES_LISTA.filter(function(t){return t!=='Guardia Emergencias';}).forEach(function(t){
+        var o = new Option(t, t); if(t === tal) o.selected = true; selMove.appendChild(o);
+      });
+      selMove.onchange = function(){
+        pushUndoT(); p.taller = this.value;
+        if(this.value === 'Responsables') p.rol = 'RESPONSABLE';
+        renderApp(); msg(p.n + ' movido a ' + this.value, true);
+      };
+      var bDel = el('button','btn b4','🗑️'); bDel.style.padding = '2px 6px';
+      bDel.onclick = function(){if(confirm('¿Eliminar a ' + p.n + ' de ' + tal + '?')){pushUndoT();pst.personal=pst.personal.filter(function(x){return x.id!==p.id;});renderApp();}};
+      der.append(selRolEdit, selMove, bDel);
+      fila.append(izq, der); card.appendChild(fila);
+    });
+    grid.appendChild(card);
+  });
+  root.appendChild(grid);
+}
+
+var _turnosConPlantilla = renderTurnos;
+renderTurnos = function(root){
+  _turnosConPlantilla(root);
+  var tabs = root.querySelector('.tabs');
+  if(!tabs) return;
+  var bPl = el('button','tab-btn' + (subVistaTurnos==='PLANTILLA'?' active':''), '👷 Plantilla (' + pst.personal.length + ')');
+  bPl.onclick = function(){ subVistaTurnos = 'PLANTILLA'; renderApp(); };
+  tabs.insertBefore(bPl, tabs.children[1]);
+
+  if(subVistaTurnos === 'PLANTILLA'){
+    while(tabs.nextSibling) tabs.nextSibling.remove();
+    renderGestionPlantillaTalleres(root);
+  }
+};
+renderApp();
 
 </script>
 </body>
