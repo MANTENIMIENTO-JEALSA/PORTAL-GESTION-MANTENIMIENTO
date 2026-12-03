@@ -3,845 +3,562 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cuadrante Parada Navidad - Bodion</title>
+<title>Gestión de Paradas · Mantenimiento Bodión</title>
 <style>
-body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:12px;color:#1e293b}
+body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+.top-nav{background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.nav-brand{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+.nav-btns{display:flex;gap:5px;flex-wrap:wrap}
+.nbtn{padding:6px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;background:#1e293b;color:#cbd5e1;text-decoration:none}
+.nbtn:hover,.nbtn.act{background:#0284c7;color:#fff}
+.container{padding:12px;max-width:1540px;margin:0 auto}
 .box{background:#fff;padding:12px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px}
-.pool-sticky{position:sticky;top:6px;z-index:50;border:2px solid #0284c7;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
 .row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .btn{padding:6px 10px;border:none;border-radius:5px;cursor:pointer;font-weight:700;font-size:12px;color:#fff}
 .b1{background:#1e3a8a}.b2{background:#16a34a}.b3{background:#0f766e}.b4{background:#dc2626}.b5{background:#64748b}.b6{background:#d97706}.b7{background:#7c3aed}.b8{background:#0284c7}
-.btn-group{display:flex;gap:4px;align-items:center;background:#f8fafc;padding:4px;border-radius:6px;border:1px solid #e2e8f0}
-.tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;background:#fff;padding:8px 12px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
-.tab-btn{padding:6px 11px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;cursor:pointer}
+.inp{padding:5px 7px;border:1px solid #cbd5e1;border-radius:5px;font-size:12px;font-family:inherit}
+.tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-bottom:10px;background:#fff;padding:8px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.tab-btn{padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;cursor:pointer;flex-shrink:0}
 .tab-btn.active{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
-.tab-esp.active{background:#0f766e;border-color:#0f766e}
-.tab-warn.active{background:#d97706;border-color:#d97706}
-.tab-cost.active{background:#7c3aed;border-color:#7c3aed}
-.dias{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.dia{padding:4px 7px;border-radius:5px;border:1px solid #cbd5e1;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;cursor:pointer}
-.dia.off{background:#fee2e2;color:#991b1b;text-decoration:line-through;opacity:.7}
-.pool{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:#e0f2fe;border-radius:6px;border:2px dashed #38bdf8;margin-top:8px;max-height:115px;overflow-y:auto}
-.chip{background:#0284c7;color:#fff;padding:4px 9px;border-radius:14px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:grab}
-.chip.oc{background:#334155}
-.chip-tag{background:rgba(255,255,255,0.22);padding:1px 5px;border-radius:8px;font-size:10px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
-.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px}
-.card.off{opacity:.55;background:#fef2f2;border-color:#fca5a5}
-.card.highlight{border:2px solid #0f766e;box-shadow:0 0 0 3px rgba(15,118,110,0.2)}
-.card.warn-card{border-left:5px solid #d97706}
-.area-sel{padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f1f5f9;font-size:11px;font-weight:700;color:#1e3a8a;cursor:pointer}
-.fechas{display:flex;gap:5px;align-items:center;flex-wrap:wrap;background:#f8fafc;padding:6px;border-radius:5px;font-size:11.5px}
-.hrs{background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:4px;font-weight:700;margin-left:auto}
-.cost-badge{background:#ede9fe;color:#5b21b6;padding:3px 8px;border-radius:4px;font-weight:700;font-size:12px}
-.drop{min-height:32px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:5px;padding:6px;display:flex;flex-direction:column;gap:5px}
-.asig-row{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#334155;color:#fff;padding:5px 7px;border-radius:6px;font-size:11px;flex-wrap:wrap}
-.asig-row input[type="date"]{padding:2px 3px;border-radius:4px;border:none;font-size:10.5px;font-family:inherit}
-.ext-inp{width:38px;padding:2px 3px;border-radius:4px;border:none;font-size:11px;font-weight:700;text-align:center;background:#fef3c7;color:#92400e}
-.tramo-btn{background:#0284c7;color:#fff;border:none;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;cursor:pointer}
-.tec-item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 8px;border-radius:6px;font-size:12px;gap:6px}
-.bar-bg{width:100%;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
-.bar-fill{height:100%;background:#0f766e}
-.crono-wrap{overflow-x:auto;background:#fff;padding:10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.1);grid-column:1 / -1}
-table.crono{border-collapse:collapse;width:100%;font-size:11px;min-width:1300px}
-table.crono th,table.crono td{border:1px solid #cbd5e1;padding:3px 4px;text-align:center}
-table.crono th{background:#1e3a8a;color:#fff;font-weight:700}
-table.crono th.fest{background:#991b1b}
-table.crono td.nom-col{text-align:left;font-weight:700;background:#f8fafc;white-space:nowrap;padding:5px 7px;position:sticky;left:0;z-index:2;border-right:2px solid #94a3b8}
-table.crono td.cel-fest{background:#fee2e2;color:#b91c1c;font-size:9px}
-table.crono td.cel-libre{background:#f0fdf4;color:#16a34a}
-table.crono td.cel-ocup{background:#0284c7;color:#fff;font-weight:600;font-size:9.5px;line-height:1.15;max-width:85px;word-wrap:break-word}
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;grid-column:1 / -1;margin-bottom:8px}
-.kpi-box{background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;display:flex;flex-direction:column;gap:5px;font-size:12px}
-.tarifa-inp{width:62px;padding:3px 5px;border:1px solid #cbd5e1;border-radius:4px;font-size:11.5px;text-align:right;font-weight:700}
-.coste-det{background:#faf5ff;border:1px solid #ddd6fe;border-radius:6px;padding:8px;margin-top:4px;display:flex;flex-direction:column;gap:6px;cursor:default}
-.extra-cost-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e9d5ff;padding:4px 7px;border-radius:4px;font-size:11.5px}
-ul{list-style:none;padding:0;margin:0}
-li{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 5px;background:#f8fafc;margin-bottom:3px;border-radius:4px;gap:4px}
-li.ok span{text-decoration:line-through;color:#94a3b8}
-li.mat-warn{background:#fef3c7;border-left:3px solid #d97706}
-.mat-btn{border:1px solid #cbd5e1;background:#fff;border-radius:4px;padding:1px 5px;font-size:10px;cursor:pointer;font-weight:700;color:#64748b}
-.mat-btn.activo{background:#d97706;color:#fff;border-color:#b45309}
-.nota-toggle{background:#f8fafc;border:1px solid #cbd5e1;color:#475569;padding:4px 8px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center}
-.nota-toggle.con-texto{background:#fef3c7;border-color:#f59e0b;color:#92400e}
-.nota-zona{width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:5px;padding:6px 8px;font-size:11.5px;font-family:inherit;background:#fffbeb;color:#1e293b;resize:vertical;min-height:52px;margin-top:4px}
-#msg{display:none;position:fixed;top:15px;right:15px;background:#991b1b;color:#fff;padding:10px 14px;border-radius:6px;z-index:99;max-width:340px;font-size:12.5px}
-#parteArea{display:none;background:#fff;padding:20px;border-radius:8px;max-width:800px;margin:0 auto}
-.parte-head{border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start}
-.parte-zona{border:1px solid #94a3b8;border-radius:6px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid}
-.parte-zona-tit{background:#f1f5f9;padding:6px 8px;border-radius:4px;font-weight:700;display:flex;justify-content:space-between;margin-bottom:8px;border-bottom:1px solid #cbd5e1}
-.parte-tarea{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px dashed #cbd5e1;font-size:13px}
-.parte-box{width:15px;height:15px;border:2px solid #1e293b;display:inline-block;flex-shrink:0;text-align:center;line-height:14px;font-weight:700}
-.parte-firma{margin-top:16px;border:1px solid #94a3b8;border-radius:6px;padding:12px;min-height:280px;font-size:12.5px;color:#1e293b;display:flex;flex-direction:column;justify-content:space-between}
-.linea-escribir{border-bottom:1px dotted #94a3b8;height:26px;margin-top:4px}
-@media print{
-body{background:#fff;margin:0}
-body.modo-parte #appMain{display:none!important}
-body.modo-parte #parteArea{display:block!important;padding:0;max-width:100%;min-height:96vh}
-body.modo-crono #cabeceraPrincipal,body.modo-crono #bloqueSuperiorPlegable,body.modo-crono #tabsBar,body.modo-crono #barraBusqueda{display:none!important}
-body.modo-crono .crono-wrap{box-shadow:none;padding:0;overflow:visible}
-body.modo-crono table.crono{min-width:100%;font-size:9px}
-body.modo-costes #cabeceraPrincipal,body.modo-costes #bloqueSuperiorPlegable,body.modo-costes #tabsBar,body.modo-costes #barraBusqueda,body.modo-costes #bloqueTarifas{display:none!important}
-body.modo-costes .coste-det{display:flex!important}
-body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #cabeceraPrincipal,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #bloqueSuperiorPlegable,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #tabsBar,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #barraBusqueda{display:none!important}
-.no-p{display:none!important}.grid{display:block}.card{page-break-inside:avoid;margin-bottom:10px;border:1px solid #94a3b8}.card.off{display:none}.asig-row{background:#f1f5f9;color:#000;border:1px solid #94a3b8}.pool-sticky{position:static;border:none}
-}
+.kpi-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:10px}
+.kpi-card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;display:flex;justify-content:space-between;align-items:center}
+.kpi-num{font-size:18px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:6px}
+.badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:700}
+.st-pend{background:#fef3c7;color:#92400e}.st-proc{background:#dbeafe;color:#1e40af}.st-ok{background:#dcfce7;color:#166534}.st-bloq{background:#fee2e2;color:#991b1b}
+table.tbl{width:100%;border-collapse:collapse;font-size:11.5px;background:#fff}
+table.tbl th,table.tbl td{border:1px solid #cbd5e1;padding:5px 6px;text-align:left}
+table.tbl th{background:#1e3a8a;color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:200;padding:12px}
+.modal-box{background:#fff;border-radius:10px;padding:16px;max-width:480px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,0.25);display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+#msg{position:fixed;bottom:14px;right:14px;background:#16a34a;color:#fff;padding:9px 14px;border-radius:6px;font-weight:700;display:none;z-index:999}
+@media print{.no-p,.top-nav,.tabs{display:none!important}body{background:#fff}}
 </style>
 </head>
 <body>
 <div id="msg"></div>
-<input type="file" id="fileInput" accept=".json" style="display:none">
-<div id="parteArea"></div>
-<div id="appMain">
-<div class="box row" id="cabeceraPrincipal">
-<div><strong style="font-size:17px;color:#1e3a8a">📋 Cuadrante Parada Navidad - Bodion</strong><div id="res" style="font-size:12px;font-weight:700;margin-top:3px;color:#475569"></div></div>
-<div class="no-p" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-<button type="button" class="btn b8" id="btnToggleTop">👁️ Ocultar Cal./Téc.</button>
-<div class="btn-group"><button type="button" class="btn b6" id="btnSaveFile">💾 Guardar</button><button type="button" class="btn b6" id="btnLoadFile">📂 Cargar</button></div>
-<div class="btn-group"><button type="button" class="btn b2" id="btnAddZ">+ Zona</button><button type="button" class="btn b3" id="btnCsv">📊 Excel</button><button type="button" class="btn b1" id="btnPrint">🖨️ PDF Zonas</button></div>
-<button type="button" class="btn b5" id="btnRst">↺ Reset</button>
+<div class="top-nav no-p">
+  <div class="nav-brand">🏭 MANTENIMIENTO BODIÓN</div>
+  <div class="nav-btns">
+    <a href="index.html" class="nbtn">🏠 Inicio / Turnos</a>
+    <a href="planificacion.html" class="nbtn">📆 Planificación Anual</a>
+    <a href="parada.html" class="nbtn act">🔧 Paradas</a>
+  </div>
 </div>
+
+<div class="container">
+  <div class="box">
+    <div class="row">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <strong style="font-size:15px;color:#1e3a8a">🔧 Campaña de Parada:</strong>
+        <select id="selParada" class="inp" style="font-weight:800;font-size:13px;min-width:210px"></select>
+        <button type="button" class="btn b2 no-p" id="btnNuevaParada">+ Nueva Parada (Clonar)</button>
+        <button type="button" class="btn b5 no-p" id="btnRenomParada">✏️ Renombrar</button>
+      </div>
+      <div class="no-p" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn b5" id="btnUndo">↩️ Deshacer (0)</button>
+        <button type="button" class="btn b7" id="btnInformeCierre">📊 Informe Cierre</button>
+        <button type="button" class="btn b2" id="btnWaParada">📲 WhatsApp Estado</button>
+        <button type="button" class="btn b3" id="btnExcelP">📊 Excel</button>
+        <button type="button" class="btn b1" onclick="window.print()">🖨️ PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-bar no-p" id="kpiParada"></div>
+  <div class="tabs no-p" id="tabsParada"></div>
+  <div id="vistaParada"></div>
 </div>
-<div id="bloqueSuperiorPlegable">
-<div class="box" id="boxCalendario"><strong>📅 Días (18 Dic - 7 Ene) · Clic = Laborable (8h) / Festivo (0h):</strong><div class="dias" id="cal"></div></div>
-<div class="box" id="panelTecnicos">
-<div class="row">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>👷 Técnicos (🟢 Libre | 🟡 Asignado)</strong><select id="filtroPoolArea" class="area-sel no-p"></select><label class="no-p" style="font-size:11.5px;cursor:pointer;background:#e0f2fe;padding:3px 7px;border-radius:5px;color:#0369a1;font-weight:700"><input type="checkbox" id="chkFijarPool"> 📌 Fijar</label></div>
-<div class="no-p" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><input id="inP" placeholder="Nuevo técnico..." style="padding:4px;width:120px"><select id="inPArea" class="area-sel"></select><label style="font-size:11px;font-weight:700;cursor:pointer"><input type="checkbox" id="inPContrata"> Ext</label><button type="button" class="btn b2" id="btnAddP">+</button></div>
-</div>
-<div class="pool" id="pool"></div>
-</div>
-</div>
-<div class="tabs no-p" id="tabsBar"></div>
-<div class="no-p" id="barraBusqueda" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input id="bus" placeholder="🔍 Filtrar zona, tarea, repuesto o técnico..." style="padding:6px;width:270px;border:1px solid #cbd5e1;border-radius:5px"><label id="lblOcultar" style="font-size:12px;cursor:pointer;font-weight:600"><input type="checkbox" id="chkOcultar"> Ocultar anuladas</label></div>
-<div class="grid" id="zonas"></div>
-</div>
+<div id="modalCont"></div>
 <script>
-var CLAVE_AUTO = 'bodion_parada_limpio_v18';
-var AREAS = [
-{id: 'GENERAL', label: '🌐 General', short: 'Gral'},
-{id: 'ALMACEN', label: '📦 Almacén', short: 'Almacén'},
-{id: 'ESTUCHADO', label: '🎁 Estuchado', short: 'Estuchado'},
-{id: 'ALMACEN_ROBOTIZADO', label: '🤖 Almacén Robotizado', short: 'Alm. Rob.'},
-{id: 'CIERRE', label: '🥫 Cierre', short: 'Cierre'},
-{id: 'LOMERA', label: '🐟 Lomera', short: 'Lomera'},
-{id: 'EXTERIORES', label: '🏗️ Exteriores', short: 'Ext'},
-{id: 'FRIGO', label: '❄️ Frigo', short: 'Frigo'}
-];
-var vistaActual = 'GENERAL', tecSeleccionado = '', diaResumen = '2026-12-21', zonasCosteAbiertas = {}, notasAbiertas = {}, zonasDiaAbiertas = {}, panelSuperiorOculto = false;
-var D_I=[
-{f:'2026-12-18',l:'18 Dic V',c:'18V',ok:1},{f:'2026-12-19',l:'19 Dic S',c:'19S',ok:0},{f:'2026-12-20',l:'20 Dic D',c:'20D',ok:0},
-{f:'2026-12-21',l:'21 Dic L',c:'21L',ok:1},{f:'2026-12-22',l:'22 Dic M',c:'22M',ok:1},{f:'2026-12-23',l:'23 Dic X',c:'23X',ok:1},
-{f:'2026-12-24',l:'24 Dic J',c:'24J',ok:0},{f:'2026-12-25',l:'25 Dic Nav',c:'25Nav',ok:0},{f:'2026-12-26',l:'26 Dic S',c:'26S',ok:0},
-{f:'2026-12-27',l:'27 Dic D',c:'27D',ok:0},{f:'2026-12-28',l:'28 Dic L',c:'28L',ok:1},{f:'2026-12-29',l:'29 Dic M',c:'29M',ok:1},
-{f:'2026-12-30',l:'30 Dic X',c:'30X',ok:1},{f:'2026-12-31',l:'31 Dic J',c:'31J',ok:0},{f:'2027-01-01',l:'01 Ene Año',c:'01Año',ok:0},
-{f:'2027-01-02',l:'02 Ene S',c:'02S',ok:0},{f:'2027-01-03',l:'03 Ene D',c:'03D',ok:0},{f:'2027-01-04',l:'04 Ene L',c:'04L',ok:1},
-{f:'2027-01-05',l:'05 Ene M',c:'05M',ok:1},{f:'2027-01-06',l:'06 Ene Rey',c:'06Rey',ok:0},{f:'2027-01-07',l:'07 Ene J',c:'07J',ok:1}
-];
-var P_I=[
-{n:'Dani',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Victor',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Alex',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Pepe Creo',area:'LOMERA',ext:0,pOrd:0,pExt:0},
-{n:'Jose Luis',area:'EXTERIORES',ext:0,pOrd:0,pExt:0},{n:'Valentin',area:'LOMERA',ext:0,pOrd:0,pExt:0},{n:'Rubén',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Esteban',area:'CIERRE',ext:0,pOrd:0,pExt:0},
-{n:'JAEN',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Carlos',area:'EXTERIORES',ext:0,pOrd:0,pExt:0},{n:'Antonio',area:'EXTERIORES',ext:0,pOrd:0,pExt:0},{n:'Benjamín',area:'EXTERIORES',ext:0,pOrd:0,pExt:0},
-{n:'Julián Trillo',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'David',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Manolo MARIANO',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Fran',area:'CIERRE',ext:0,pOrd:0,pExt:0},
-{n:'Crecho',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'trillo',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Rubén (Herfraga)',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Toño',area:'LOMERA',ext:0,pOrd:0,pExt:0},
-{n:'Naranxo',area:'CIERRE',ext:0,pOrd:0,pExt:0},{n:'Engrasador',area:'ALMACEN',ext:0,pOrd:0,pExt:0},
-{n:'Pepe Miranda',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Carlos Sanchez',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Roberto Cornado',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Dani Mariño',area:'ALMACEN',ext:0,pOrd:0,pExt:0},
-{n:'Carlos Silva',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Dani Romero',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Mario',area:'ALMACEN',ext:0,pOrd:0,pExt:0},{n:'Antonio Boinersa',area:'ALMACEN',ext:0,pOrd:0,pExt:0},
-{n:'Mecal.1',area:'CIERRE',ext:1,pOrd:0,pExt:0},{n:'Mecal.2',area:'CIERRE',ext:1,pOrd:0,pExt:0},{n:'Mecal.3',area:'CIERRE',ext:1,pOrd:0,pExt:0},{n:'Mecal.Roberto',area:'CIERRE',ext:1,pOrd:0,pExt:0},
-{n:'Isberoal.Sergio',area:'EXTERIORES',ext:1,pOrd:0,pExt:0},{n:'Isberoal.Tano',area:'EXTERIORES',ext:1,pOrd:0,pExt:0},{n:'IRONOR.1',area:'ALMACEN',ext:1,pOrd:0,pExt:0},
-{n:'Hispania.1',area:'CIERRE',ext:1,pOrd:0,pExt:0},{n:'Hispania.2',area:'CIERRE',ext:1,pOrd:0,pExt:0},{n:'Hispania.Bruno',area:'ALMACEN',ext:1,pOrd:0,pExt:0},{n:'Glaucor.1',area:'CIERRE',ext:1,pOrd:0,pExt:0}
-];
-var Z_I=[
-{n:'1. Servicios auxiliares',area:'EXTERIORES',ini:'2026-12-22',fin:'2026-12-23',off:0,asig:[],cExtra:[],nota:'',t:['PAR-001 Acometida/cuadro Brea','PAR-004 Bombas vacío','PAR-062 Tubería vapor']},
-{n:'2. Depósitos agua/aceite/salmuera',area:'EXTERIORES',ini:'2026-12-21',fin:'2026-12-24',off:0,asig:[],cExtra:[],nota:'',t:['PAR-002 Ganchos ACS','PAR-003 Limpieza salmuera','PAR-060 Limpieza agua','PAR-061 Limpieza aceite/boca hombre']},
-{n:'3. Cierre L1 COMACO 1000',area:'CIERRE',ini:'2026-12-18',fin:'2027-01-07',off:0,asig:[{n:'Manolo MARIANO',ini:'2026-12-18',fin:'2027-01-07',hExt:0},{n:'Fran',ini:'2026-12-18',fin:'2027-01-07',hExt:0},{n:'Crecho',ini:'2026-12-18',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',t:['PAR-005 Platillos -1mm','PAR-006 Fuga aceite/baldera','PAR-007 Holguras bulones','PAR-008 Válvulas -1mm','PAR-009 Despaletizador','PAR-010 Reforma eléctrica','PAR-012 Cinta alineado','PAR-063 Sobretemp. reductora']},
-{n:'4. Cierre L2 MANZINI 600',area:'CIERRE',ini:'2026-12-18',fin:'2026-12-21',off:0,asig:[{n:'David',ini:'2026-12-18',fin:'2026-12-21',hExt:0},{n:'Toño',ini:'2026-12-18',fin:'2026-12-21',hExt:0}],cExtra:[],nota:'',t:['Plato de salida']},
-{n:'5. Cierre L3 MANZINI 600',area:'CIERRE',ini:'2026-12-21',fin:'2026-12-30',off:1,asig:[],cExtra:[],nota:'',t:['PAR-020 Dedos cadena','PAR-021 Engrase llenadora','PAR-022 Dosificación sal','PAR-023 Camisas y pistones']},
-{n:'6. Cierre L4 COMACO 1200',area:'CIERRE',ini:'2026-12-18',fin:'2026-12-21',off:0,asig:[{n:'Naranxo',ini:'2026-12-18',fin:'2026-12-21',hExt:0}],cExtra:[],nota:'',t:['PAR-024 Presiones portabotes','PAR-025 Cierres y rulinas','PAR-026 Disco vacío/muelles']},
-{n:'7. Cierre L5 Latón',area:'CIERRE',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-065 Latiguillos vacío','PAR-068 Alcance portabotes']},
-{n:'8. Cierre L6 MANZINI 600',area:'CIERRE',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-066 Pendientes holguras','PAR-067 Pérdida aceite cárter']},
-{n:'9. Cierre L7 MANZINI 600',area:'CIERRE',ini:'2026-12-21',fin:'2027-01-05',off:1,asig:[],cExtra:[],nota:'',t:['PAR-028 Leva expulsores','PAR-029 Rodamientos portabotes','PAR-030 Levas bomba aceite','PAR-031 Bomba aceite cárter','PAR-032 Casquillos eje leva','PAR-033 Rodillos portabotes']},
-{n:'10. L8 GOGLIO',area:'CIERRE',ini:'2026-12-18',fin:'2027-01-07',off:0,asig:[{n:'Esteban',ini:'2026-12-18',fin:'2027-01-07',hExt:0},{n:'JAEN',ini:'2026-12-18',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',t:['PAR-034 Recirculación aire','PAR-035 Cable células carga','Revisión completa máquina']},
-{n:'11. Centrífugas',area:'LOMERA',ini:'2026-12-18',fin:'2026-12-19',off:0,asig:[{n:'Engrasador',ini:'2026-12-18',fin:'2026-12-19',hExt:0}],cExtra:[],nota:'',t:['PAR-036 Aceites','PAR-037 Desmontaje/holguras','PAR-057 Pintura centrífugas']},
-{n:'12. Baaders y desespinadoras',area:'LOMERA',ini:'2026-12-22',fin:'2027-01-07',off:0,asig:[{n:'Toño',ini:'2026-12-22',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',t:['PAR-038 Holguras','PAR-039 Motor y reductora']},
-{n:'13. Empacadoras HERFRAGA',area:'CIERRE',ini:'2026-12-18',fin:'2027-01-07',off:0,asig:[{n:'trillo',ini:'2026-12-18',fin:'2027-01-07',hExt:0},{n:'Rubén (Herfraga)',ini:'2026-12-18',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',t:['PAR-011 Brazo L1 E3','PAR-019 Brazos L2 E1-E2','PAR-040 Revisión L1 E1-E3','PAR-041 Revisión L2 E1-E2']},
-{n:'14. Empacadoras HERMASA L4',area:'CIERRE',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-027 Cambio E1 y cargador','PAR-064 Manguera multihilos']},
-{n:'15. Transportes y lavadoras',area:'CIERRE',ini:'',fin:'',off:0,asig:[],cExtra:[],nota:'',t:['PAR-042 Cintas/lavadoras (Mecal)','PAR-043 Lavadora cajas (Ironor)','PAR-054 Limpieza cintas túnel','PAR-055 Cintas cristalizadas']},
-{n:'16. Robots',area:'ALMACEN_ROBOTIZADO',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-044 Robots Motomán','PAR-045 Revisión ABB/aceite']},
-{n:'17. Depuradora',area:'EXTERIORES',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-046 Limpieza pozos agua bruta']},
-{n:'18. INEMUR paletizado',area:'ALMACEN',ini:'',fin:'',off:0,asig:[],cExtra:[],nota:'',t:['PAR-047 Revisión conjunto','PAR-048 Carros y ruedas','PAR-049 Dos transfers']},
-{n:'19. Obras suelos y drenajes',area:'EXTERIORES',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-050 Pozo/drenajes lado mar','PAR-051 Suelo cierre ventresca','PAR-052 Entrada cámara paletizada']},
-{n:'20. Cerradora filete/botella',area:'CIERRE',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-053 Definir actuación cerradora/lavadora']},
-{n:'21. Pintura e instalaciones',area:'EXTERIORES',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-056 Pintar cerradoras/llenadoras','PAR-058 Instalaciones varias','PAR-059 Escaleras túnel']},
-{n:'22. Corte',area:'LOMERA',ini:'',fin:'',off:0,asig:[],cExtra:[],nota:'',t:['PAR-069 Tolva: embrague/cadena','PAR-070 Tolva: estructura','PAR-071 Sierras: puertas','PAR-072 Sierras: lavado','PAR-073 Sierras: seguridades','PAR-074 Cinta impacto','PAR-075 Modulares/deslizantes','PAR-076 Bandas y cojinetes']},
-{n:'23. Cocción',area:'LOMERA',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-077 Polipastos traslación','PAR-078 Neumática balsinas']},
-{n:'24. Cámara refrigerados',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-079 Estanterías dinámicas']},
-{n:'25. Nave de lomos',area:'LOMERA',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-080 Boquillas descongelación']},
-{n:'26. Pelado',area:'LOMERA',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-081 Revisión intensiva L1','PAR-082 Revisión general L2','PAR-083 Revisión L3-L4','PAR-084 Desperdicio L4']},
-{n:'27. Cinta cuello cisne',area:'LOMERA',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-085 Revisión y banda modular']},
-{n:'28. Frigo Espiñeira',area:'FRIGO',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'',t:['PAR-086 Rodamientos Compresor 1']},
-{n:'INEMUR',area:'ALMACEN',ini:'2026-12-21',fin:'2027-01-07',off:0,asig:[{n:'Engrasador',ini:'2026-12-21',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',t:[]},
-{n:'Túnel de envase',area:'CIERRE',ini:'2026-12-21',fin:'2026-12-30',off:0,asig:[],cExtra:[],nota:'',t:[]},
-{n:'29. Estuchadora E1',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-23',off:0,
-asig:[{n:'Jose Luis',ini:'2026-12-21',fin:'2026-12-23',hExt:0},{n:'Victor',ini:'2026-12-21',fin:'2026-12-23',hExt:0}],
-cExtra:[],nota:'Tareas previas hechas por Alex, Dani, Victor',
-t:['[HECHO] Desmontar cintas modulares salida pesa hasta estuchadora (limpieza/revisión)',
-'[HECHO] Desmontar y revisar rodamientos cintas entrada, reductora, motor y reenvío',
-'[HECHO] Cambiar cinta subida azul y cambiar rodamientos',
-'Cambiar rodamientos y seguidores apilador (NAVIDADES)',
-'[HECHO] Quitar cadena estuchadora para limpieza y revisar empujadores',
-'[HECHO] Cambiar rodamientos cintas acompañamiento laterales',
-'Cambiar rodamientos cintas laterales giro pack (NAVIDADES)',
-'[HECHO] Cambiar rodamientos, reductora, motor y revisar cinta giro pack']},
-{n:'30. Paletizado Box 1',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-23',off:0,
-asig:[{n:'Carlos Silva',ini:'2026-12-21',fin:'2026-12-23',hExt:0}],cExtra:[],nota:'',
-t:['Revisar cintas modulares entrada box, reductora y motor tracción (NAVIDADES)',
-'Revisar cadena, motoreductor y embrague palas introductor paquetes (NAVIDADES)',
-'Revisar placas imanes, piñones de tracción y engrasar (NAVIDADES)',
-'Revisar todos los rodillos de tracción paletizado box (NAVIDADES)',
-'Revisar apilador media paleta (NAVIDADES)']},
-{n:'31. Formadora Box 1',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Dani, Carlos Silva',
-t:['[HECHO] Revisar cintas de lona y cambiar rodamientos rodillos reenvío','[HECHO] Revisar cilindros neumáticos']},
-{n:'32. Estuchadora E2',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-23',off:0,
-asig:[{n:'Roberto Cornado',ini:'2026-12-21',fin:'2026-12-23',hExt:0}],
-cExtra:[],nota:'Puente: Dani Romero, Victor, Alex, Dani Mariño',
-t:['[HECHO] Desmontar cintas modulares salida pesa hasta estuchadora',
-'[HECHO] Desmontar y revisar rodamientos cintas entrada y reductora',
-'Cambiar cinta subida azul y cambiar rodamientos (PUENTE)',
-'Cambiar rodamientos y seguidores apilador (PUENTE)',
-'[HECHO] Quitar cadena estuchadora para limpieza y revisar empujadores',
-'[HECHO] Cambiar rodamientos cintas acompañamiento laterales',
-'Cambiar rodamientos cintas laterales giro pack (NAVIDADES)',
-'[HECHO] Cambiar rodamientos, reductora, motor y revisar cinta giro pack']},
-{n:'33. Paletizado Box 2',area:'ALMACEN',ini:'2026-12-28',fin:'2026-12-30',off:0,
-asig:[{n:'Carlos Silva',ini:'2026-12-28',fin:'2026-12-30',hExt:0}],cExtra:[],nota:'',
-t:['Revisar cintas modulares entrada box, reductora y motor tracción (NAVIDADES)',
-'Revisar cadena, motoreductor y embrague palas introductor paquetes (NAVIDADES)',
-'Revisar placas imanes, piñones de tracción y engrasar (NAVIDADES)',
-'Revisar todos los rodillos de tracción paletizado box (NAVIDADES)',
-'Revisar apilador media paleta (NAVIDADES)']},
-{n:'34. Formadora Box 2',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Puente: Mario, Carlos Silva',
-t:['Revisar cintas de lona y cambiar rodamientos rodillos reenvío (PUENTE)','Revisar cilindros neumáticos (PUENTE)']},
-{n:'35. Estuchadora E3',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-30',off:0,
-asig:[{n:'Alex',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Dani Romero',ini:'2026-12-21',fin:'2026-12-30',hExt:0}],
-cExtra:[],nota:'',
-t:['Desmontar cintas modulares salida pesa hasta estuchadora (NAVIDADES)',
-'Desmontar y revisar rodamientos cintas entrada, reductora, motor y reenvío (NAVIDADES)',
-'[HECHO] Cambiar cinta subida azul y cambiar rodamientos',
-'Cambiar rodamientos y seguidores apilador (NAVIDADES)',
-'Quitar cadena estuchadora para limpieza y revisar empujadores (NAVIDADES)',
-'Cambiar rodamientos cintas acompañamiento laterales (NAVIDADES)',
-'Cambiar rodamientos cintas laterales giro pack (NAVIDADES)',
-'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (NAVIDADES)']},
-{n:'36. Paletizado Box 3',area:'ALMACEN',ini:'2027-01-04',fin:'2027-01-07',off:0,
-asig:[{n:'Carlos Silva',ini:'2027-01-04',fin:'2027-01-07',hExt:0}],cExtra:[],nota:'',
-t:['Revisar cintas modulares entrada box, reductora y motor tracción (NAVIDADES)',
-'Revisar cadena, motoreductor y embrague palas introductor paquetes (NAVIDADES)',
-'Revisar placas imanes, piñones de tracción y engrasar (NAVIDADES)',
-'Revisar todos los rodillos de tracción paletizado box (NAVIDADES)',
-'Revisar apilador media paleta (NAVIDADES)']},
-{n:'37. Formadora Box 3',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Puente: Mario, Carlos Silva',
-t:['Revisar cintas de lona y cambiar rodamientos rodillos reenvío (PUENTE)','Revisar cilindros neumáticos (PUENTE)']},
-{n:'38. Estuchadora E4',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-23',off:0,
-asig:[{n:'Pepe Creo',ini:'2026-12-21',fin:'2026-12-23',hExt:0},{n:'Mario',ini:'2026-12-21',fin:'2026-12-23',hExt:0}],
-cExtra:[],nota:'',
-t:['Desmontar cintas modulares salida pesa hasta estuchadora (NAVIDADES)',
-'Desmontar y revisar rodamientos cintas entrada, reductora, motor y reenvío (NAVIDADES)',
-'Cambiar cinta subida azul y cambiar rodamientos (NAVIDADES)',
-'Cambiar rodamientos y seguidores apilador (NAVIDADES)',
-'Quitar cadena estuchadora para limpieza y revisar empujadores (NAVIDADES)',
-'Cambiar rodamientos cintas acompañamiento laterales (NAVIDADES)',
-'Cambiar rodamientos cintas laterales giro pack (NAVIDADES)',
-'[HECHO] Cambiar rodamientos, reductora, motor y revisar cinta giro pack']},
-{n:'39. Encajonadora 4',area:'ALMACEN',ini:'2026-12-28',fin:'2026-12-30',off:0,
-asig:[{n:'Pepe Creo',ini:'2026-12-28',fin:'2026-12-30',hExt:0},{n:'Mario',ini:'2026-12-28',fin:'2026-12-30',hExt:0}],
-cExtra:[],nota:'',
-t:['Revisar cintas modulares entrada, reductora y motor tracción (NAVIDADES)',
-'Revisar cintas de lona del rodillo imantado y cambiar rodamientos (NAVIDADES)',
-'Revisar cadena de tracción y engrasar (NAVIDADES)',
-'[HECHO] Mantenimiento robot FANUC empresa externa']},
-{n:'40. Robot Paletizado',area:'ALMACEN_ROBOTIZADO',ini:'2027-01-04',fin:'2027-01-05',off:0,
-asig:[{n:'Pepe Creo',ini:'2027-01-04',fin:'2027-01-05',hExt:0},{n:'Mario',ini:'2027-01-04',fin:'2027-01-05',hExt:0}],
-cExtra:[],nota:'',
-t:['Revisar rodillos de tracción (NAVIDADES)','Revisar apilador palet (NAVIDADES)','[HECHO] Mantenimiento robot ABB empresa externa']},
-{n:'41. Etiquetadora Almacén',area:'ALMACEN',ini:'2027-01-07',fin:'2027-01-07',off:0,
-asig:[{n:'Pepe Creo',ini:'2027-01-07',fin:'2027-01-07',hExt:0},{n:'Mario',ini:'2027-01-07',fin:'2027-01-07',hExt:0}],
-cExtra:[],nota:'',
-t:['Revisar portabotes y engrasar (NAVIDADES)','Revisar charnela (NAVIDADES)','Revisar encoladores y engrasar (NAVIDADES)']},
-{n:'42. Secador Línea Latón',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Pepe Creo, Jose Luis',
-t:['[HECHO] Cambiar rodamientos tracción cintas','[HECHO] Revisar turbina secador',
-'[HECHO] Quitar cuchilla secado para limpiar y revisar','[HECHO] Cambiar correa tracción turbina']},
-{n:'43. Apilador Tapas Latón',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Pepe Creo, Jose Luis',
-t:['[HECHO] Cambiar rodamientos tracción cintas','[HECHO] Revisar cintas de lona transportes y cambiar si fuera necesario']},
-{n:'44. Robot Latón',area:'ALMACEN_ROBOTIZADO',ini:'2026-12-21',fin:'2026-12-23',off:0,asig:[],cExtra:[],nota:'Pendiente mantenimiento robot MOTOMAN',
-t:['[HECHO] Desmontar cinta modular limpieza, revisado piñones tracción y engrasar',
-'[HECHO] Revisar apilador paletas y engrasar','[HECHO] Revisar transportes paleta y engrasar',
-'[HECHO] Revisar envolvedor, engrasar, pinza soldadura y rodillo vulcanizante',
-'[HECHO] Revisar y engrasar apilador paletas','Mantenimiento robot MOTOMAN empresa externa']},
-{n:'45. Secador Línea E22',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Dani, Carlos Silva',
-t:['[HECHO] Cambiar rodamientos tracción cintas','[HECHO] Revisar turbina secador',
-'[HECHO] Quitar cuchilla secado para limpiar y revisar','[HECHO] Cambiar correa tracción turbina']},
-{n:'46. Etiquetadora E22',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Alex, Victor',
-t:['[HECHO] Limpiar portabotes y cambiar rodamientos','[HECHO] Revisar cinta, tracción y engrasar',
-'[HECHO] Revisar y cambiar rodamientos y correas encolador rodillo','[HECHO] Revisar y cambiar rodamientos y correas encolador laminador']},
-{n:'47. Secador Línea E23',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Dani, Carlos Silva',
-t:['[HECHO] Cambiar rodamientos tracción cintas','[HECHO] Revisar turbina secador',
-'[HECHO] Quitar cuchilla secado para limpiar y revisar','[HECHO] Cambiar correa tracción turbina']},
-{n:'48. Etiquetadora E23',area:'ALMACEN',ini:'2026-12-21',fin:'2026-12-21',off:0,asig:[],cExtra:[],nota:'Hecho por Valentin, Dani (pendiente rodillo)',
-t:['[HECHO] Limpiar portabotes y cambiar rodamientos','[HECHO] Revisar cinta, tracción y engrasar',
-'Revisar y cambiar rodamientos y correas encolador rodillo','[HECHO] Revisar y cambiar rodamientos y correas encolador laminador']},
-{n:'49. Apilador Esquerda E23',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por Dani, Victor',
-t:['[HECHO] Revisar y cambiar cinta entrada apilador, rodamientos y limpieza',
-'[HECHO] Revisar y cambiar cinta salida apilador, rodamientos y limpieza','[HECHO] Engrase general y limpieza']},
-{n:'50. Despaletizado Manual 1 Latón',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por IRONOR',
-t:['[HECHO] Revisar sistema hidráulico (IRONOR)','[HECHO] Revisar cinta imán y cambiar rodamientos tensión (IRONOR)',
-'[HECHO] Revisar y cambiar rodamientos cintas transporte latón y reenvío (IRONOR)',
-'[HECHO] Revisar cintas transporte separadores y rodamientos reenvío (IRONOR)']},
-{n:'51. Despaletizado Manual 2 E22',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por IRONOR',
-t:['[HECHO] Revisar sistema hidráulico (IRONOR)','[HECHO] Revisar cinta imán y cambiar rodamientos tensión (IRONOR)',
-'[HECHO] Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)',
-'[HECHO] Revisar cintas transporte separadores y rodamientos reenvío (IRONOR)']},
-{n:'52. Despaletizado Manual 3 E23',area:'ALMACEN',ini:'',fin:'',off:1,asig:[],cExtra:[],nota:'Hecho por IRONOR',
-t:['[HECHO] Revisar sistema hidráulico (IRONOR)','[HECHO] Revisar cinta imán y cambiar rodamientos tensión (IRONOR)',
-'[HECHO] Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)',
-'[HECHO] Revisar cintas transporte separadores y rodamientos reenvío (IRONOR)']},
-{n:'53. Almacén Pista Rodillos',area:'ALMACEN',ini:'2026-12-19',fin:'2026-12-20',off:0,
-asig:[{n:'Mecal.1',ini:'2026-12-19',fin:'2026-12-20',hExt:0}],cExtra:[],nota:'Fines de semana antes de la parada',
-t:['Pista rodillos palet a P.T (Mecal)']},
-{n:'54. Fábrica Actuaciones Parada',area:'CIERRE',ini:'2026-12-21',fin:'2026-12-30',off:0,
-asig:[{n:'Carlos',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Dani',ini:'2026-12-21',fin:'2026-12-30',hExt:0},
-{n:'Antonio',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Pepe Miranda',ini:'2026-12-21',fin:'2026-12-30',hExt:0},
-{n:'Julián Trillo',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Mecal.Roberto',ini:'2026-12-21',fin:'2026-12-30',hExt:0},
-{n:'Hispania.1',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Hispania.2',ini:'2026-12-21',fin:'2026-12-30',hExt:0},
-{n:'Hispania.Bruno',ini:'2026-12-21',fin:'2026-12-30',hExt:0},{n:'Glaucor.1',ini:'2026-12-21',fin:'2026-12-30',hExt:0}],
-cExtra:[],nota:'Definir empacadora Hermasa L4 y hueco pantalla Herfraga con Ironor',
-t:['Instalación eléctrica L1 cierre (Carlos, Dani, Antonio, 2 Hispania)',
-'Instalación cuadro engrase L2 (Mecal Roberto)','Glaucor L3 cierre (Glaucor)',
-'Cambio empacadora Hermasa L4 (?)','Cambiar cable Ishida (Pepe Miranda)',
-'Comaco alinear palet (Julián)','Comaco reductora y eje desplazamiento cabezal (Julián)',
-'Revisar cableado catenarias cabeza imanes Inemur (2 Hispania Bruno)',
-'Instalar brazos pantallas Herfraga + tapar hueco con Ironor']}
-];
-function nombreCortoZona(nombre){
-var s=(nombre||'').trim(),idx=s.indexOf('. ');
-if(idx===1||idx===2||idx===3)s=s.substring(idx+2).trim();
-return s;
-}
-function inferirArea(nombre){
-var s=(nombre||'').toLowerCase();
-if(s.indexOf('frigo')!==-1||s.indexOf('espiñeira')!==-1)return 'FRIGO';
-if(s.indexOf('robot')!==-1)return 'ALMACEN_ROBOTIZADO';
-if(s.indexOf('almac')!==-1||s.indexOf('inemur')!==-1||s.indexOf('palet')!==-1||s.indexOf('refrigerad')!==-1)return 'ALMACEN';
-if(s.indexOf('lomo')!==-1||s.indexOf('corte')!==-1||s.indexOf('cocci')!==-1||s.indexOf('pelado')!==-1||s.indexOf('baader')!==-1||s.indexOf('centrífug')!==-1||s.indexOf('cisne')!==-1)return 'LOMERA';
-if(s.indexOf('exterior')!==-1||s.indexOf('depuradora')!==-1||s.indexOf('auxiliar')!==-1||s.indexOf('depósito')!==-1||s.indexOf('suelo')!==-1||s.indexOf('pintura')!==-1)return 'EXTERIORES';
-return 'CIERRE';
-}
-function esContrata(p){
-if(p.ext)return true;
-var s=(p.n||'').toLowerCase();
-return s.indexOf('mecal')!==-1||s.indexOf('isberoal')!==-1||s.indexOf('ironor')!==-1||s.indexOf('hispania')!==-1||s.indexOf('glaucor')!==-1||s.indexOf('mcg')!==-1||s.indexOf('engranor')!==-1;
-}
-function nombreEmpresa(p){
-var s=p.n||'';
-if(s.indexOf('.')!==-1)return s.split('.').shift().trim();
-return s;
-}
-function esFinDeSemana(fechaStr){
-if(!fechaStr)return false;
-var partes=fechaStr.split('-');
-if(partes.length!==3)return false;
-var dt=new Date(parseInt(partes[0],10),parseInt(partes[1],10)-1,parseInt(partes[2],10));
-var dw=dt.getDay();
-return dw===0||dw===6;
-}
-function init(){
-var pers=P_I.map(function(x,i){return {id:'p'+i,n:x.n,area:x.area||'CIERRE',ext:!!x.ext,pOrd:x.pOrd||0,pExt:x.pExt||0};});
-return {
-d:JSON.parse(JSON.stringify(D_I)),p:pers,
-z:Z_I.map(function(x,i){
-var asigList=(x.asig||[]).map(function(a,j){var pObj=pers.find(function(p){return p.n==a.n;});return pObj?{aid:'a'+i+'_'+j,id:pObj.id,ini:a.ini,fin:a.fin,hExt:a.hExt||0}:null;}).filter(function(item){return item!==null;});
-return {
-id:'z'+i,n:x.n,area:x.area||inferirArea(x.n),ini:x.ini,fin:x.fin,off:!!x.off,nota:x.nota||'',cExtra:[],asig:asigList,
-t:x.t.map(function(s,j){var h=s.indexOf('[HECHO] ')===0;return {id:'t'+i+'_'+j,txt:h?s.substring(8):s,ok:h,mat:false};})
-};
-})
-};
-}
-var st;
-try{var g=window.localStorage?window.localStorage.getItem(CLAVE_AUTO):null;st=g?JSON.parse(g):init();if(!st||!st.d||!st.p||!st.z)st=init();}catch(e){st=init();}
-function normalizarDatos(obj){
-obj.z.forEach(function(z,zi){
-if(!Array.isArray(z.asig))z.asig=[];if(!Array.isArray(z.t))z.t=[];
-if(!z.area)z.area=inferirArea(z.n);if(z.nota===undefined)z.nota='';if(!Array.isArray(z.cExtra))z.cExtra=[];
-z.asig.forEach(function(a,ai){if(!a.aid)a.aid='a'+zi+'_'+ai+'_'+Date.now();if(a.hExt===undefined)a.hExt=0;});
-z.t.forEach(function(t){if(t.mat===undefined)t.mat=false;});
-});
-obj.p.forEach(function(p){if(!p.area)p.area='CIERRE';if(p.ext===undefined)p.ext=esContrata(p);if(p.pOrd===undefined)p.pOrd=0;if(p.pExt===undefined)p.pExt=0;if(p.baja===undefined)p.baja=false;});
+var FB_BASE = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app";
+var FB_IDX = FB_BASE + "/paradas_index.json";
+var CLAVE_IDX_LOC = 'bodion_paradas_idx_v1';
 
-obj.d.forEach(function(d,idx){if(!d.c&&D_I[idx])d.c=D_I[idx].c;});
-}
-normalizarDatos(st);
+var listaParadas = [{id:'navidad_2026', nombre:'🎄 Parada Navidad 2026 (Principal)', ruta:'/cuadrante.json'}];
+try{var rI=localStorage.getItem(CLAVE_IDX_LOC);if(rI){var pI=JSON.parse(rI);if(Array.isArray(pI)&&pI.length>0)listaParadas=pI;}}catch(e){}
 
+var paradaActivaId = listaParadas[0].id;
+var st = {fechas:[], grupos:[], empleados:[], areas:[], actuaciones:[], contratas:[], gastos:[]};
+var tabAct = 'ACTUACIONES', filtroArea = 'TODAS', filtroEst = 'TODOS', busAct = '';
+var undoStack = [], _fbHash = '', _fbBlock = false;
 
-function initSelectsArea(){
-var fSel=document.getElementById('filtroPoolArea'),aSel=document.getElementById('inPArea');
-AREAS.forEach(function(ar){
-var o1=el('option','',ar.id==='GENERAL'?'Todos':ar.label);o1.value=ar.id;fSel.appendChild(o1);
-if(ar.id!=='GENERAL'){var o2=el('option','',ar.label);o2.value=ar.id;aSel.appendChild(o2);}
-});
-}
-initSelectsArea();
-function autoSave(){try{if(window.localStorage)window.localStorage.setItem(CLAVE_AUTO,JSON.stringify(st));}catch(e){}}
-function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
-function msg(m,ok){var e=document.getElementById('msg');e.style.background=ok?'#16a34a':'#991b1b';e.textContent=(ok?'✅ ':'⚠️ ')+m;e.style.display='block';setTimeout(function(){e.style.display='none';},4000);}
-function dLab(a,b){if(!a||!b||a.localeCompare(b)===1)return 0;return st.d.filter(function(x){return x.ok&&x.f.localeCompare(a)!==-1&&x.f.localeCompare(b)!==1;}).length;}
-function horasAsignacion(a){return(dLab(a.ini,a.fin)*8)+(parseFloat(a.hExt)||0);}
-function desgloseHorasAsig(a){
-var ord=0,ext=parseFloat(a.hExt)||0;if(!a.ini||!a.fin||a.ini.localeCompare(a.fin)===1)return{ord:0,ext:ext};
-st.d.forEach(function(x){if(x.ok&&x.f.localeCompare(a.ini)!==-1&&x.f.localeCompare(a.fin)!==1){if(esFinDeSemana(x.f))ext+=8;else ord+=8;}});
-return{ord:ord,ext:ext};
-}
-function calcularCosteZona(z){
-var totalMO=0,totalExtra=0,hOrdTot=0,hExtTot=0,items=[];if(z.off)return{total:0,totalMO:0,totalExtra:0,hOrd:0,hExt:0,items:[],extras:[]};
-z.asig.forEach(function(a){
-var p=st.p.find(function(x){return x.id==a.id;});if(!p)return;
-var dh=desgloseHorasAsig(a),pOrd=parseFloat(p.pOrd)||0,pExt=parseFloat(p.pExt)||0,sub=(dh.ord*pOrd)+(dh.ext*pExt);
-hOrdTot+=dh.ord;hExtTot+=dh.ext;totalMO+=sub;items.push({p:p,ini:a.ini,fin:a.fin,hOrd:dh.ord,hExt:dh.ext,pOrd:pOrd,pExt:pExt,sub:sub});
-});
-(z.cExtra||[]).forEach(function(ce){totalExtra+=(parseFloat(ce.imp)||0);});
-return{total:totalMO+totalExtra,totalMO:totalMO,totalExtra:totalExtra,hOrd:hOrdTot,hExt:hExtTot,items:items,extras:z.cExtra||[]};
-}
-function sol(idP,iniP,finP,aidIgnorar){
-if(!iniP||!finP)return null;var found=null;
-st.z.forEach(function(z){if(z.off)return;z.asig.forEach(function(a){if(a.aid==aidIgnorar)return;if(a.id==idP&&a.ini&&a.fin&&iniP.localeCompare(a.fin)!==1&&finP.localeCompare(a.ini)!==-1){var p=st.p.find(function(x){return x.id==idP;});found=(p?p.n:'Técnico')+' ya está en '+z.n+' ('+a.ini+' al '+a.fin+')';}});});
-return found;
-}
-function buscarFechaLibre(idP,zDest){
-var ini=zDest.ini||'2026-12-18',fin=zDest.fin||'2027-01-07';if(!sol(idP,ini,fin,null))return{ini:ini,fin:fin};
-var mejorIni='',mejorFin='';
-st.d.forEach(function(dia){if(!mejorIni&&dia.f.localeCompare(ini)!==-1&&dia.f.localeCompare(fin)!==1&&!sol(idP,dia.f,dia.f,null)){mejorIni=dia.f;mejorFin=dia.f;}});
-if(mejorIni){st.d.forEach(function(dia){if(dia.f.localeCompare(mejorIni)===1&&dia.f.localeCompare(fin)!==1&&!sol(idP,mejorIni,dia.f,null))mejorFin=dia.f;});return{ini:mejorIni,fin:mejorFin};}
-return{ini:'',fin:''};
-}
-function asignarTecnico(z,idP){
-if(z.off)return;var rango=buscarFechaLibre(idP,z);
-if(z.ini&&z.fin&&!rango.ini)return msg(sol(idP,z.ini,z.fin,null)||'El técnico tiene todas esas fechas ocupadas');
-z.asig.push({aid:'a'+Date.now()+'_'+Math.floor(Math.random()*999),id:idP,ini:rango.ini,fin:rango.fin,hExt:0});draw();
-}
-function abrirModoImpresion(tituloVista){
-var pa=document.getElementById('parteArea'),barraCerrar=el('div','no-p');
-barraCerrar.style.cssText='display:flex;justify-content:space-between;background:#e0f2fe;padding:10px 14px;border-radius:6px;margin-bottom:16px';
-barraCerrar.appendChild(el('strong','',tituloVista));
-var btnsP=el('div');btnsP.style.cssText='display:flex;gap:8px';
-var bImprimir=el('button','btn b1','🖨️ Imprimir / Guardar PDF');bImprimir.onclick=function(){window.print();};
-var bVolver=el('button','btn b4','✕ Volver al cuadrante');bVolver.onclick=function(){document.body.classList.remove('modo-parte');pa.style.display='none';document.getElementById('appMain').style.display='block';};
-btnsP.appendChild(bImprimir);btnsP.appendChild(bVolver);barraCerrar.appendChild(btnsP);pa.insertBefore(barraCerrar,pa.firstChild);
-document.getElementById('appMain').style.display='none';pa.style.display='block';document.body.classList.add('modo-parte');window.scrollTo(0,0);setTimeout(function(){window.print();},250);
-}
-function imprimirParteTecnico(p){
-var areaObj=AREAS.find(function(x){return x.id==p.area;}),tareasTec=[],horasTot=0;
-st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id){var h=horasAsignacion(a);horasTot+=h;tareasTec.push({z:z,a:a,h:h});}});});
-tareasTec.sort(function(x,y){return(x.a.ini||'').localeCompare(y.a.ini||'');});
-var pa=document.getElementById('parteArea');pa.innerHTML='';
-var head=el('div','parte-head'),hLeft=el('div'),tit=el('h2','','PARTE DE TRABAJO · PARADA NAVIDAD BODIÓN');tit.style.cssText='margin:0 0 4px 0;font-size:18px;color:#1e3a8a';hLeft.appendChild(tit);
-hLeft.appendChild(el('div','','Operario: '+p.n+(areaObj?' ('+areaObj.label+')':'')+(esContrata(p)?' · Contrata Externa':'')));head.appendChild(hLeft);
-var hRight=el('div');hRight.style.cssText='text-align:right;font-size:12.5px';hRight.appendChild(el('strong','','Horas planificadas: '+horasTot+'h'));hRight.appendChild(el('div','','Fecha emisión: '+new Date().toLocaleDateString('es-ES')));head.appendChild(hRight);pa.appendChild(head);
-if(tareasTec.length===0)pa.appendChild(el('p','','Este operario no tiene zonas asignadas actualmente.'));
-else tareasTec.forEach(function(item){
-var boxZ=el('div','parte-zona'),zTit=el('div','parte-zona-tit');zTit.appendChild(el('span','',item.z.n));
-var txtExt=(parseFloat(item.a.hExt)||0)>0?' [+'+item.a.hExt+'h ext]':'';zTit.appendChild(el('span','','📅 '+(item.a.ini||'?')+' → '+(item.a.fin||'?')+' ('+item.h+'h'+txtExt+')'));boxZ.appendChild(zTit);
-if(item.z.nota){var nDiv=el('div','','📝 Nota / Repuestos: '+item.z.nota);nDiv.style.cssText='font-size:12px;background:#fffbeb;padding:4px 6px;margin-bottom:6px;border-radius:4px';boxZ.appendChild(nDiv);}
-if(item.z.t.length===0){var sinT=el('div','','Sin tareas específicas detalladas en esta zona.');sinT.style.cssText='font-size:12px;color:#64748b';boxZ.appendChild(sinT);}
-else item.z.t.forEach(function(t){var rowT=el('div','parte-tarea');rowT.appendChild(el('span','parte-box',t.ok?'✓':''));var txtT=el('span','',t.txt+(t.mat?' [⚠️ FALTA MATERIAL]':'')+(t.ok?' (Hecho)':''));if(t.ok)txtT.style.textDecoration='line-through';rowT.appendChild(txtT);boxZ.appendChild(rowT);});
-pa.appendChild(boxZ);
-});
-var firma=el('div','parte-firma'),fTop=el('div');fTop.appendChild(el('strong','','🔩 Repuestos usados / Observaciones técnicas:'));for(var li=0;li<9;li++)fTop.appendChild(el('div','linea-escribir'));firma.appendChild(fTop);
-var fBot=el('div','','Firma del operario / Conformidad encargado: ________________________________________');fBot.style.cssText='margin-top:16px;font-weight:700';firma.appendChild(fBot);pa.appendChild(firma);
-abrirModoImpresion('Vista previa del Parte de Trabajo de '+p.n);
-}
-function imprimirFichaZona(z){
-var areaObj=AREAS.find(function(x){return x.id==z.area;}),dlZona=z.off?0:dLab(z.ini,z.fin),hrsZona=0;
-if(!z.off)z.asig.forEach(function(a){hrsZona+=horasAsignacion(a);});
-var pa=document.getElementById('parteArea');pa.innerHTML='';
-var head=el('div','parte-head'),hLeft=el('div'),tit=el('h2','','ORDEN DE TRABAJO POR ZONA · PARADA BODIÓN');tit.style.cssText='margin:0 0 4px 0;font-size:18px;color:#1e3a8a';hLeft.appendChild(tit);
-var subZ=el('strong','',z.n+(areaObj?' · '+areaObj.label:''));subZ.style.fontSize='15px';hLeft.appendChild(subZ);head.appendChild(hLeft);
-var hRight=el('div');hRight.style.cssText='text-align:right;font-size:12.5px';hRight.appendChild(el('strong','','Fechas zona: '+(z.ini||'Sin definir')+' → '+(z.fin||'Sin definir')));hRight.appendChild(el('div','','Horas totales destinadas: '+hrsZona+'h ('+dlZona+'d lab.)'));head.appendChild(hRight);pa.appendChild(head);
-var boxTec=el('div','parte-zona'),tTit=el('div','parte-zona-tit');tTit.appendChild(el('span','','👷 Técnicos y Contratas Destinados'));tTit.appendChild(el('span','',z.asig.length+' asignaciones'));boxTec.appendChild(tTit);
-if(z.asig.length===0)boxTec.appendChild(el('div','','Sin técnicos asignados todavía.'));
-else z.asig.forEach(function(a){var p=st.p.find(function(x){return x.id==a.id;}),hP=z.off?0:horasAsignacion(a),txtExt=(parseFloat(a.hExt)||0)>0?' [+'+a.hExt+'h ext]':'',rowP=el('div','parte-tarea');rowP.style.justifyContent='space-between';rowP.appendChild(el('strong','',(p?p.n:'Operario')+(p&&esContrata(p)?' (Contrata)':'')));rowP.appendChild(el('span','','📅 '+(a.ini||'?')+' → '+(a.fin||'?')+' · '+hP+'h'+txtExt));boxTec.appendChild(rowP);});
-pa.appendChild(boxTec);
-var boxTar=el('div','parte-zona'),tarTit=el('div','parte-zona-tit');tarTit.appendChild(el('span','','📋 Trabajos / PAR a Ejecutar'));tarTit.appendChild(el('span','',z.t.length+' actuaciones'));boxTar.appendChild(tarTit);
-if(z.t.length===0)boxTar.appendChild(el('div','','Sin trabajos detallados en la lista.'));
-else z.t.forEach(function(t){var rowT=el('div','parte-tarea');rowT.appendChild(el('span','parte-box',t.ok?'✓':''));var txtT=el('span','',t.txt+(t.mat?' [⚠️ FALTA MATERIAL]':'')+(t.ok?' (Completado)':''));if(t.ok)txtT.style.textDecoration='line-through';rowT.appendChild(txtT);boxTar.appendChild(rowT);});
-pa.appendChild(boxTar);
-var boxRep=el('div','parte-firma'),rTop=el('div');rTop.appendChild(el('strong','','🔩 Repuestos Usados / Material Consumido y Anotaciones:'));
-if(z.nota){var pNota=el('div','',z.nota);pNota.style.cssText='margin-top:8px;padding:6px;background:#f8fafc;border-radius:4px;white-space:pre-wrap';rTop.appendChild(pNota);}
-for(var li=0;li<10;li++)rTop.appendChild(el('div','linea-escribir'));boxRep.appendChild(rTop);
-var rBot=el('div','','Verificado por: ________________________________________');rBot.style.cssText='margin-top:16px;font-weight:700';boxRep.appendChild(rBot);pa.appendChild(boxRep);
-abrirModoImpresion('Vista previa de Ficha de Zona: '+z.n);
-}
-function exportarCronogramaCsv(){
-var c='Tecnico;Area;Contrata;'+st.d.map(function(d){return d.l;}).join(';')+';Horas Extra L-V;Total Horas\n';
-st.p.forEach(function(p){
-if(p.baja)return;
-var arObj=AREAS.find(function(x){return x.id==p.area;}),fila=['"'+p.n+'"','"'+(arObj?arObj.short:p.area)+'"','"'+(esContrata(p)?'SI':'NO')+'"'],hTot=0,hExtMan=0;
-st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id)hExtMan+=(parseFloat(a.hExt)||0);});});
-st.d.forEach(function(d){var zEnDia=null;st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id&&a.ini&&a.fin&&d.f.localeCompare(a.ini)!==-1&&d.f.localeCompare(a.fin)!==1)zEnDia=z;});});if(!d.ok)fila.push('"FESTIVO"');else if(zEnDia){hTot+=8;fila.push('"'+zEnDia.n+'"');}else fila.push('"LIBRE"');});
-fila.push('"'+hExtMan+'"','"'+(hTot+hExtMan)+'"');c+=fila.join(';')+'\n';
-});
-var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='Cronograma_Diario_Parada_Bodion.csv';a.click();msg('Cronograma exportado a Excel (CSV)',true);
-}
-function exportarCostesCsv(){
-var c='Area;Zona;Estado;Horas Ord;Horas Ext;Coste Mano Obra (EUR);Coste Presupuestos/Extras (EUR);Coste Total Zona (EUR);Detalle Tecnicos;Detalle Presupuestos Cerrados\n',totGral=0,totMO=0,totEx=0;
-st.z.forEach(function(z){
-var arObj=AREAS.find(function(x){return x.id==z.area;}),cz=calcularCosteZona(z);if(!z.off){totGral+=cz.total;totMO+=cz.totalMO;totEx+=cz.totalExtra;}
-var detTec=cz.items.map(function(it){return it.p.n+' ('+it.hOrd+'h ord + '+it.hExt+'h ext = '+it.sub.toFixed(2)+' EUR)';}).join(' | '),detExt=cz.extras.map(function(ce){return ce.desc+' ('+(parseFloat(ce.imp)||0).toFixed(2)+' EUR)';}).join(' | ');
-c+='"'+(arObj?arObj.label:z.area)+'";"'+z.n+'";"'+(z.off?'ANULADA':'Activa')+'";"'+cz.hOrd+'";"'+cz.hExt+'";"'+cz.totalMO.toFixed(2)+'";"'+cz.totalExtra.toFixed(2)+'";"'+cz.total.toFixed(2)+'";"'+detTec+'";"'+detExt+'"\n';
-});
-c+='"";"TOTAL PARADA ACTIVA";"";"";"";"'+totMO.toFixed(2)+'";"'+totEx.toFixed(2)+'";"'+totGral.toFixed(2)+'";"";""\n';
-var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='Costes_Por_Zona_Parada_Bodion.csv';a.click();msg('Costes por zona exportados a Excel (CSV)',true);
-}
-function renderTarjetaZona(z,q,marcarAlerta){
-var dlZona=z.off?0:dLab(z.ini,z.fin),hrsZona=0;if(!z.off)z.asig.forEach(function(a){hrsZona+=horasAsignacion(a);});
-var np=z.asig.map(function(a){var f=st.p.find(function(p){return p.id==a.id;});return f?f.n:'';}).join('');
-var nt=z.t.map(function(x){return x.txt;}).join('');
-if(q&&(z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q)===-1)return null;
-var card=el('div','card'+(z.off?' off':'')+(marcarAlerta?' warn-card':'')),head=el('div','row');
-head.appendChild(el('strong','',z.n+(z.off?' (ANULADA)':'')));
-var controls=el('div','no-p');controls.style.cssText='display:flex;gap:4px;align-items:center';
-var btnPrintZ=el('button','btn b1','🖨️ Zona');btnPrintZ.type='button';btnPrintZ.onclick=function(){imprimirFichaZona(z);};controls.appendChild(btnPrintZ);
-var selArea=el('select','area-sel');AREAS.filter(function(ar){return ar.id!=='GENERAL';}).forEach(function(ar){var opA=el('option','',ar.short);opA.value=ar.id;if(z.area===ar.id)opA.selected=true;selArea.appendChild(opA);});
-selArea.onchange=function(){z.area=this.value;draw();msg('Movida a '+AREAS.find(function(x){return x.id==z.area;}).label,true);};controls.appendChild(selArea);
-var btnAnular=el('button','btn '+(z.off?'b2':'b4'),z.off?'Activar':'Anular');btnAnular.type='button';btnAnular.onclick=function(){z.off=!z.off;if(z.off)z.asig=[];draw();};controls.appendChild(btnAnular);
-var btnDelZ=el('button','btn b4','🗑️');btnDelZ.type='button';btnDelZ.title='Eliminar zona definitivamente';
-btnDelZ.onclick=function(){if(confirm('¿Eliminar definitivamente la zona "'+z.n+'"?')){st.z=st.z.filter(function(x){return x.id!=z.id;});draw();msg('Zona eliminada',true);}};
-controls.appendChild(btnDelZ);
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!==undefined)e.textContent=txt;return e;}
+function msg(m,ok){var e=document.getElementById('msg');e.style.background=ok?'#16a34a':'#dc2626';e.textContent=(ok?'✅ ':'⚠️ ')+m;e.style.display='block';setTimeout(function(){e.style.display='none';},3500);}
 
-head.appendChild(controls);card.appendChild(head);
-var fBox=el('div','fechas');fBox.appendChild(document.createTextNode('Ini:'));
-var inI=el('input');inI.type='date';inI.min='2026-12-18';inI.max='2027-01-07';inI.value=z.ini;
-inI.onchange=function(){var o=z.ini;z.ini=this.value;if(z.ini&&z.fin&&z.ini.localeCompare(z.fin)===1){z.ini=o;return msg('Inicio mayor que fin');}z.asig.forEach(function(a){if(!a.ini||a.ini==o)a.ini=z.ini;});draw();};
-var inF=el('input');inF.type='date';inF.min='2026-12-18';inF.max='2027-01-07';inF.value=z.fin;
-inF.onchange=function(){var o=z.fin;z.fin=this.value;if(z.ini&&z.fin&&z.ini.localeCompare(z.fin)===1){z.fin=o;return msg('Inicio mayor que fin');}z.asig.forEach(function(a){if(!a.fin||a.fin==o)a.fin=z.fin;});draw();};
-fBox.append(inI,document.createTextNode(' Fin:'),inF,el('span','hrs','⏱️ '+hrsZona+'h ('+dlZona+'d)'));card.appendChild(fBox);
-var drop=el('div','drop');drop.ondragover=function(e){e.preventDefault();};drop.ondrop=function(e){e.preventDefault();asignarTecnico(z,e.dataTransfer.getData('id'));};
-if(z.asig.length===0){var sm=el('small','','Arrastra técnico o elige abajo...');sm.style.color='#94a3b8';drop.appendChild(sm);}
-else z.asig.forEach(function(a){
-var p=st.p.find(function(x){return x.id==a.id;});if(!p)return;
-var rowA=el('div','asig-row'),hP=horasAsignacion(a),leftA=el('div');leftA.style.cssText='display:flex;align-items:center;gap:4px';
-var nomClick=el('strong','',p.n+' ('+hP+'h)');nomClick.style.cursor='pointer';nomClick.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=p.id;draw();};leftA.appendChild(nomClick);
-var btnTramo=el('button','tramo-btn no-p','+Tramo');btnTramo.type='button';btnTramo.onclick=function(){asignarTecnico(z,p.id);};leftA.appendChild(btnTramo);rowA.appendChild(leftA);
-var fechasP=el('div');fechasP.style.cssText='display:flex;align-items:center;gap:3px;flex-wrap:wrap';
-var pIni=el('input');pIni.type='date';pIni.min='2026-12-18';pIni.max='2027-01-07';pIni.value=a.ini;
-pIni.onchange=function(){var old=a.ini;a.ini=this.value;if(a.ini&&a.fin&&a.ini.localeCompare(a.fin)===1){a.ini=old;draw();return msg('Inicio mayor que fin');}var err=sol(a.id,a.ini,a.fin,a.aid);if(err){a.ini=old;draw();return msg(err);}draw();};
-var pFin=el('input');pFin.type='date';pFin.min='2026-12-18';pFin.max='2027-01-07';pFin.value=a.fin;
-pFin.onchange=function(){var old=a.fin;a.fin=this.value;if(a.ini&&a.fin&&a.ini.localeCompare(a.fin)===1){a.fin=old;draw();return msg('Inicio mayor que fin');}var err=sol(a.id,a.ini,a.fin,a.aid);if(err){a.fin=old;draw();return msg(err);}draw();};
-var lblHe=el('span','','+h ext:');lblHe.style.cssText='font-size:10px;margin-left:3px;color:#fde68a';
-var inpHe=el('input','ext-inp');inpHe.type='number';inpHe.step='0.5';inpHe.min='0';inpHe.value=a.hExt||0;inpHe.onchange=function(){a.hExt=parseFloat(this.value)||0;draw();};
-var rm=el('b','no-p',' ×');rm.style.cssText='cursor:pointer;margin-left:4px;color:#fca5a5';rm.onclick=function(){z.asig=z.asig.filter(function(x){return x.aid!=a.aid;});draw();};
-fechasP.append(pIni,document.createTextNode('→'),pFin,lblHe,inpHe,rm);rowA.appendChild(fechasP);drop.appendChild(rowA);
-});
-card.appendChild(drop);
-var sel=el('select','no-p'),op0=el('option','','+ Asignar técnico / nuevo tramo...');op0.value='';sel.appendChild(op0);
-st.p.forEach(function(p){if(p.baja)return;var arT=AREAS.find(function(x){return x.id==p.area;}),yaEsta=z.asig.some(function(a){return a.id==p.id;}),op=el('option','',p.n+(arT?' ['+arT.short+']':'')+(esContrata(p)?' (Ext)':'')+(yaEsta?' · +Tramo':''));op.value=p.id;sel.appendChild(op);});
-sel.onchange=function(){if(this.value){asignarTecnico(z,this.value);this.value='';}};card.appendChild(sel);
-var ul=el('ul');z.t.forEach(function(t){
-var li=el('li',(t.ok?'ok':'')+(t.mat&&!t.ok?' mat-warn':'')),lbl=el('label');lbl.style.cssText='flex:1;cursor:pointer';
-var chk=el('input');chk.type='checkbox';chk.checked=t.ok;chk.onchange=function(){t.ok=!t.ok;draw();};lbl.append(chk,el('span','',' '+t.txt));li.appendChild(lbl);
-var rightT=el('div','no-p');rightT.style.cssText='display:flex;align-items:center;gap:4px';
-var btnMat=el('button','mat-btn'+(t.mat?' activo':''),t.mat?'⚠️ Mat':'🔧');btnMat.type='button';btnMat.onclick=function(){t.mat=!t.mat;draw();};rightT.appendChild(btnMat);
-var dt=el('b','','×');dt.style.cssText='cursor:pointer;color:#dc2626';dt.onclick=function(){z.t=z.t.filter(function(x){return x.id!=t.id;});draw();};rightT.appendChild(dt);li.appendChild(rightT);ul.appendChild(li);
-});card.appendChild(ul);
-var addRow=el('div','no-p');addRow.style.cssText='display:flex;gap:4px';var inT=el('input');inT.placeholder='Nuevo trabajo...';inT.style.cssText='flex:1;padding:3px';
-var btnT=el('button','btn b2','+');btnT.type='button';btnT.onclick=function(){if(inT.value.trim()){z.t.push({id:'t'+Date.now(),txt:inT.value.trim(),ok:false,mat:false});draw();}};addRow.append(inT,btnT);card.appendChild(addRow);
-var tieneNota=(z.nota&&z.nota.trim().length>0),abierta=!!notasAbiertas[z.id],btnNota=el('button','nota-toggle no-p'+(tieneNota?' con-texto':''));btnNota.type='button';
-btnNota.append(el('span','',tieneNota?'📝 Notas / Repuestos (Con apuntes)':'📝 Notas / Repuestos'),el('span','',abierta?'▲':'▼'));btnNota.onclick=function(){notasAbiertas[z.id]=!notasAbiertas[z.id];draw();};card.appendChild(btnNota);
-if(abierta||tieneNota){var txtNota=el('textarea','nota-zona'+(!abierta?' no-p':''));if(!abierta)txtNota.style.display='none';txtNota.placeholder='🔩 Repuestos usados / Anotaciones...';txtNota.value=z.nota||'';txtNota.onchange=function(){z.nota=this.value;draw();};card.appendChild(txtNota);}
-return card;
-}
-function draw(){
-autoSave();document.body.classList.remove('modo-crono','modo-costes');
-if(vistaActual==='CRONOGRAMA')document.body.classList.add('modo-crono');else if(vistaActual==='COSTES')document.body.classList.add('modo-costes');
-var blqSup=document.getElementById('bloqueSuperiorPlegable'),btnTop=document.getElementById('btnToggleTop');
-blqSup.style.display=panelSuperiorOculto?'none':'block';btnTop.textContent=panelSuperiorOculto?'👁️ Mostrar Cal./Téc.':'👁️ Ocultar Cal./Téc.';
-var panelTec=document.getElementById('panelTecnicos');
-if(document.getElementById('chkFijarPool').checked)panelTec.classList.add('pool-sticky');else panelTec.classList.remove('pool-sticky');
-var cal=document.getElementById('cal');cal.innerHTML='';var totalDiasLab=0;
-st.d.forEach(function(x){if(x.ok)totalDiasLab++;var b=el('button','dia'+(x.ok?'':' off'),x.l);b.type='button';b.onclick=function(){x.ok=x.ok?0:1;draw();};cal.appendChild(b);});
-var oc={};st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){oc[a.id]=1;});});
-var filtroAreaP=document.getElementById('filtroPoolArea').value,pool=document.getElementById('pool');pool.innerHTML='';
-st.p.forEach(function(x){
-if(x.baja)return;
-if(filtroAreaP!=='GENERAL'&&x.area!==filtroAreaP)return;
-var arObj=AREAS.find(function(a){return a.id==x.area;}),c=el('div','chip'+(oc[x.id]?' oc':''));c.draggable=true;c.ondragstart=function(e){e.dataTransfer.setData('id',x.id);};
-var spanNom=el('span','',(oc[x.id]?'🟡 ':'🟢 ')+x.n);spanNom.style.cursor='pointer';
-spanNom.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=x.id;draw();setTimeout(function(){var elCard=document.getElementById('tec_card_'+x.id);if(elCard)elCard.scrollIntoView({behavior:'smooth',block:'center'});},50);};
-c.appendChild(spanNom);if(arObj)c.appendChild(el('span','chip-tag',arObj.short));if(esContrata(x))c.appendChild(el('span','chip-tag','Ext'));
-var del=el('b','no-p',' ×');del.style.cursor='pointer';del.onclick=function(){if(confirm('¿Eliminar a '+x.n+'?')){st.p=st.p.filter(function(p){return p.id!=x.id;});st.z.forEach(function(z){z.asig=z.asig.filter(function(a){return a.id!=x.id;});});draw();}};c.appendChild(del);pool.appendChild(c);
-});
-var pendientesCount=st.z.filter(function(z){return !z.off&&(z.asig.length===0||!z.ini||!z.fin||z.t.some(function(t){return t.mat&&!t.ok;}));}).length;
-var contratasCount=st.p.filter(esContrata).length,tabsBar=document.getElementById('tabsBar');tabsBar.innerHTML='';
-AREAS.forEach(function(ar){var cnt=st.z.filter(function(z){return ar.id==='GENERAL'?true:z.area===ar.id;}).length;var tb=el('button','tab-btn'+(vistaActual===ar.id?' active':''),ar.label+' ('+cnt+')');tb.type='button';tb.onclick=function(){vistaActual=ar.id;tecSeleccionado='';draw();};tabsBar.appendChild(tb);});
-var tbTec=el('button','tab-btn tab-esp'+(vistaActual==='TECNICOS'?' active':''),'👷 Técnicos ('+st.p.length+')');tbTec.type='button';tbTec.onclick=function(){vistaActual='TECNICOS';tecSeleccionado='';draw();};tabsBar.appendChild(tbTec);
-var tbCrono=el('button','tab-btn tab-esp'+(vistaActual==='CRONOGRAMA'?' active':''),'📅 Cronograma');tbCrono.type='button';tbCrono.onclick=function(){vistaActual='CRONOGRAMA';draw();};tabsBar.appendChild(tbCrono);
-var tbPend=el('button','tab-btn tab-warn'+(vistaActual==='PENDIENTES'?' active':''),'📆 Resumen Diario');tbPend.type='button';tbPend.onclick=function(){vistaActual='PENDIENTES';draw();};tabsBar.appendChild(tbPend);
-var tbExt=el('button','tab-btn tab-esp'+(vistaActual==='CONTRATAS'?' active':''),'🏢 Contratas ('+contratasCount+')');tbExt.type='button';tbExt.onclick=function(){vistaActual='CONTRATAS';draw();};tabsBar.appendChild(tbExt);
-var tbCost=el('button','tab-btn tab-cost'+(vistaActual==='COSTES'?' active':''),'💰 Costes');tbCost.type='button';tbCost.onclick=function(){vistaActual='COSTES';draw();};tabsBar.appendChild(tbCost);
-var q=document.getElementById('bus').value.toLowerCase(),ocultarAnuladas=document.getElementById('chkOcultar').checked,esVistaZonas=AREAS.some(function(a){return a.id===vistaActual;});
-document.getElementById('lblOcultar').style.display=esVistaZonas?'inline-block':'none';
-var cont=document.getElementById('zonas');cont.innerHTML='';var tH=0,act=0,hrsVista=0,actVista=0;
-st.z.forEach(function(z){if(!z.off){act++;z.asig.forEach(function(a){tH+=horasAsignacion(a);});}});
-if(vistaActual==='COSTES'){
-var costeGlobal=0,costeMOGlobal=0,costeExtGlobal=0,hOrdGlobal=0,hExtGlobal=0;st.z.forEach(function(z){var cz=calcularCosteZona(z);costeGlobal+=cz.total;costeMOGlobal+=cz.totalMO;costeExtGlobal+=cz.totalExtra;hOrdGlobal+=cz.hOrd;hExtGlobal+=cz.hExt;});
-var topCost=el('div','kpi-grid'),bxTot=el('div','kpi-box');bxTot.style.borderLeft='5px solid #7c3aed';bxTot.appendChild(el('strong','','💰 Coste Total Parada'));
-var bigC=el('div','',costeGlobal.toFixed(2)+' €');bigC.style.cssText='font-size:20px;font-weight:800;color:#5b21b6';bxTot.appendChild(bigC);bxTot.append(el('div','','Mano Obra: '+costeMOGlobal.toFixed(2)+' € ('+hOrdGlobal+'h ord / '+hExtGlobal+'h ext)'),el('div','','Presupuestos: '+costeExtGlobal.toFixed(2)+' €'));topCost.appendChild(bxTot);
-var bxAcc=el('div','kpi-box no-p');bxAcc.style.justifyContent='center';bxAcc.appendChild(el('strong','','📤 Informes Económicos'));var rowBtnsC=el('div');rowBtnsC.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:4px';
-var btnExpCostes=el('button','btn b3','📊 Costes Excel');btnExpCostes.onclick=exportarCostesCsv;var btnPrtCostes=el('button','btn b7','🖨️ Informe Costes');btnPrtCostes.onclick=function(){window.print();};rowBtnsC.append(btnExpCostes,btnPrtCostes);bxAcc.appendChild(rowBtnsC);topCost.appendChild(bxAcc);cont.appendChild(topCost);
-var cardTarifas=el('div','card no-p');cardTarifas.id='bloqueTarifas';cardTarifas.style.gridColumn='1 / -1';cardTarifas.appendChild(el('strong','','⚙️ Tarifas €/h:'));
-var gridTar=el('div');gridTar.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;max-height:220px;overflow-y:auto;padding:4px';
-st.p.forEach(function(p){if(filtroAreaP!=='GENERAL'&&p.area!==filtroAreaP)return;var rowP=el('div','tec-item');rowP.appendChild(el('strong','',p.n+(esContrata(p)?' 🏢':'')));var inputsBox=el('div');inputsBox.style.cssText='display:flex;align-items:center;gap:4px';var inpOrd=el('input','tarifa-inp');inpOrd.type='number';inpOrd.step='0.5';inpOrd.min='0';inpOrd.value=p.pOrd||0;inpOrd.onchange=function(){p.pOrd=parseFloat(this.value)||0;draw();};var inpExt=el('input','tarifa-inp');inpExt.type='number';inpExt.step='0.5';inpExt.min='0';inpExt.value=p.pExt||0;inpExt.onchange=function(){p.pExt=parseFloat(this.value)||0;draw();};inputsBox.append(el('span','','Ord:'),inpOrd,el('span','','Ext:'),inpExt);rowP.appendChild(inputsBox);gridTar.appendChild(rowP);});cardTarifas.appendChild(gridTar);cont.appendChild(cardTarifas);
-st.z.forEach(function(z){if(z.off)return;var cz=calcularCosteZona(z),arObj=AREAS.find(function(x){return x.id==z.area;}),cardZ=el('div','card'),headZ=el('div','row');headZ.style.cursor='pointer';var titZ=el('div');titZ.appendChild(el('strong','',z.n));var subA=el('div','',(arObj?arObj.label+' · ':'')+'MO: '+cz.totalMO.toFixed(2)+'€ + Presup.: '+cz.totalExtra.toFixed(2)+'€');subA.style.cssText='font-size:11px;color:#64748b';titZ.appendChild(subA);headZ.appendChild(titZ);var rightZ=el('div');rightZ.style.cssText='display:flex;align-items:center;gap:6px';rightZ.append(el('span','cost-badge',cz.total.toFixed(2)+' €'),el('span','no-p',zonasCosteAbiertas[z.id]?'▲':'▼'));headZ.appendChild(rightZ);headZ.onclick=function(){zonasCosteAbiertas[z.id]=!zonasCosteAbiertas[z.id];draw();};cardZ.appendChild(headZ);if(zonasCosteAbiertas[z.id]){var detBox=el('div','coste-det');cz.items.forEach(function(it){var rIt=el('div','row');rIt.style.cssText='font-size:11.5px;border-bottom:1px dashed #ddd6fe;padding-bottom:3px';rIt.append(el('span','',it.p.n+' ('+it.hOrd+'h×'+it.pOrd+'€ + '+it.hExt+'h×'+it.pExt+'€)'),el('strong','',it.sub.toFixed(2)+' €'));detBox.appendChild(rIt);});cz.extras.forEach(function(ce){var rEx=el('div','extra-cost-row');rEx.appendChild(el('span','',ce.desc));var delEx=el('b','no-p','×');delEx.style.cssText='cursor:pointer;color:#dc2626';delEx.onclick=function(){z.cExtra=z.cExtra.filter(function(x){return x.id!=ce.id;});draw();};var rD=el('div');rD.append(el('strong','',(parseFloat(ce.imp)||0).toFixed(2)+' € '),delEx);rEx.appendChild(rD);detBox.appendChild(rEx);});var addExRow=el('div','no-p');addExRow.style.cssText='display:flex;gap:4px;margin-top:4px';var inpDesc=el('input');inpDesc.placeholder='Concepto...';inpDesc.style.cssText='flex:1;padding:4px';var inpImp=el('input');inpImp.type='number';inpImp.placeholder='€';inpImp.style.cssText='width:75px;padding:4px';var btnAddEx=el('button','btn b7','+');btnAddEx.type='button';btnAddEx.onclick=function(){if(inpDesc.value.trim()&&!isNaN(parseFloat(inpImp.value))){z.cExtra.push({id:'ce'+Date.now(),desc:inpDesc.value.trim(),imp:parseFloat(inpImp.value)});draw();}};addExRow.append(inpDesc,inpImp,btnAddEx);detBox.appendChild(addExRow);cardZ.appendChild(detBox);}cont.appendChild(cardZ);});
-}
-else if(vistaActual==='CRONOGRAMA'){
-var wrap=el('div','crono-wrap'),topCrono=el('div','row');topCrono.style.marginBottom='10px';topCrono.appendChild(el('strong','','📅 Mapa diario de ocupación (18 Dic – 7 Ene):'));
-var btnsCrono=el('div','no-p');btnsCrono.style.cssText='display:flex;gap:6px';var btnExpCrono=el('button','btn b3','📊 Cronograma Excel');btnExpCrono.onclick=exportarCronogramaCsv;var btnPrtCrono=el('button','btn b1','🖨️ Imprimir');btnPrtCrono.onclick=function(){window.print();};btnsCrono.append(btnExpCrono,btnPrtCrono);topCrono.appendChild(btnsCrono);wrap.appendChild(topCrono);
-var tbl=el('table','crono'),thead=el('thead'),trH=el('tr');trH.appendChild(el('th','','Técnico'));st.d.forEach(function(d){trH.appendChild(el('th',d.ok?'':'fest',d.c||d.l));});trH.appendChild(el('th','','Horas'));thead.appendChild(trH);tbl.appendChild(thead);
-var tbody=el('tbody');st.p.forEach(function(p){
-if(p.baja)return;
-if(filtroAreaP!=='GENERAL'&&p.area!==filtroAreaP)return;if(q&&p.n.toLowerCase().indexOf(q)===-1)return;
-var tr=el('tr'),tdNom=el('td','nom-col',p.n+(esContrata(p)?' 🏢':''));tdNom.style.cursor='pointer';tdNom.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=p.id;draw();};tr.appendChild(tdNom);var hTotP=0,hExtMan=0;
-st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id)hExtMan+=(parseFloat(a.hExt)||0);});});
-st.d.forEach(function(d){var zEnDia=null;st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id&&a.ini&&a.fin&&d.f.localeCompare(a.ini)!==-1&&d.f.localeCompare(a.fin)!==1)zEnDia=z;});});if(!d.ok)tr.appendChild(el('td','cel-fest',zEnDia?'Fest':'—'));else if(zEnDia){hTotP+=8;var tdO=el('td','cel-ocup',nombreCortoZona(zEnDia.n));tdO.title=p.n+' ('+d.l+'): '+zEnDia.n;tr.appendChild(tdO);}else tr.appendChild(el('td','cel-libre','·'));});
-var tdH=el('td','',(hTotP+hExtMan)+'h'+(hExtMan>0?' (+'+hExtMan+')':''));tdH.style.cssText='font-weight:700;background:#f1f5f9';tr.appendChild(tdH);tbody.appendChild(tr);
-});tbl.appendChild(tbody);wrap.appendChild(tbl);cont.appendChild(wrap);
-}else if(vistaActual==='PENDIENTES'){
-var idxD=st.d.findIndex(function(x){return x.f===diaResumen;});if(idxD===-1&&diaResumen!=='ALERTAS')idxD=0;
-var dObj=idxD>=0?st.d[idxD]:st.d[0];
-var wrapDia=el('div','box');wrapDia.style.gridColumn='1 / -1';
-var navMob=el('div');navMob.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;background:#1e3a8a;color:#fff;padding:8px 10px;border-radius:8px;margin-bottom:8px';
-var btnPrev=el('button','btn b8','◀');btnPrev.style.cssText='font-size:16px;padding:8px 14px';
-btnPrev.onclick=function(){var ni=Math.max(0,(idxD>0?idxD:0)-1);diaResumen=st.d[ni].f;draw();};
-var titCentro=el('div');titCentro.style.cssText='text-align:center;flex:1';
-var txtFecha=el('div','',diaResumen==='ALERTAS'?'⚠️ ALERTAS PENDIENTES':dObj.l.toUpperCase());txtFecha.style.cssText='font-size:16px;font-weight:800;letter-spacing:0.5px';
-var subFecha=el('div','',diaResumen==='ALERTAS'?'Zonas sin fechas o sin técnico':(dObj.ok?'🟢 Jornada Laborable (8h)':'🔴 Festivo / Fin de semana'));subFecha.style.cssText='font-size:11px;opacity:0.9';
-titCentro.append(txtFecha,subFecha);
-var btnNext=el('button','btn b8','▶');btnNext.style.cssText='font-size:16px;padding:8px 14px';
-btnNext.onclick=function(){var ni=Math.min(st.d.length-1,(idxD>=0?idxD:0)+1);diaResumen=st.d[ni].f;draw();};
-navMob.append(btnPrev,titCentro,btnNext);wrapDia.appendChild(navMob);
-var barAcc=el('div','no-p');barAcc.style.cssText='display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center';
-var grpL=el('div');grpL.style.cssText='display:flex;gap:5px;flex-wrap:wrap';
-var btnHoy=el('button','btn b2','📍 Hoy');
-btnHoy.onclick=function(){var h=new Date().toISOString().slice(0,10);var fH=st.d.find(function(x){return x.f===h;});diaResumen=fH?fH.f:'2026-12-21';draw();};
-var btnAlertas=el('button','btn b6',diaResumen==='ALERTAS'?'📆 Volver al Día':'⚠️ Alertas ('+pendientesCount+')');
-btnAlertas.onclick=function(){diaResumen=(diaResumen==='ALERTAS'?'2026-12-21':'ALERTAS');draw();};
-var btnPrtDia=el('button','btn b1','🖨️ PDF Día');btnPrtDia.onclick=function(){window.print();};
-grpL.append(btnHoy,btnAlertas,btnPrtDia);
-var selTallerD=el('select','area-sel');selTallerD.style.padding='6px';
-AREAS.forEach(function(ar){var op=el('option','',ar.label);op.value=ar.id;if(filtroAreaP===ar.id)op.selected=true;selTallerD.appendChild(op);});
-selTallerD.onchange=function(){document.getElementById('filtroPoolArea').value=this.value;draw();};
-barAcc.append(grpL,selTallerD);wrapDia.appendChild(barAcc);
-var barraDias=el('div','dias no-p');barraDias.style.cssText='margin-top:8px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px';
-st.d.forEach(function(d){
-var bD=el('button','dia'+(d.ok?'':' off'),d.c||d.l);bD.type='button';bD.style.flexShrink='0';
-if(diaResumen===d.f)bD.style.cssText='flex-shrink:0;outline:3px solid #1e3a8a;background:#1e3a8a;color:#fff';
-bD.onclick=function(){diaResumen=d.f;draw();};barraDias.appendChild(bD);
-});
-wrapDia.appendChild(barraDias);cont.appendChild(wrapDia);
-if(diaResumen==='ALERTAS'){
-st.z.forEach(function(z){if(!z.off&&(z.asig.length===0||!z.ini||!z.fin||z.t.some(function(t){return t.mat&&!t.ok;}))){var c=renderTarjetaZona(z,q,true);if(c)cont.appendChild(c);}});
-}else{
-var zonasDia=[],ocupadosDia={},totTareasD=0,hechasTareasD=0;
-st.z.forEach(function(z){
-if(z.off)return;
-if(filtroAreaP!=='GENERAL'&&z.area!==filtroAreaP)return;
-var enRangoZona=(z.ini&&z.fin&&diaResumen.localeCompare(z.ini)!==-1&&diaResumen.localeCompare(z.fin)!==1);
-var asigHoy=z.asig.filter(function(a){return a.ini&&a.fin&&diaResumen.localeCompare(a.ini)!==-1&&diaResumen.localeCompare(a.fin)!==1;});
-asigHoy.forEach(function(a){ocupadosDia[a.id]=true;});
-if(enRangoZona||asigHoy.length>0){
-zonasDia.push({z:z,asigHoy:asigHoy});
-z.t.forEach(function(t){totTareasD++;if(t.ok)hechasTareasD++;});
-}
-});
-var libresHoy=st.p.filter(function(p){return !p.baja&&!ocupadosDia[p.id]&&(filtroAreaP==='GENERAL'||p.area===filtroAreaP);});
-var pctDia=totTareasD>0?Math.round((hechasTareasD/totTareasD)*100):0;
-var kpiD=el('div','kpi-grid');
-var b1=el('div','kpi-box');b1.style.borderLeft='5px solid #0284c7';
-b1.append(el('strong','','📊 Avance del día: '+hechasTareasD+'/'+totTareasD+' tareas ('+pctDia+'%)'),el('div','','🏭 '+zonasDia.length+' máquinas activas · 👷 '+Object.keys(ocupadosDia).length+' operarios'));
-var barG=el('div','bar-bg'),fillG=el('div','bar-fill');fillG.style.width=pctDia+'%';barG.appendChild(fillG);b1.appendChild(barG);
-var b2=el('div','kpi-box');b2.style.borderLeft='5px solid #16a34a';
-b2.append(el('strong','','🟢 Libres hoy ('+libresHoy.length+')'),el('div','',libresHoy.length?libresHoy.map(function(p){return p.n;}).join(', '):'Todo el personal asignado'));
-kpiD.append(b1,b2);cont.appendChild(kpiD);
-zonasDia.forEach(function(item){
-var z=item.z,arObj=AREAS.find(function(x){return x.id==z.area;});
-if(q&&(z.n+z.t.map(function(t){return t.txt;}).join('')+item.asigHoy.map(function(a){var p=st.p.find(function(x){return x.id==a.id;});return p?p.n:'';}).join('')).toLowerCase().indexOf(q)===-1)return;
-var totT=z.t.length,okT=z.t.filter(function(t){return t.ok;}).length,pctZ=totT>0?Math.round((okT/totT)*100):0;
-var faltaMat=z.t.some(function(t){return t.mat&&!t.ok;}),sinTec=(item.asigHoy.length===0),esUltimoDia=(z.fin===diaResumen&&okT<totT);
-var colorBorde='#0284c7';if(totT>0&&okT===totT)colorBorde='#16a34a';else if(sinTec||esUltimoDia)colorBorde='#dc2626';else if(faltaMat)colorBorde='#d97706';
-var card=el('div','card');card.style.borderLeft='6px solid '+colorBorde;
-var head=el('div','row');head.style.cursor='pointer';
-var leftH=el('div');leftH.style.flex='1';
-var titRow=el('div');titRow.style.cssText='display:flex;align-items:center;gap:5px;flex-wrap:wrap';
-titRow.appendChild(el('strong','',z.n));
-if(esUltimoDia){var bUlt=el('span','','🔥 ÚLTIMO DÍA');bUlt.style.cssText='background:#fee2e2;color:#991b1b;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800';titRow.appendChild(bUlt);}
-if(faltaMat){var bMat=el('span','','⚠️ MATERIAL');bMat.style.cssText='background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:800';titRow.appendChild(bMat);}
-leftH.appendChild(titRow);
-var nomTecs=item.asigHoy.map(function(a){var p=st.p.find(function(x){return x.id==a.id;});return p?p.n:'';}).filter(Boolean);
-var subT=el('div','','👷 '+(nomTecs.length?nomTecs.join(', '):'⚠️ Sin técnico asignado hoy')+(arObj?' · '+arObj.short:''));
-subT.style.cssText='font-size:11.5px;color:'+(sinTec?'#dc2626':'#475569')+';margin-top:2px;font-weight:'+(sinTec?'700':'400');
-leftH.appendChild(subT);
-var abiertaZ=(zonasDiaAbiertas[z.id]!==false);
-var rightH=el('div');rightH.style.cssText='display:flex;align-items:center;gap:6px';
-rightH.append(el('span','hrs',totT>0?(okT+'/'+totT+' ('+pctZ+'%)'):'Sin PAR'),el('span','no-p',abiertaZ?'▲':'▼'));
-head.append(leftH,rightH);
-head.onclick=function(){zonasDiaAbiertas[z.id]=!abiertaZ;draw();};
-card.appendChild(head);
-if(totT>0){var barZ=el('div','bar-bg'),fillZ=el('div','bar-fill');fillZ.style.cssText='width:'+pctZ+'%;background:'+colorBorde;barZ.appendChild(fillZ);card.appendChild(barZ);}
-if(abiertaZ){
-if(z.nota){var nBox=el('div','','📝 '+z.nota);nBox.style.cssText='font-size:11.5px;background:#fffbeb;padding:5px 7px;border-radius:4px;border:1px solid #fde68a';card.appendChild(nBox);}
-var ul=el('ul');
-z.t.forEach(function(t){
-var li=el('li',(t.ok?'ok':'')+(t.mat&&!t.ok?' mat-warn':'')),lbl=el('label');lbl.style.cssText='flex:1;cursor:pointer;padding:3px 0;font-size:12.5px';
-var chk=el('input');chk.type='checkbox';chk.checked=t.ok;chk.style.cssText='width:16px;height:16px;vertical-align:middle';chk.onchange=function(){t.ok=!t.ok;draw();};
-lbl.append(chk,el('span','',' '+t.txt));li.appendChild(lbl);ul.appendChild(li);
-});
-card.appendChild(ul);
-var btnGo=el('button','btn b5 no-p','✏️ Editar fechas / técnicos en su taller');btnGo.style.cssText='margin-top:4px;width:100%';
-btnGo.onclick=function(){vistaActual=z.area||'GENERAL';document.getElementById('bus').value=nombreCortoZona(z.n);draw();};
-card.appendChild(btnGo);
-}
-cont.appendChild(card);
-});
-}
-}else if(vistaActual==='CONTRATAS'){
-
-
-var empresas={};st.p.filter(esContrata).forEach(function(p){var emp=nombreEmpresa(p);if(!empresas[emp])empresas[emp]={nombre:emp,operarios:[],horas:0};var hP=0,detalles=[];st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id){var h=horasAsignacion(a);hP+=h;detalles.push({z:z.n,ini:a.ini,fin:a.fin,h:h});}});});empresas[emp].horas+=hP;empresas[emp].operarios.push({p:p,h:hP,detalles:detalles});});
-Object.keys(empresas).forEach(function(k){var empObj=empresas[k];if(q&&empObj.nombre.toLowerCase().indexOf(q)===-1&&!empObj.operarios.some(function(o){return o.p.n.toLowerCase().indexOf(q)!==-1;}))return;var card=el('div','card'),head=el('div','row');head.append(el('strong','','🏢 '+empObj.nombre+' ('+empObj.operarios.length+')'),el('span','hrs','⏱️ Total: '+empObj.horas+'h'));card.appendChild(head);empObj.operarios.forEach(function(op){var item=el('div','tec-item'),info=el('div'),nEl=el('strong','',op.p.n);nEl.style.cursor='pointer';nEl.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=op.p.id;draw();};info.appendChild(nEl);var sub=el('div','',op.detalles.length?op.detalles.map(function(d){return d.z+' ('+d.ini+'→'+d.fin+')';}).join(' | '):'Sin asignar');sub.style.cssText='font-size:11px;color:#475569';info.appendChild(sub);item.append(info,el('span','hrs',op.h+'h'));card.appendChild(item);});cont.appendChild(card);});
-}else if(vistaActual==='TECNICOS'){
-var maxHorasPosibles=totalDiasLab*8;
-var topTecBar=el('div','box');topTecBar.style.gridColumn='1 / -1';
-var rowTopT=el('div','row');
-var leftTopT=el('div');leftTopT.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-leftTopT.appendChild(el('strong','','🏭 Filtrar por Taller:'));
-var selTaller=el('select','area-sel');
-AREAS.forEach(function(ar){
-var cntT=st.p.filter(function(p){return ar.id==='GENERAL'?true:p.area===ar.id;}).length;
-var opT=el('option','',ar.label+' ('+cntT+')');opT.value=ar.id;
-if(filtroAreaP===ar.id)opT.selected=true;
-selTaller.appendChild(opT);
-});
-selTaller.onchange=function(){document.getElementById('filtroPoolArea').value=this.value;draw();};
-leftTopT.appendChild(selTaller);
-var desT=el('select','area-sel');desT.style.maxWidth='240px';
-var opD0=el('option','','👀 Ver técnicos en este taller...');opD0.value='';desT.appendChild(opD0);
-st.p.filter(function(p){return filtroAreaP==='GENERAL'?true:p.area===filtroAreaP;}).forEach(function(p){
-var opD=el('option','',(p.baja?'🚫 [BAJA] ':'✅ ')+p.n);opD.value=p.id;desT.appendChild(opD);
-});
-desT.onchange=function(){if(this.value){tecSeleccionado=this.value;draw();var cEl=document.getElementById('tec_card_'+this.value);if(cEl)cEl.scrollIntoView({behavior:'smooth',block:'center'});}};
-leftTopT.appendChild(desT);
-rowTopT.appendChild(leftTopT);
-var rightTopT=el('div','no-p');rightTopT.style.cssText='display:flex;align-items:center;gap:4px;flex-wrap:wrap';
-var inpNT=el('input');inpNT.placeholder='Añadir técnico al taller...';inpNT.style.cssText='padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;width:155px';
-var selNT=el('select','area-sel');
-AREAS.filter(function(ar){return ar.id!=='GENERAL';}).forEach(function(ar){
-var opN=el('option','',ar.short);opN.value=ar.id;
-if(filtroAreaP!=='GENERAL'&&ar.id===filtroAreaP)opN.selected=true;
-selNT.appendChild(opN);
-});
-var btnAddNT=el('button','btn b2','+ Añadir');btnAddNT.type='button';
-btnAddNT.onclick=function(){if(inpNT.value.trim()){st.p.push({id:'p'+Date.now(),n:inpNT.value.trim(),area:selNT.value,ext:false,baja:false,pOrd:0,pExt:0});draw();msg('Técnico añadido al taller',true);}};
-rightTopT.append(inpNT,selNT,btnAddNT);
-rowTopT.appendChild(rightTopT);
-topTecBar.appendChild(rowTopT);
-cont.appendChild(topTecBar);
-st.p.forEach(function(p){
-if(filtroAreaP!=='GENERAL'&&p.area!==filtroAreaP)return;
-var tareasTec=[],horasTec=0;
-st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id){var h=horasAsignacion(a);horasTec+=h;tareasTec.push({z:z,a:a,h:h});}});});
-tareasTec.sort(function(x,y){return(x.a.ini||'').localeCompare(y.a.ini||'');});
-if(q&&(p.n+' '+tareasTec.map(function(item){return item.z.n;}).join(' ')).toLowerCase().indexOf(q)===-1)return;
-var card=el('div','card'+(tecSeleccionado===p.id?' highlight':'')+(p.baja?' off':''));card.id='tec_card_'+p.id;
-var head=el('div','row');
-head.appendChild(el('strong','',(p.baja?'🚫 ':(horasTec>0?'🟡 ':'🟢 '))+p.n+(p.baja?' (NO DISPONIBLE)':'')));
-var controls=el('div','no-p');controls.style.cssText='display:flex;gap:5px;align-items:center;flex-wrap:wrap';
-var btnBaja=el('button','btn '+(p.baja?'b2':'b4'),p.baja?'✅ Activar':'🚫 No disponible');btnBaja.type='button';
-btnBaja.onclick=function(){p.baja=!p.baja;if(p.baja){st.z.forEach(function(z){z.asig=z.asig.filter(function(a){return a.id!=p.id;});});}draw();msg(p.baja?p.n+' marcado como no disponible (quitado del cronograma)':p.n+' activado de nuevo',true);};
-controls.appendChild(btnBaja);
-var btnParte=el('button','btn b1','🖨️ Parte');btnParte.type='button';btnParte.onclick=function(){imprimirParteTecnico(p);};controls.appendChild(btnParte);
-var selAreaP=el('select','area-sel');AREAS.filter(function(ar){return ar.id!=='GENERAL';}).forEach(function(ar){var opA=el('option','',ar.label);opA.value=ar.id;if(p.area===ar.id)opA.selected=true;selAreaP.appendChild(opA);});selAreaP.onchange=function(){p.area=this.value;draw();msg('Taller actualizado',true);};controls.appendChild(selAreaP);
-var pct=maxHorasPosibles>0?Math.round((horasTec/maxHorasPosibles)*100):0;
-controls.appendChild(el('span','hrs','⏱️ '+horasTec+'h ('+pct+'%)'));
-head.appendChild(controls);card.appendChild(head);
-tareasTec.forEach(function(item){var rowT=el('div','tec-item'),info=el('div'),tit=el('strong','',item.z.n);tit.style.display='block';info.appendChild(tit);var sub=el('span','','📅 '+(item.a.ini||'?')+' → '+(item.a.fin||'?'));sub.style.cssText='color:#475569;font-size:11px';info.appendChild(sub);var rightBox=el('div');rightBox.style.cssText='display:flex;align-items:center;gap:6px';rightBox.appendChild(el('span','hrs',item.h+'h'));var btnQuit=el('button','btn b4 no-p','×');btnQuit.style.padding='2px 7px';btnQuit.onclick=function(){item.z.asig=item.z.asig.filter(function(a){return a.aid!=item.a.aid;});draw();};rightBox.appendChild(btnQuit);rowT.append(info,rightBox);card.appendChild(rowT);});
-cont.appendChild(card);
-});
-}else{
-
-st.z.forEach(function(z){if(vistaActual!=='GENERAL'&&z.area!==vistaActual)return;if(!z.off){actVista++;z.asig.forEach(function(a){hrsVista+=horasAsignacion(a);});}if(ocultarAnuladas&&z.off)return;var c=renderTarjetaZona(z,q,false);if(c)cont.appendChild(c);});
-}
-var activosP=st.p.filter(function(x){return !x.baja;}),lib=activosP.filter(function(x){return !oc[x.id];}).length;document.getElementById('res').textContent='Total: '+act+'/'+st.z.length+' activas ('+tH+'h) | Libres: '+lib+'/'+st.p.length+(esVistaZonas&&vistaActual!=='GENERAL'?' | Vista: '+actVista+' zonas ('+hrsVista+'h)':'');
-}
-document.getElementById('btnToggleTop').onclick=function(){panelSuperiorOculto=!panelSuperiorOculto;draw();};
-document.getElementById('chkFijarPool').onchange=draw;document.getElementById('filtroPoolArea').onchange=draw;
-document.getElementById('btnSaveFile').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'}));a.download='proyecto_parada_bodion.json';a.click();msg('Proyecto guardado',true);};
-document.getElementById('btnLoadFile').onclick=function(){document.getElementById('fileInput').click();};
-document.getElementById('fileInput').onchange=function(e){var file=e.target.files.item(0);if(!file)return;var reader=new FileReader();reader.onload=function(ev){try{var data=JSON.parse(ev.target.result);if(data&&data.d&&data.p&&data.z){normalizarDatos(data);st=data;draw();msg('Proyecto cargado',true);}}catch(err){msg('Error al leer archivo');}};reader.readAsText(file);this.value='';};
-document.getElementById('btnAddZ').onclick=function(){var n=prompt('Nombre de la nueva zona:');if(n){var destArea=(AREAS.some(function(a){return a.id===vistaActual;})&&vistaActual!=='GENERAL')?vistaActual:'CIERRE';st.z.push({id:'z'+Date.now(),n:n,area:destArea,ini:'2026-12-21',fin:'2026-12-30',off:false,nota:'',cExtra:[],asig:[],t:[]});draw();}};
-document.getElementById('btnAddP').onclick=function(){var i=document.getElementById('inP'),ar=document.getElementById('inPArea').value,isExt=document.getElementById('inPContrata').checked;if(i.value.trim()){st.p.push({id:'p'+Date.now(),n:i.value.trim(),area:ar,ext:isExt,pOrd:0,pExt:0});i.value='';document.getElementById('inPContrata').checked=false;draw();}};
-document.getElementById('btnRst').onclick=function(){var clave=prompt('🔒 Introduce la contraseña para resetear (0000):');if(clave==='0000'){st=init();draw();msg('Cuadrante restaurado con los datos del Excel',true);}};
-document.getElementById('btnPrint').onclick=function(){window.print();};document.getElementById('bus').onkeyup=draw;document.getElementById('chkOcultar').onchange=draw;
-document.getElementById('btnCsv').onclick=function(){var c='Area;Zona;Estado;Inicio;Fin;Horas;Coste MO;Coste Presup;Coste Total;Tecnicos;Trabajo;Hecho;Falta Material;Notas\n';st.z.forEach(function(z){var arObj=AREAS.find(function(x){return x.id==z.area;}),cz=calcularCosteZona(z),det=z.asig.map(function(a){var f=st.p.find(function(p){return p.id==a.id;});return(f?f.n:'')+' ('+a.ini+' a '+a.fin+')';}).join(' | '),lista=z.t.length?z.t:[{txt:'',ok:false,mat:false}];lista.forEach(function(t){c+='"'+(arObj?arObj.label:z.area)+'";"'+z.n+'";"'+(z.off?'ANULADA':'Activa')+'";"'+z.ini+'";"'+z.fin+'";"'+(cz.hOrd+cz.hExt)+'";"'+cz.totalMO.toFixed(2)+'";"'+cz.totalExtra.toFixed(2)+'";"'+cz.total.toFixed(2)+'";"'+det+'";"'+t.txt+'";"'+(t.ok?'SI':'NO')+'";"'+(t.mat?'SI':'NO')+'";"'+(z.nota||'').replace(/\n/g,' ')+'"\n';});});var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv;charset=utf-8;'}));a.download='Parada_Bodion_Definitivo.csv';a.click();};
-var FB_URL = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/cuadrante.json";
-
-
-
-var _fbHash = "";
-var _fbCargado = false;
-
-function _fbPush() {
-  if (!_fbCargado) return;
-  var body = JSON.stringify(st);
-  if (body === _fbHash) return;
-  _fbHash = body;
-  fetch(FB_URL, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: body
-  }).catch(function(e){});
+function updUndo(){var b=document.getElementById('btnUndo');if(b)b.textContent='↩️ Deshacer ('+undoStack.length+')';}
+function pushUndo(){undoStack.push(JSON.stringify(st));if(undoStack.length>20)undoStack.shift();updUndo();}
+function deshacer(){
+  if(undoStack.length===0)return msg('No hay cambios anteriores para deshacer');
+  st=JSON.parse(undoStack.pop());updUndo();saveParada();render();msg('Último cambio deshecho',true);
 }
 
-function _fbPull(initPush) {
-  fetch(FB_URL + "?t=" + Date.now())
-    .then(function(r) { return r.json(); })
-    .then(function(d) {
-      _fbCargado = true;
-      if (d && d.d && d.p && d.z && d.z.length > 0) {
-        normalizarDatos(d);
-        var h = JSON.stringify(d);
-        if (h !== _fbHash) {
-          _fbHash = h;
-          st = d;
-          _origDraw();
-        }
-      } else if (initPush) {
-        _fbPush();
+function getRutaParada(id){
+  var p = listaParadas.find(function(x){return x.id===id;});
+  if(p && p.ruta) return FB_BASE + p.ruta;
+  return FB_BASE + '/paradas/' + id + '.json';
+}
+
+function normalizarDatos(d){
+  if(!d || typeof d!=='object') d = {};
+  if(!Array.isArray(d.fechas)) d.fechas = ['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30'];
+  if(!Array.isArray(d.grupos)) d.grupos = ['Mecánicos','Eléctricos','Encargados','Contratas'];
+  if(!Array.isArray(d.empleados)) d.empleados = [];
+  if(!Array.isArray(d.areas)) d.areas = [
+    {id:'a1', nombre:'Cierre', maquinas:['3. Cierre L1 COMACO 1000','4. Cierre L2 MANZINI 600','5. Cierre L3 MANZINI 600','6. Cierre L4 COMACO 1200','7. Cierre L5 Latón','8. Cierre L6 MANZINI 600','9. Cierre L7 MANZINI 600','10. L8 GOGLIO','13. Empacadoras HERFRAGA','14. Empacadoras HERMASA L4','15. Transportes y lavadoras','16. Robots','18. INEMUR paletizado']},
+    {id:'a2', nombre:'Lomera', maquinas:['22. Corte','23. Cocción','24. Cámara refrigerados','25. Nave de lomos','26. Pelado','27. Cinta cuello cisne']},
+    {id:'a3', nombre:'Estuchado', maquinas:['29. Estuchadora E1','30. Paletizado Box 1','32. Estuchadora E2','33. Paletizado Box 2','35. Estuchadora E3','38. Estuchadora E4','40. Robot Paletizado']},
+    {id:'a4', nombre:'Almacén y Exteriores', maquinas:['1. Servicios auxiliares','2. Depósitos agua/aceite/salmuera','17. Depuradora','28. Frigo Espiñeira','41. Etiquetadora Almacén','53. Almacén Pista Rodillos']}
+  ];
+  if(!Array.isArray(d.actuaciones)) d.actuaciones = [];
+  if(!Array.isArray(d.contratas)) d.contratas = [];
+  if(!Array.isArray(d.gastos)) d.gastos = [];
+  d.empleados.forEach(function(emp){if(!emp.asig || typeof emp.asig!=='object') emp.asig={};});
+  return d;
+}
+
+function saveIdx(){
+  var j = JSON.stringify(listaParadas);
+  try{localStorage.setItem(CLAVE_IDX_LOC, j);}catch(e){}
+  fetch(FB_IDX, {method:'PUT', body:j}).catch(function(){});
+}
+
+function saveParada(){
+  var j = JSON.stringify(st);
+  try{localStorage.setItem('bodion_parada_'+paradaActivaId, j);}catch(e){}
+  if(_fbBlock || j === _fbHash) return;
+  _fbHash = j;
+  fetch(getRutaParada(paradaActivaId), {method:'PUT', body:j}).catch(function(){});
+}
+
+function cargarParada(id, cb){
+  paradaActivaId = id;
+  undoStack = []; updUndo();
+  try{var loc=localStorage.getItem('bodion_parada_'+id);if(loc){st=normalizarDatos(JSON.parse(loc));render();}}catch(e){}
+  fetch(getRutaParada(id) + '?t=' + Date.now()).then(function(r){return r.json();}).then(function(d){
+    st = normalizarDatos(d);
+    _fbHash = JSON.stringify(st);
+    _fbBlock = true; render(); _fbBlock = false;
+    if(cb) cb();
+  }).catch(function(){if(cb)cb();});
+}
+
+function syncLoop(){
+  fetch(FB_IDX + '?t=' + Date.now()).then(function(r){return r.json();}).then(function(ix){
+    if(Array.isArray(ix) && ix.length>0 && JSON.stringify(ix)!==JSON.stringify(listaParadas)){
+      listaParadas = ix; renderSelectorParadas();
+    }
+  }).catch(function(){});
+  fetch(getRutaParada(paradaActivaId) + '?t=' + Date.now()).then(function(r){return r.json();}).then(function(d){
+    if(d && typeof d==='object'){
+      var norm = normalizarDatos(d), j = JSON.stringify(norm);
+      if(j !== _fbHash){
+        _fbHash = j; st = norm; _fbBlock = true;
+        if(!document.querySelector('input:focus,textarea:focus,select:focus')) render();
+        _fbBlock = false;
       }
-    })
-    .catch(function(e) { _fbCargado = true; });
+    }
+  }).catch(function(){});
+}
+function abrirModalNuevaParada(){
+  var cont = document.getElementById('modalCont'); cont.innerHTML='';
+  var bg = el('div','modal-bg'), box = el('div','modal-box');
+  box.appendChild(el('strong','','➕ Crear Nueva Campaña de Parada'));
+  var inpNom = el('input','inp'); inpNom.placeholder='Nombre (ej. Parada Febrero 2027, Parada Verano 2027...)';
+  var rF = el('div'); rF.style.cssText='display:flex;gap:6px;align-items:center';
+  var inpIni = el('input','inp'); inpIni.type='date'; inpIni.value='2027-02-15';
+  var inpDias = el('input','inp'); inpDias.type='number'; inpDias.min='1'; inpDias.max='30'; inpDias.value='4'; inpDias.style.width='55px';
+  rF.append(el('span','','Inicio:'),inpIni,el('span','','Días:'),inpDias);
+
+  var selOrigen = el('select','inp');
+  listaParadas.forEach(function(p){var o=el('option','Copiar base de: '+p.nombre);o.value=p.id;if(p.id===paradaActivaId)o.selected=true;selOrigen.appendChild(o);});
+
+  function mkChk(txt, checked){
+    var l=el('label'); l.style.cssText='display:flex;align-items:center;gap:6px;cursor:pointer';
+    var c=el('input'); c.type='checkbox'; c.checked=checked; l.append(c, el('span','',txt));
+    return {lbl:l, cb:c};
+  }
+  var cPers = mkChk('👷 Arrastrar plantilla de personal y contratas (sin turnos viejos)', true);
+  var cAreas = mkChk('🏭 Arrastrar Áreas y Máquinas configuradas', true);
+  var cRec = mkChk('⭐ Importar actuaciones marcadas como Recurrentes (limpias en Pendiente)', true);
+  var cTodas = mkChk('📋 Importar TODAS las actuaciones de la parada anterior (reiniciadas)', false);
+
+  var rBtns = el('div'); rBtns.style.cssText='display:flex;gap:6px;justify-content:flex-end;margin-top:6px';
+  var bCanc = el('button','btn b5','Cancelar'); bCanc.onclick=function(){cont.innerHTML='';};
+  var bCrear = el('button','btn b2','🚀 Crear Parada');
+  bCrear.onclick = function(){
+    if(!inpNom.value.trim()) return msg('Escribe un nombre para la parada');
+    var nuevoId = 'parada_' + Date.now();
+    var pIni = inpIni.value.split('-'), dt0 = new Date(parseInt(pIni[0],10),parseInt(pIni[1],10)-1,parseInt(pIni[2],10));
+    var nDias = parseInt(inpDias.value,10)||3, nuevasFechas = [];
+    for(var i=0;i<nDias;i++){
+      var d=new Date(dt0.getTime()); d.setDate(d.getDate()+i);
+      nuevasFechas.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
+    }
+    fetch(getRutaParada(selOrigen.value) + '?t=' + Date.now()).then(function(r){return r.json();}).then(function(origRaw){
+      var orig = normalizarDatos(origRaw);
+      var nuevaData = normalizarDatos({});
+      nuevaData.fechas = nuevasFechas;
+      if(cPers.cb.checked){
+        nuevaData.grupos = JSON.parse(JSON.stringify(orig.grupos));
+        nuevaData.empleados = JSON.parse(JSON.stringify(orig.empleados)).map(function(e){e.asig={}; return e;});
+        nuevaData.contratas = JSON.parse(JSON.stringify(orig.contratas));
+      }
+      if(cAreas.cb.checked){
+        nuevaData.areas = JSON.parse(JSON.stringify(orig.areas));
+      }
+      if(cTodas.cb.checked || cRec.cb.checked){
+        var srcActs = cTodas.cb.checked ? orig.actuaciones : orig.actuaciones.filter(function(a){return a.recurrente;});
+        nuevaData.actuaciones = JSON.parse(JSON.stringify(srcActs)).map(function(a, idx){
+          a.id = 'act_' + Date.now() + '_' + idx;
+          a.estado = 'Pendiente';
+          a.horasReal = 0;
+          a.fecha = nuevasFechas[0] || '';
+          return a;
+        });
+      }
+      listaParadas.push({id:nuevoId, nombre:inpNom.value.trim()});
+      saveIdx();
+      paradaActivaId = nuevoId; st = nuevaData; _fbHash = ''; saveParada();
+      cont.innerHTML=''; renderSelectorParadas(); render();
+      msg('Parada "' + inpNom.value.trim() + '" creada y clonada', true);
+    });
+  };
+  rBtns.append(bCanc, bCrear);
+  box.append(inpNom, rF, selOrigen, cPers.lbl, cAreas.lbl, cRec.lbl, cTodas.lbl, rBtns);
+  bg.appendChild(box); cont.appendChild(bg);
 }
 
-var _origDraw = draw;
-draw = function() {
-  _origDraw.apply(this, arguments);
-  _fbPush();
+function abrirInformeCierre(){
+  var pObj = listaParadas.find(function(x){return x.id===paradaActivaId;}) || {nombre:'Parada'};
+  var tot = st.actuaciones.length;
+  var ok = st.actuaciones.filter(function(a){return a.estado==='Completado';}).length;
+  var proc = st.actuaciones.filter(function(a){return a.estado==='En curso';}).length;
+  var pend = st.actuaciones.filter(function(a){return a.estado==='Pendiente' || !a.estado;}).length;
+  var hEst = st.actuaciones.reduce(function(s,a){return s+(parseFloat(a.horasEst)||0);},0);
+  var hReal = st.actuaciones.reduce(function(s,a){return s+(parseFloat(a.horasReal)||0);},0);
+  var coste = st.gastos.reduce(function(s,g){return s+(parseFloat(g.importe)||0);},0);
+  var pct = tot>0 ? Math.round((ok/tot)*100) : 0;
+
+  var cont = document.getElementById('modalCont'); cont.innerHTML='';
+  var bg = el('div','modal-bg'), box = el('div','modal-box');
+  box.innerHTML = '<strong>📊 Informe Ejecutivo de Cierre · '+pObj.nombre+'</strong>' +
+    '<div style="background:#f8fafc;padding:10px;border-radius:6px;border:1px solid #cbd5e1;line-height:1.6">' +
+    '<div>✅ <b>Avance Global:</b> '+pct+'% ('+ok+' de '+tot+' actuaciones completadas)</div>' +
+    '<div>🔵 En curso: <b>'+proc+'</b> · 🟡 Pendientes: <b>'+pend+'</b></div>' +
+    '<div>⏱️ <b>Horas:</b> '+hReal+' h reales / '+hEst+' h previstas</div>' +
+    '<div>💶 <b>Coste Contratas / Materiales:</b> '+coste.toFixed(2)+' €</div>' +
+    '<div>👷 <b>Personal movilizado:</b> '+st.empleados.length+' técnicos/contratas en '+st.fechas.length+' días</div></div>';
+  var rB = el('div'); rB.style.cssText='display:flex;gap:6px;justify-content:flex-end';
+  var bWa = el('button','btn b2','📲 Copiar para WhatsApp');
+  bWa.onclick = function(){
+    var txt = '*📊 INFORME CIERRE · '+pObj.nombre.toUpperCase()+'*\n✅ Avance: *'+pct+'%* ('+ok+'/'+tot+')\n⏱️ Horas: '+hReal+'h reales / '+hEst+'h prev.\n💶 Coste: '+coste.toFixed(2)+' €';
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Informe copiado para WhatsApp',true);});
+  };
+  var bCls = el('button','btn b5','Cerrar'); bCls.onclick=function(){cont.innerHTML='';};
+  rB.append(bWa, bCls); box.appendChild(rB); bg.appendChild(box); cont.appendChild(bg);
+}
+function renderSelectorParadas(){
+  var sel = document.getElementById('selParada'); sel.innerHTML='';
+  listaParadas.forEach(function(p){
+    var o = el('option','',p.nombre); o.value = p.id;
+    if(p.id===paradaActivaId) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function renderKPIs(){
+  var kb = document.getElementById('kpiParada'); kb.innerHTML='';
+  var tot = st.actuaciones.length;
+  var ok = st.actuaciones.filter(function(a){return a.estado==='Completado';}).length;
+  var hEst = st.actuaciones.reduce(function(s,a){return s+(parseFloat(a.horasEst)||0);},0);
+  var hReal = st.actuaciones.reduce(function(s,a){return s+(parseFloat(a.horasReal)||0);},0);
+  var coste = st.gastos.reduce(function(s,g){return s+(parseFloat(g.importe)||0);},0);
+  [
+    {t:'📋 Actuaciones', v:ok+' / '+tot, c:'#1e3a8a'},
+    {t:'⏱️ Horas (Real/Est)', v:hReal+' / '+hEst+'h', c:'#0284c7'},
+    {t:'👷 Personal Parada', v:st.empleados.length+' pers.', c:'#16a34a'},
+    {t:'💶 Coste Total', v:coste.toFixed(0)+' €', c:'#d97706'}
+  ].forEach(function(k){
+    var c = el('div','kpi-card'); c.style.borderLeft='4px solid '+k.c;
+    c.append(el('span','',k.t), el('span','kpi-num',k.v)); c.lastChild.style.color=k.c;
+    kb.appendChild(c);
+  });
+}
+
+function renderTabs(){
+  var tb = document.getElementById('tabsParada'); tb.innerHTML='';
+  [
+    {id:'ACTUACIONES', l:'🔧 Actuaciones PAR ('+st.actuaciones.length+')'},
+    {id:'CUADRANTE', l:'📅 Cuadrante Diario ('+st.fechas.length+'d)'},
+    {id:'AREAS', l:'🏭 Áreas y Máquinas ('+st.areas.length+')'},
+    {id:'GASTOS', l:'💶 Contratas y Costes'}
+  ].forEach(function(t){
+    var b = el('button','tab-btn'+(tabAct===t.id?' active':''),t.l);
+    b.onclick = function(){tabAct=t.id; render();};
+    tb.appendChild(b);
+  });
+}
+
+function renderActuaciones(root){
+  var boxF = el('div','box no-p');
+  var rTop = el('div','row');
+  var lF = el('div'); lF.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center';
+  var selA = el('select','inp'); selA.appendChild(new Option('🏭 Todas las Áreas','TODAS'));
+  st.areas.forEach(function(a){var o=new Option(a.nombre,a.nombre);if(filtroArea===a.nombre)o.selected=true;selA.appendChild(o);});
+  selA.onchange = function(){filtroArea=this.value; renderVista();};
+
+  var selE = el('select','inp');
+  ['TODOS','Pendiente','En curso','Completado','Bloqueado'].forEach(function(es){var o=new Option(es==='TODOS'?'📊 Todos los estados':es,es);if(filtroEst===es)o.selected=true;selE.appendChild(o);});
+  selE.onchange = function(){filtroEst=this.value; renderVista();};
+
+  var inpB = el('input','inp'); inpB.placeholder='🔍 Buscar máquina, tarea, responsable...'; inpB.value=busAct; inpB.style.width='200px';
+  inpB.onkeyup = function(){busAct=this.value; renderVista();};
+  lF.append(selA, selE, inpB);
+  boxF.appendChild(rTop); rTop.appendChild(lF);
+
+  var fAdd = el('div'); fAdd.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1';
+  var sAreaN = el('select','inp'); st.areas.forEach(function(a){sAreaN.appendChild(new Option(a.nombre,a.nombre));});
+  var iMaqN = el('input','inp'); iMaqN.setAttribute('list','dlMaqPar'); iMaqN.placeholder='Máquina...'; iMaqN.style.width='150px';
+  var dlM = el('datalist'); dlM.id='dlMaqPar';
+  st.areas.forEach(function(a){(a.maquinas||[]).forEach(function(m){var o=el('option');o.value=m;dlM.appendChild(o);});});
+  var iTitN = el('input','inp'); iTitN.placeholder='Descripción actuación PAR...'; iTitN.style.flex='1'; iTitN.style.minWidth='180px';
+  var iRespN = el('input','inp'); iRespN.placeholder='Responsable / Contrata...'; iRespN.style.width='140px';
+  var iHorN = el('input','inp'); iHorN.type='number'; iHorN.placeholder='Horas est.'; iHorN.style.width='75px';
+  var chkRecN = el('input'); chkRecN.type='checkbox';
+  var lblRec = el('label'); lblRec.style.cssText='font-size:11.5px;display:flex;align-items:center;gap:3px';
+  lblRec.append(chkRecN, el('span','','⭐ Recurrente'));
+  var bAddA = el('button','btn b2','+ Añadir Actuación');
+  bAddA.onclick = function(){
+    if(!iTitN.value.trim()) return msg('Escribe la descripción de la actuación');
+    pushUndo();
+    st.actuaciones.unshift({
+      id:'act_'+Date.now(), area:sAreaN.value, maquina:iMaqN.value.trim(), titulo:iTitN.value.trim(),
+      resp:iRespN.value.trim(), horasEst:parseFloat(iHorN.value)||0, horasReal:0,
+      estado:'Pendiente', fecha:st.fechas[0]||'', recurrente:chkRecN.checked, nota:''
+    });
+    saveParada(); render(); msg('Actuación añadida',true);
+  };
+  fAdd.append(sAreaN, iMaqN, dlM, iTitN, iRespN, iHorN, lblRec, bAddA);
+  boxF.appendChild(fAdd); root.appendChild(boxF);
+
+  var lista = st.actuaciones.filter(function(a){
+    if(filtroArea!=='TODAS' && a.area!==filtroArea) return false;
+    if(filtroEst!=='TODOS' && (a.estado||'Pendiente')!==filtroEst) return false;
+    if(busAct && ((a.titulo||'')+' '+(a.maquina||'')+' '+(a.resp||'')+' '+(a.area||'')).toLowerCase().indexOf(busAct.toLowerCase())===-1) return false;
+    return true;
+  });
+
+  var grid = el('div','grid');
+  lista.forEach(function(a){
+    var stVal = a.estado || 'Pendiente';
+    var stCls = stVal==='Completado'?'st-ok':(stVal==='En curso'?'st-proc':(stVal==='Bloqueado'?'st-bloq':'st-pend'));
+    var card = el('div','card');
+    card.style.borderLeft = '5px solid '+(stVal==='Completado'?'#16a34a':(stVal==='En curso'?'#2563eb':(stVal==='Bloqueado'?'#dc2626':'#d97706')));
+    var r1 = el('div','row');
+    var bAr = el('span','badge',a.area+(a.maquina?' · '+a.maquina:'')); bAr.style.background='#eff6ff'; bAr.style.color='#1e3a8a';
+    var selSt = el('select','inp'); selSt.style.padding='2px 5px';
+    ['Pendiente','En curso','Completado','Bloqueado'].forEach(function(s){var o=el('option','',s);o.value=s;if(stVal===s)o.selected=true;selSt.appendChild(o);});
+    selSt.onchange = function(){pushUndo(); a.estado=this.value; saveParada(); render();};
+    r1.append(bAr, selSt);
+
+    var tit = el('div','',(a.recurrente?'⭐ ':'')+a.titulo); tit.style.cssText='font-weight:800;font-size:13.5px';
+    var rDet = el('div','row'); rDet.style.fontSize='11.5px';
+    var iHr = el('input','inp'); iHr.type='number'; iHr.step='0.5'; iHr.style.width='55px'; iHr.value=a.horasReal||0;
+    iHr.onchange = function(){pushUndo(); a.horasReal=parseFloat(this.value)||0; saveParada(); renderKPIs();};
+    rDet.append(el('span','','👷 '+(a.resp||'Sin asignar')+' | Est: '+(a.horasEst||0)+'h'), el('span','','Real(h): '), iHr);
+
+    var rAcc = el('div','no-p'); rAcc.style.cssText='display:flex;gap:5px;justify-content:space-between;align-items:center;margin-top:4px';
+    var bRec = el('button','btn '+(a.recurrente?'b6':'b5'),a.recurrente?'⭐ Recurrente':'☆ Marcar Recurrente');
+    bRec.onclick = function(){pushUndo(); a.recurrente=!a.recurrente; saveParada(); renderVista();};
+    var bDel = el('button','btn b4','🗑️');
+    bDel.onclick = function(){if(confirm('¿Borrar actuación?')){pushUndo(); st.actuaciones=st.actuaciones.filter(function(x){return x.id!==a.id;}); saveParada(); render();}};
+    rAcc.append(bRec, bDel);
+    card.append(r1, tit, rDet, rAcc); grid.appendChild(card);
+  });
+  root.appendChild(grid);
+}
+function renderCuadranteParada(root){
+  var box = el('div','box no-p');
+  var rTop = el('div'); rTop.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  var iNomE = el('input','inp'); iNomE.placeholder='Nombre técnico / contrata...';
+  var sGrpE = el('select','inp'); st.grupos.forEach(function(g){sGrpE.appendChild(new Option(g,g));});
+  var bAddE = el('button','btn b2','+ Añadir Personal');
+  bAddE.onclick = function(){
+    if(!iNomE.value.trim()) return;
+    pushUndo();
+    st.empleados.push({id:'emp_'+Date.now(), n:iNomE.value.trim(), grupo:sGrpE.value, asig:{}});
+    saveParada(); render(); msg('Técnico añadido a la parada',true);
+  };
+  var iFecN = el('input','inp'); iFecN.type='date'; iFecN.value=st.fechas[st.fechas.length-1]||'2027-02-15';
+  var bAddF = el('button','btn b8','+ Añadir Día');
+  bAddF.onclick = function(){
+    if(!iFecN.value || st.fechas.indexOf(iFecN.value)!==-1) return msg('Fecha vacía o ya existente');
+    pushUndo(); st.fechas.push(iFecN.value); st.fechas.sort(); saveParada(); render();
+  };
+  rTop.append(iNomE, sGrpE, bAddE, el('span','','|'), iFecN, bAddF);
+  box.appendChild(rTop); root.appendChild(box);
+
+  var wrap = el('div','box'); wrap.style.overflowX='auto';
+  var tbl = el('table','tbl'), th = el('thead'), trH = el('tr');
+  trH.append(el('th','','Técnico / Contrata'), el('th','','Grupo'));
+  st.fechas.forEach(function(f, idx){
+    var thF = el('th','',f.slice(5)+' ');
+    var bDelF = el('b','no-p','×'); bDelF.style.cssText='cursor:pointer;color:#fca5a5';
+    bDelF.onclick = function(){if(confirm('¿Quitar día '+f+'?')){pushUndo(); st.fechas.splice(idx,1); saveParada(); render();}};
+    thF.appendChild(bDelF); trH.appendChild(thF);
+  });
+  trH.appendChild(el('th','no-p','Borrar'));
+  th.appendChild(trH); tbl.appendChild(th);
+
+  var tb = el('tbody');
+  st.empleados.forEach(function(emp){
+    if(!emp.asig) emp.asig={};
+    var tr = el('tr');
+    tr.append(el('td','',emp.n), el('td','',emp.grupo||'Técnico'));
+    st.fechas.forEach(function(f){
+      var td = el('td');
+      var selT = el('select','inp'); selT.style.padding='2px 4px';
+      ['-','M (8h)','T (8h)','N (8h)','JP (8h)','Guardia','12h'].forEach(function(op){
+        var o = el('option','',op); o.value = op==='-'?'':op;
+        if((emp.asig[f]||'')===o.value) o.selected=true;
+        selT.appendChild(o);
+      });
+      selT.onchange = function(){pushUndo(); emp.asig[f]=this.value; saveParada();};
+      td.appendChild(selT); tr.appendChild(td);
+    });
+    var tdD = el('td','no-p');
+    var bDelE = el('button','btn b4','🗑️'); bDelE.style.padding='2px 6px';
+    bDelE.onclick = function(){if(confirm('¿Quitar a '+emp.n+'?')){pushUndo(); st.empleados=st.empleados.filter(function(x){return x.id!==emp.id;}); saveParada(); render();}};
+    tdD.appendChild(bDelE); tr.appendChild(tdD);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap);
+}
+
+function renderAreasMaquinas(root){
+  var box = el('div','box no-p');
+  var r = el('div'); r.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  var iAr = el('input','inp'); iAr.placeholder='Nueva Área / Zona...';
+  var bAr = el('button','btn b2','+ Añadir Área');
+  bAr.onclick = function(){
+    if(!iAr.value.trim()) return;
+    pushUndo(); st.areas.push({id:'ar_'+Date.now(), nombre:iAr.value.trim(), maquinas:[]});
+    saveParada(); render();
+  };
+  r.append(iAr, bAr); box.appendChild(r); root.appendChild(box);
+
+  var grid = el('div','grid');
+  st.areas.forEach(function(ar){
+    if(!Array.isArray(ar.maquinas)) ar.maquinas=[];
+    var card = el('div','card');
+    var h = el('div','row');
+    h.append(el('strong','','🏭 '+ar.nombre+' ('+ar.maquinas.length+')'), el('button','btn b4 no-p','🗑️'));
+    h.lastChild.onclick = function(){if(confirm('¿Borrar área '+ar.nombre+'?')){pushUndo(); st.areas=st.areas.filter(function(x){return x.id!==ar.id;}); saveParada(); render();}};
+    card.appendChild(h);
+
+    var rM = el('div','no-p'); rM.style.cssText='display:flex;gap:4px';
+    var iM = el('input','inp'); iM.placeholder='Añadir máquina...'; iM.style.flex='1';
+    var bM = el('button','btn b2','+');
+    bM.onclick = function(){if(iM.value.trim()){pushUndo(); ar.maquinas.push(iM.value.trim()); saveParada(); render();}};
+    rM.append(iM, bM); card.appendChild(rM);
+
+    ar.maquinas.forEach(function(m, idxM){
+      var rm = el('div','row'); rm.style.cssText='font-size:11.5px;padding:3px 6px;background:#f8fafc;border-radius:4px';
+      rm.append(el('span','',m), el('b','no-p','×'));
+      rm.lastChild.style.cssText='cursor:pointer;color:#dc2626';
+      rm.lastChild.onclick = function(){pushUndo(); ar.maquinas.splice(idxM,1); saveParada(); render();};
+      card.appendChild(rm);
+    });
+    grid.appendChild(card);
+  });
+  root.appendChild(grid);
+}
+
+function renderGastosContratas(root){
+  var box = el('div','box no-p');
+  var r = el('div'); r.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+  var iEmp = el('input','inp'); iEmp.placeholder='Empresa / Contrata...';
+  var iCon = el('input','inp'); iCon.placeholder='Concepto / Trabajo / Pedido...'; iCon.style.flex='1';
+  var iImp = el('input','inp'); iImp.type='number'; iImp.step='0.01'; iImp.placeholder='Importe €'; iImp.style.width='95px';
+  var bAddG = el('button','btn b2','+ Registrar Coste');
+  bAddG.onclick = function(){
+    if(!iCon.value.trim()) return;
+    pushUndo();
+    st.gastos.push({id:'g_'+Date.now(), empresa:iEmp.value.trim()||'General', concepto:iCon.value.trim(), importe:parseFloat(iImp.value)||0});
+    saveParada(); render();
+  };
+  r.append(iEmp, iCon, iImp, bAddG); box.appendChild(r); root.appendChild(box);
+
+  var wrap = el('div','box');
+  var tbl = el('table','tbl'), th = el('thead'), trH = el('tr');
+  ['Empresa / Contrata','Concepto','Importe (€)','Borrar'].forEach(function(c){trH.appendChild(el('th','',c));});
+  th.appendChild(trH); tbl.appendChild(th);
+  var tb = el('tbody');
+  st.gastos.forEach(function(g){
+    var tr = el('tr');
+    tr.append(el('td','',g.empresa), el('td','',g.concepto), el('td','',(parseFloat(g.importe)||0).toFixed(2)+' €'));
+    var tdB = el('td','no-p');
+    var bD = el('button','btn b4','🗑️'); bD.style.padding='2px 6px';
+    bD.onclick = function(){pushUndo(); st.gastos=st.gastos.filter(function(x){return x.id!==g.id;}); saveParada(); render();};
+    tdB.appendChild(bD); tr.appendChild(tdB); tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap);
+}
+function renderVista(){
+  var root = document.getElementById('vistaParada'); root.innerHTML='';
+  if(tabAct==='ACTUACIONES') renderActuaciones(root);
+  else if(tabAct==='CUADRANTE') renderCuadranteParada(root);
+  else if(tabAct==='AREAS') renderAreasMaquinas(root);
+  else if(tabAct==='GASTOS') renderGastosContratas(root);
+}
+
+function render(){
+  renderSelectorParadas();
+  renderKPIs();
+  renderTabs();
+  renderVista();
+}
+
+document.getElementById('selParada').onchange = function(){
+  cargarParada(this.value);
+};
+document.getElementById('btnNuevaParada').onclick = abrirModalNuevaParada;
+document.getElementById('btnRenomParada').onclick = function(){
+  var p = listaParadas.find(function(x){return x.id===paradaActivaId;});
+  if(!p) return;
+  var nNom = prompt('Nuevo nombre para esta campaña de parada:', p.nombre);
+  if(nNom && nNom.trim()){
+    p.nombre = nNom.trim();
+    saveIdx(); renderSelectorParadas(); msg('Nombre actualizado',true);
+  }
+};
+document.getElementById('btnUndo').onclick = deshacer;
+document.getElementById('btnInformeCierre').onclick = abrirInformeCierre;
+document.getElementById('btnWaParada').onclick = function(){
+  var pObj = listaParadas.find(function(x){return x.id===paradaActivaId;}) || {nombre:'Parada'};
+  var tot = st.actuaciones.length;
+  var ok = st.actuaciones.filter(function(a){return a.estado==='Completado';}).length;
+  var proc = st.actuaciones.filter(function(a){return a.estado==='En curso';});
+  var bloq = st.actuaciones.filter(function(a){return a.estado==='Bloqueado';});
+  var txt = '*🔧 ESTADO '+pObj.nombre.toUpperCase()+'*\n';
+  txt += '📊 Avance: *'+ok+'/'+tot+'* completadas ('+(tot>0?Math.round((ok/tot)*100):0)+'%)\n';
+  if(proc.length>0) txt += '\n🔵 *EN CURSO ('+proc.length+'):*\n' + proc.map(function(a){return '• '+a.area+(a.maquina?' ['+a.maquina+']':'')+': '+a.titulo;}).join('\n') + '\n';
+  if(bloq.length>0) txt += '\n🔴 *BLOQUEADAS ('+bloq.length+'):*\n' + bloq.map(function(a){return '• '+a.area+': '+a.titulo;}).join('\n') + '\n';
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Parte de parada copiado para WhatsApp',true);});
+};
+document.getElementById('btnExcelP').onclick = function(){
+  var pObj = listaParadas.find(function(x){return x.id===paradaActivaId;}) || {nombre:'Parada'};
+  var c = 'Area;Maquina;Actuacion;Responsable;Horas_Est;Horas_Real;Estado;Recurrente\n';
+  st.actuaciones.forEach(function(a){
+    c += '"'+(a.area||'')+'";"'+(a.maquina||'')+'";"'+(a.titulo||'')+'";"'+(a.resp||'')+'";"'+(a.horasEst||0)+'";"'+(a.horasReal||0)+'";"'+(a.estado||'Pendiente')+'";"'+(a.recurrente?'SI':'NO')+'"\n';
+  });
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['\uFEFF'+c],{type:'text/csv;charset=utf-8;'})); a.download=pObj.nombre.replace(/[^a-zA-Z0-9]/g,'_')+'.csv'; a.click();
 };
 
-_origDraw();
-_fbPull(true);
-setInterval(function() { _fbPull(false); }, 5000);
-</script>
-
-
+cargarParada(paradaActivaId);
+setInterval(syncLoop, 6000);
 </script>
 </body>
 </html>
