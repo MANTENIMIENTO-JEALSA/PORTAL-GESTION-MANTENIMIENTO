@@ -715,6 +715,26 @@ initFiltros = function(){
 };
 initFiltros(); render();
 fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){CATEGORIAS=d;initFiltros();render();}}).catch(function(){});
+var _oldRenderPanel = renderPanel;
+renderPanel = function(){
+  _oldRenderPanel();
+  if(!verDisponibilidad || !datosTurnos) return;
+  var infoC = consultarCuadranteDia(diaSel);
+  if(!infoC || infoC.fuera || !infoC.sem) return;
+  var pan = document.getElementById('panelLateral');
+  var extras = [];
+  if(infoC.sem.guardia) extras.push('🚨 <b>Guardia Finde/Arranque:</b> ' + infoC.sem.guardia);
+  if(Array.isArray(infoC.sem.apoyos) && infoC.sem.apoyos.length>0){
+    extras.push('🏢 <b>Apoyos Externos:</b> ' + infoC.sem.apoyos.map(function(a){return a.nom+' ['+a.taller+'·'+a.turno+']';}).join(', '));
+  }
+  if(extras.length>0){
+    var bxEx = el('div','disp-box');
+    bxEx.style.cssText = 'border-left:4px solid #d97706;background:#fef9c3;margin-top:6px';
+    bxEx.innerHTML = extras.join('<br>');
+    pan.appendChild(bxEx);
+  }
+};
+renderPanel();
 
 </script>
 </body>

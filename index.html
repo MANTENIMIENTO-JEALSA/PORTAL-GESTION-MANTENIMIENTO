@@ -231,6 +231,19 @@ function deshacerTurnos(){
 
 var moduloActivo = 'HOME', subVistaTurnos = 'SEMANAL', semSelIdx = 0, tecAnualSel = 't1';
 var cfgTurnosAbierta = false, herraSemAbierta = false, tallerFiltro = 'Cierre', tipoPersFiltro = 'TODOS', tallerVacFiltro = 'Cierre';
+var talleresActivos = ['Cierre'];
+function toggleTaller(t){
+  var ix = talleresActivos.indexOf(t);
+  if(ix >= 0){ if(talleresActivos.length > 1) talleresActivos.splice(ix, 1); }
+  else talleresActivos.push(t);
+  renderApp();
+}
+function getConfigTaller(t){
+  if(!pst.cfgTalleres) pst.cfgTalleres = {};
+  if(!pst.cfgTalleres[t]) pst.cfgTalleres[t] = {M: pst.minimos.M||4, T: pst.minimos.T||3, N: pst.minimos.N||2, maxAus: pst.maxAusentes||2};
+  return pst.cfgTalleres[t];
+}
+
 var FB_TURNOS = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/turnos2027.json";
 var _fbTLast = "", _fbTBlock = false;
 function savePortal(){
@@ -920,6 +933,122 @@ function renderApp(){
 }
 
 renderApp();
+evaluarSemana = function(sem, _, filtroTipo){
+  var efectivos={RESP:[], M:[], T:[], N:[], JP:[], ausentes:[]};
+  pst.personal.forEach(function(p){
+    var tal = p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre');
+    var tip = p.tipo || 'PROPIO';
+    if(talleresActivos.indexOf(tal) === -1) return;
+    if(filtroTipo==='PROPIOS' && tip!=='PROPIO') return;
+    if(filtroTipo==='EXTERNOS' && tip==='PROPIO') return;
+    var cod=sem.asig[p.id]||'', est=estadoPersonaEnSemana(p,sem);
+    if(est.tipo==='BAJA'||est.tipo==='V'||est.tipo==='L'){efectivos.ausentes.push({p:p,cod:cod,est:est,tal:tal,tip:tip});return;}
+    var info={p:p,cod:cod,est:est,tal:tal,tip:tip,puesto:(sem.puestos&&sem.puestos[p.id])||''};
+    if(p.rol==='RESPONSABLE' || tal==='Responsables') efectivos.RESP.push(info);
+    if(cod.indexOf('M')===0)efectivos.M.push(info);
+    else if(cod.indexOf('T')===0)efectivos.T.push(info);
+    else if(cod.indexOf('N')===0)efectivos.N.push(info);
+    else if(cod.indexOf('JP')===0)efectivos.JP.push(info);
+  });
+  var opsM=efectivos.M.filter(function(x){return x.p.rol==='OPERARIO'&&x.tip==='PROPIO';}).length;
+  var opsT=efectivos.T.filter(function(x){return x.p.rol==='OPERARIO'&&x.tip==='PROPIO';}).length;
+  var opsN=efectivos.N.filter(function(x){return x.p.rol==='OPERARIO'&&x.tip==='PROPIO';}).length;
+  var extM=efectivos.M.filter(function(x){return x.tip!=='PROPIO';}).length;
+  var extT=efectivos.T.filter(function(x){return x.tip!=='PROPIO';}).length;
+  var extN=efectivos.N.filter(function(x){return x.tip!=='PROPIO';}).length;
+  var minM=0, minT=0, minN=0, maxA=0;
+  talleresActivos.forEach(function(t){var c=getConfigTaller(t); minM+=c.M; minT+=c.T; minN+=c.N; maxA+=c.maxAus;});
+  var alertas=[];
+  if(opsM<minM)alertas.push('Mañana: '+opsM+' prop. (mín. '+minM+')');
+  if(opsT<minT)alertas.push('Tarde: '+opsT+' prop. (mín. '+minT+')');
+  if(opsN<minN)alertas.push('Noche: '+opsN+' prop. (mín. '+minN+')');
+  var vacS=efectivos.ausentes.filter(function(x){return x.est.tipo==='V'||x.est.tipo==='L';}).length;
+  if(vacS>maxA)alertas.push('Vac/Lib: '+vacS+' aus. (máx. '+maxA+')');
+  return {efectivos:efectivos, opsM:opsM, opsT:opsT, opsN:opsN, extM:extM, extT:extT, extN:extN, minM:minM, minT:minT, minN:minN, maxA:maxA, alertas:alertas};
+};
+
+var _origRenderTurnos = renderTurnos;
+renderTurnos = function(root){
+  tallerFiltro = talleresActivos.length === TALLERES_LISTA.length ? 'TODOS' : talleresActivos.join('+');
+  _origRenderTurnos(root);
+  var firstBox = root.querySelector('.box');
+  if(!firstBox) return;
+  var barPills = el('div','no-p');
+  barPills.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0';
+  var bAll = el('button','btn '+(talleresActivos.length===TALLERES_LISTA.length?'b1':'b5'),'🌐 Todos');
+  bAll.style.padding='4px 8px';
+  bAll.onclick=function(){talleresActivos = talleresActivos.length===TALLERES_LISTA.length ? ['Cierre'] : TALLERES_LISTA.slice(); renderApp();};
+  barPills.appendChild(bAll);
+  TALLERES_LISTA.forEach(function(t){
+    var act = talleresActivos.indexOf(t) !== -1;
+    var bp = el('button','btn '+(act?'b8':'b5'),(act?'☑️ ':'⬜ ')+t);
+    bp.style.padding='4px 8px';
+    bp.onclick=function(){toggleTaller(t);};
+    barPills.appendChild(bp);
+  });
+  firstBox.appendChild(barPills);
+
+  if(cfgTurnosAbierta){
+    var cfgDiv = firstBox.children[1];
+    if(cfgDiv){
+      cfgDiv.innerHTML = '';
+      var tCfg = talleresActivos[0] || 'Cierre';
+      var cfgObj = getConfigTaller(tCfg);
+      var selTC = el('select','inp-sm'); selTC.style.fontWeight='800';
+      TALLERES_LISTA.forEach(function(t){var o=new Option('⚙️ Mínimos de: '+t,t);if(t===tCfg)o.selected=true;selTC.appendChild(o);});
+      selTC.onchange=function(){talleresActivos=[this.value];renderApp();};
+      cfgDiv.appendChild(selTC);
+      ['M','T','N'].forEach(function(k){
+        var inp=el('input','inp-num');inp.type='number';inp.min='0';inp.value=cfgObj[k];
+        inp.onchange=function(){pushUndoT();cfgObj[k]=parseInt(this.value,10)||0;renderApp();};
+        cfgDiv.append(el('span','','Mín '+k+':'),inp);
+      });
+      var iMax=el('input','inp-num');iMax.type='number';iMax.min='0';iMax.value=cfgObj.maxAus;
+      iMax.onchange=function(){pushUndoT();cfgObj.maxAus=parseInt(this.value,10)||0;renderApp();};
+      cfgDiv.append(el('span','','Máx vac/lib:'),iMax);
+    }
+  }
+};
+var _prevRenderTurnos = renderTurnos;
+renderTurnos = function(root){
+  _prevRenderTurnos(root);
+  var firstBox = root.querySelector('.box');
+  if(!firstBox) return;
+  var selViejo = firstBox.querySelector('select');
+  if(selViejo && selViejo.options[0] && selViejo.options[0].value==='TODOS') selViejo.style.display='none';
+
+  if(cfgTurnosAbierta){
+    var cfgDiv = firstBox.children[1];
+    if(cfgDiv){
+      var bLoad27 = el('button','btn b4','⚠️ Cargar Base Extrapolada 2027');
+      bLoad27.style.marginLeft = 'auto';
+      bLoad27.onclick = function(){
+        if(confirm('⚠️ Esto cargará los 6 talleres y toda la plantilla extrapolada de 2026 al 2027. ¿Continuar?') && prompt('Escribe 2027 para confirmar:')==='2027'){
+          pushUndoT(); pst = initPortal(); renderApp(); msg('Base 2027 completa cargada en la nube', true);
+        }
+      };
+      cfgDiv.appendChild(bLoad27);
+    }
+  }
+};
+
+var _oldEq = renderTurnosEquidad, _oldMat = renderTurnosMatriz, _oldCic = renderTurnosCiclos;
+function filtrarPersActivos(lista){
+  return lista.filter(function(p){
+    var tal = p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre');
+    var tip = p.tipo || 'PROPIO';
+    if(talleresActivos.indexOf(tal)===-1) return false;
+    if(tipoPersFiltro==='PROPIOS' && tip!=='PROPIO') return false;
+    if(tipoPersFiltro==='EXTERNOS' && tip==='PROPIO') return false;
+    return true;
+  });
+}
+renderTurnosEquidad = function(r){ var orig=pst.personal; pst.personal=filtrarPersActivos(orig); _oldEq(r); pst.personal=orig; };
+renderTurnosMatriz = function(r){ var orig=pst.personal; pst.personal=filtrarPersActivos(orig); _oldMat(r); pst.personal=orig; };
+renderTurnosCiclos = function(r){ var orig=pst.personal; pst.personal=filtrarPersActivos(orig); _oldCic(r); pst.personal=orig; };
+
+renderApp();
+
 </script>
 </body>
 </html>
