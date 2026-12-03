@@ -2091,6 +2091,78 @@ renderTurnosSemanal = function(root){
   });
 };
 renderApp();
+function abrirEditorAusencia(item, esBaja, p){
+  var old = document.getElementById('modEditAus'); if(old) old.remove();
+  var bg = el('div'); bg.id = 'modEditAus';
+  bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;z-index:300;padding:12px';
+  var bx = el('div','box'); bx.style.cssText = 'max-width:400px;width:100%;display:flex;flex-direction:column;gap:8px';
+  bx.appendChild(el('strong','', (esBaja?'🚫 Editar Baja: ':'🏖️ Editar Solicitud: ') + p.n));
+
+  var iIni = el('input','inp-sm'); iIni.type = 'date'; iIni.value = item.ini;
+  var iFin = el('input','inp-sm'); iFin.type = 'date'; iFin.value = item.fin;
+  var iMot = el('input','inp-sm'); iMot.placeholder = esBaja ? 'Motivo baja...' : 'Nota opcional...';
+  iMot.value = esBaja ? (item.motivo||'') : (item.nota||'');
+  var iDias = el('input','inp-num'); iDias.type = 'number'; iDias.step = '0.5'; iDias.value = item.dias || contarDiasLaborables(iIni.value, iFin.value);
+
+  var lblInfo = el('div','',''); lblInfo.style.cssText = 'font-size:12px;font-weight:700;color:#0369a1';
+  function recalc(){
+    var d = contarDiasLaborables(iIni.value, iFin.value);
+    iDias.value = d;
+    lblInfo.textContent = '📅 Días laborables calculados: ' + d + 'd';
+  }
+  iIni.onchange = recalc; iFin.onchange = recalc;
+  if(!esBaja) lblInfo.textContent = '📅 Días actuales: ' + item.dias + 'd (cambia fecha para recalcular)';
+
+  var rF = el('div'); rF.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+  rF.append(el('span','','Del:'), iIni, el('span','','Al:'), iFin);
+  bx.append(rF, iMot);
+  if(!esBaja){
+    var rD = el('div'); rD.style.cssText = 'display:flex;gap:6px;align-items:center';
+    rD.append(el('span','','Días a descontar:'), iDias, lblInfo);
+    bx.appendChild(rD);
+  }
+
+  var rB = el('div'); rB.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;margin-top:6px';
+  var bCanc = el('button','btn b5','Cancelar'); bCanc.onclick = function(){ bg.remove(); };
+  var bSave = el('button','btn b2','💾 Guardar Cambios');
+  bSave.onclick = function(){
+    if(!iIni.value || !iFin.value || iIni.value > iFin.value) return msg('Revisa las fechas');
+    pushUndoT();
+    item.ini = iIni.value; item.fin = iFin.value;
+    if(esBaja) item.motivo = iMot.value.trim() || 'Baja';
+    else { item.nota = iMot.value.trim(); item.dias = parseFloat(iDias.value) || contarDiasLaborables(iIni.value, iFin.value); }
+    bg.remove(); renderApp(); msg('Cambios guardados y saldo actualizado', true);
+  };
+  rB.append(bCanc, bSave); bx.appendChild(rB); bg.appendChild(bx); document.body.appendChild(bg);
+}
+
+var _vacConModal = renderTurnosAusencias;
+renderTurnosAusencias = function(root){
+  _vacConModal(root);
+  var selV = root.querySelector('.box select');
+  var talSel = selV ? selV.value : 'TODOS';
+  var persFilt = pst.personal.filter(function(p){return talSel==='TODOS'||(p.taller||'Cierre')===talSel;});
+  var cards = root.querySelectorAll('.grid .card');
+
+  persFilt.forEach(function(p, idx){
+    var card = cards[idx]; if(!card) return;
+    var filas = Array.from(card.children).slice(3);
+    var ptr = 0;
+    (p.bajas || []).forEach(function(b){
+      var rowB = filas[ptr++]; if(!rowB) return;
+      var bEd = el('button','btn b8','✏️'); bEd.style.cssText = 'padding:1px 6px;margin-right:3px';
+      bEd.onclick = function(){ abrirEditorAusencia(b, true, p); };
+      rowB.insertBefore(bEd, rowB.lastChild);
+    });
+    pst.ausencias.filter(function(a){return a.pid === p.id;}).forEach(function(a){
+      var rowA = filas[ptr++]; if(!rowA) return;
+      var bEdA = el('button','btn b8','✏️'); bEdA.style.cssText = 'padding:1px 6px;margin-right:3px';
+      bEdA.onclick = function(){ abrirEditorAusencia(a, false, p); };
+      rowA.insertBefore(bEdA, rowA.lastChild);
+    });
+  });
+};
+renderApp();
 
 </script>
 </body>
