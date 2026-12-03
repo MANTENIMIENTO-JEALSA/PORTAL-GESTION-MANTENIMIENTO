@@ -1106,6 +1106,59 @@ renderHome = function(root){
   pHoy.appendChild(gridTalleres);
 };
 renderApp();
+CICLOS_DEF = {
+  'MTN': {lbl:'M → T → N (3 turnos)', seq:['M','T','N']},
+  'MNT': {lbl:'M → N → T (3 turnos)', seq:['M','N','T']},
+  'TMN': {lbl:'T → M → N (3 turnos)', seq:['T','M','N']},
+  'TNM': {lbl:'T → N → M (3 turnos)', seq:['T','N','M']},
+  'NMT': {lbl:'N → M → T (3 turnos)', seq:['N','M','T']},
+  'NTM': {lbl:'N → T → M (3 turnos)', seq:['N','T','M']},
+  'MT':  {lbl:'M → T (Alterno 2 turnos)', seq:['M','T']},
+  'TM':  {lbl:'T → M (Alterno 2 turnos)', seq:['T','M']},
+  'MN':  {lbl:'M → N (Alterno 2 turnos)', seq:['M','N']},
+  'NM':  {lbl:'N → M (Alterno 2 turnos)', seq:['N','M']},
+  'TN':  {lbl:'T → N (Alterno 2 turnos)', seq:['T','N']},
+  'NT':  {lbl:'N → T (Alterno 2 turnos)', seq:['N','T']},
+  'MJP': {lbl:'M → JP (Alterno)', seq:['M','JP']},
+  'JPM': {lbl:'JP → M (Alterno)', seq:['JP','M']},
+  'FIJO_M':  {lbl:'Fijo Mañana (M)', seq:['M']},
+  'FIJO_T':  {lbl:'Fijo Tarde (T)', seq:['T']},
+  'FIJO_N':  {lbl:'Fijo Noche (N)', seq:['N']},
+  'FIJO_JP': {lbl:'Fijo Jornada Partida (JP)', seq:['JP']}
+};
+
+function forzarPullNube(avisar){
+  fetch(FB_TURNOS + '?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+    if(d && Array.isArray(d.semanas) && d.semanas.length>0 && Array.isArray(d.personal) && d.personal.length>0){
+      var j = JSON.stringify(d);
+      if(j !== _fbTLast){
+        _fbTLast = j; pst = d; normalizarPst();
+        _fbTBlock = true; renderApp(); _fbTBlock = false;
+        if(avisar) msg('Datos actualizados desde la nube', true);
+      } else if(avisar){
+        msg('Ya tienes la última versión sincronizada', true);
+      }
+    }
+  }).catch(function(){if(avisar) msg('Sin conexión con la nube');});
+}
+
+var _origRenderNavSync = renderNav;
+renderNav = function(){
+  _origRenderNavSync();
+  var nav = document.getElementById('topNavBtns');
+  if(!nav) return;
+  var bSync = el('button','nbtn','🔄 Sincronizar');
+  bSync.style.background = '#0284c7'; bSync.style.color = '#fff';
+  bSync.onclick = function(){ forzarPullNube(true); };
+  nav.insertBefore(bSync, nav.firstChild);
+};
+
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden) forzarPullNube(false);
+});
+setInterval(function(){ forzarPullNube(false); }, 3000);
+forzarPullNube(false);
+renderApp();
 
 </script>
 </body>
