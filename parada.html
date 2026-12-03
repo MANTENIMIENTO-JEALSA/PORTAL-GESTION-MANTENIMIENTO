@@ -965,6 +965,54 @@ draw = function() {
 _origDraw();
 _fbPull(true);
 setInterval(function() { _fbPull(false); }, 5000);
+var _origRenderTarjetaZona = renderTarjetaZona;
+renderTarjetaZona = function(z, q, marcarAlerta){
+  var card = _origRenderTarjetaZona(z, q, marcarAlerta);
+  if(!card) return null;
+
+  var filasAsig = card.querySelectorAll('.asig-row');
+  z.asig.forEach(function(a, idx){
+    var p = st.p.find(function(x){return x.id == a.id;});
+    if(p && esContrata(p) && filasAsig[idx]){
+      filasAsig[idx].style.background = '#fef3c7';
+      filasAsig[idx].style.color = '#78350f';
+      filasAsig[idx].style.border = '1px solid #f59e0b';
+      filasAsig[idx].style.borderLeft = '5px solid #d97706';
+      var stg = filasAsig[idx].querySelector('strong');
+      if(stg && stg.textContent.indexOf('🏢')===-1) stg.textContent = '🏢 ' + stg.textContent + ' [EXT]';
+    }
+  });
+
+  var lis = card.querySelectorAll('ul li');
+  z.t.forEach(function(t, idx){
+    if(t.ext && lis[idx]){
+      lis[idx].style.background = '#fef9c3';
+      lis[idx].style.borderLeft = '4px solid #d97706';
+      var sp = lis[idx].querySelector('span');
+      if(sp && sp.textContent.indexOf('[EXT]')===-1) sp.textContent = sp.textContent + ' 🏢 [EXT]';
+    }
+  });
+
+  var addRow = card.querySelector('div.no-p:last-of-type');
+  var inT = addRow ? addRow.querySelector('input[placeholder="Nuevo trabajo..."]') : null;
+  var btnT = addRow ? addRow.querySelector('button.b2') : null;
+  if(inT && btnT){
+    var lblExt = el('label');
+    lblExt.style.cssText = 'display:flex;align-items:center;gap:2px;font-size:11px;font-weight:700;color:#92400e;background:#fef3c7;padding:2px 5px;border-radius:4px;border:1px solid #fcd34d;cursor:pointer';
+    var chkExt = el('input'); chkExt.type = 'checkbox';
+    lblExt.append(chkExt, el('span','','🏢 Ext'));
+    addRow.insertBefore(lblExt, btnT);
+    btnT.onclick = function(){
+      if(inT.value.trim()){
+        z.t.push({id:'t'+Date.now(), txt:inT.value.trim(), ok:false, mat:false, ext:chkExt.checked});
+        draw();
+      }
+    };
+  }
+  return card;
+};
+_origDraw();
+
 </script>
 </body>
 </html>

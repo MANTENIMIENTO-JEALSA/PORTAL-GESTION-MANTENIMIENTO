@@ -1352,6 +1352,145 @@ renderTurnosEquidad = function(root){
   boxH.appendChild(gH);root.appendChild(boxH);
 };
 renderApp();
+var _scrollMatrizX = 0;
+
+var _oldSemanalNoche = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  _oldSemanalNoche(root);
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+  root.querySelectorAll('.fila-tec').forEach(function(fila){
+    var selT = fila.querySelectorAll('select')[1];
+    if(!selT) return;
+    var val = selT.value;
+    if(val === 'N (D-V)' || val === 'N (L-S)'){
+      var left = fila.firstElementChild;
+      var tagN = el('span','t-badge t-N', val === 'N (D-V)' ? '🌙 D-V' : '🌙 L-S');
+      tagN.style.fontSize = '10px';
+      left.appendChild(tagN);
+    }
+  });
+};
+
+renderTurnosMatriz = function(root){
+  var vis = filtrarPersActivos(pst.personal);
+  var titT = talleresActivos.length === TALLERES_LISTA.length ? 'Todos los Talleres' : talleresActivos.join(' + ');
+
+  var topBar = el('div','box row no-p');
+  topBar.appendChild(el('strong','','📊 Matriz Completa 52 Semanas (' + titT + ' · ' + vis.length + ' pers.)'));
+  var bExM = el('button','btn b2','📥 Exportar Excel Bonito (.xls)');
+  bExM.onclick = function(){ exportarExcelBonitoMatriz(vis, titT); };
+  topBar.appendChild(bExM);
+  root.appendChild(topBar);
+
+  var wrap = el('div','box');
+  wrap.style.overflowX = 'auto';
+  var tbl = el('table','mat-t'), th = el('thead'), trH = el('tr');
+  trH.appendChild(el('th','','Trabajador (' + titT + ')'));
+  pst.semanas.forEach(function(s){ trH.appendChild(el('th','','S'+s.num)); });
+  th.appendChild(trH); tbl.appendChild(th);
+
+  var tb = el('tbody');
+  vis.forEach(function(p){
+    var tr = el('tr');
+    var tdN = el('td','nom-fijo', p.n + ' [' + (p.taller||'Cierre') + (p.tipo!=='PROPIO'?'·'+p.tipo:'') + ']');
+    if((p.tipo||'PROPIO')==='EXT') tdN.style.background='#fef9c3';
+    else if((p.tipo||'PROPIO')==='DUAL') tdN.style.background='#e0f2fe';
+    tr.appendChild(tdN);
+
+    pst.semanas.forEach(function(s){
+      var cod = s.asig[p.id]||'', est = estadoPersonaEnSemana(p, s);
+      var td = el('td');
+      var val = est.tipo!=='OK' ? est.tipo : (cod==='N (D-V)'?'N(D-V)':(cod==='N (L-S)'?'N(L-S)':cod));
+      td.textContent = val; td.style.cursor = 'pointer'; td.style.fontSize = '10px';
+      if(val==='M') td.style.background='#fef3c7';
+      else if(val==='T') td.style.background='#dbeafe';
+      else if(val.indexOf('N')===0) td.style.background='#e0e7ff';
+      else if(val==='JP') td.style.background='#f3e8ff';
+      else if(val==='V') td.style.background='#dcfce7';
+      else if(val==='L') td.style.background='#ccfbf1';
+      else if(val==='BAJA') td.style.background='#fee2e2';
+
+      td.onclick = function(){
+        _scrollMatrizX = wrap.scrollLeft;
+        pushUndoT();
+        var ord = ['M','T','N','N (D-V)','N (L-S)','JP'];
+        var idx = ord.indexOf(s.asig[p.id]);
+        s.asig[p.id] = ord[(idx+1)%ord.length];
+        renderApp();
+      };
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap);
+  setTimeout(function(){ wrap.scrollLeft = _scrollMatrizX; }, 0);
+};
+function descargarTablaComoExcel(htmlTabla, nombreArchivo){
+  var plantilla = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://w3.org">' +
+    '<head><meta charset="UTF-8"><style>' +
+    'table{border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt}' +
+    'th{background-color:#1e3a8a;color:#ffffff;font-weight:bold;border:1px solid #94a3b8;padding:6px 8px;text-align:center}' +
+    'td{border:1px solid #cbd5e1;padding:5px 7px;text-align:center}' +
+    '.izq{text-align:left;font-weight:bold}' +
+    '.c-M{background-color:#fef3c7;color:#92400e;font-weight:bold}' +
+    '.c-T{background-color:#dbeafe;color:#1e40af;font-weight:bold}' +
+    '.c-N{background-color:#e0e7ff;color:#3730a3;font-weight:bold}' +
+    '.c-JP{background-color:#f3e8ff;color:#6b21a8;font-weight:bold}' +
+    '.c-V{background-color:#dcfce7;color:#166534;font-weight:bold}' +
+    '.c-L{background-color:#ccfbf1;color:#115e59;font-weight:bold}' +
+    '.c-B{background-color:#fee2e2;color:#991b1b;font-weight:bold}' +
+    '.c-EXT{background-color:#fef9c3;color:#78350f}' +
+    '</style></head><body>' + htmlTabla + '</body></html>';
+  var blob = new Blob(['\uFEFF' + plantilla], {type:'application/vnd.ms-excel;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nombreArchivo + '.xls';
+  a.click();
+}
+
+function exportarExcelBonitoMatriz(vis, titT){
+  var h = '<h3>CUADRANTE ANUAL DE TURNOS 2027 · MANTENIMIENTO BODIÓN (' + titT + ')</h3><table><thead><tr><th>Taller</th><th>Tipo</th><th>Trabajador</th>';
+  pst.semanas.forEach(function(s){ h += '<th>S' + s.num + '<br><small>' + s.ini.slice(5) + '</small></th>'; });
+  h += '</tr></thead><tbody>';
+  vis.forEach(function(p){
+    var tip = p.tipo || 'PROPIO';
+    h += '<tr><td class="izq">' + (p.taller||'Cierre') + '</td><td class="' + (tip!=='PROPIO'?'c-EXT':'') + '">' + tip + '</td><td class="izq">' + p.n + '</td>';
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '';
+      var val = est.tipo!=='OK' ? est.tipo : cod;
+      var cls = val==='M'?'c-M':(val==='T'?'c-T':(val.indexOf('N')===0?'c-N':(val==='JP'?'c-JP':(val==='V'?'c-V':(val==='L'?'c-L':(val==='BAJA'?'c-B':''))))));
+      h += '<td class="' + cls + '">' + val + '</td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  descargarTablaComoExcel(h, 'Cuadrante_52_Semanas_Bodion_2027');
+}
+
+var _oldFichaBonita = renderTurnosFichaAnual;
+renderTurnosFichaAnual = function(root){
+  _oldFichaBonita(root);
+  var btnBar = root.querySelector('.box .no-p');
+  if(!btnBar) return;
+  var oldCsvBtn = btnBar.querySelector('.b2');
+  if(oldCsvBtn) oldCsvBtn.remove();
+  var p = pst.personal.find(function(x){return x.id===tecAnualSel;}) || pst.personal[0];
+  if(!p) return;
+  var bExF = el('button','btn b2','📥 Exportar Ficha Excel (.xls)');
+  bExF.onclick = function(){
+    var h = '<h3>FICHA ANUAL 2027 · ' + p.n + ' (' + (p.taller||'Cierre') + ')</h3><table><thead><tr><th>Semana</th><th>Fecha Inicio</th><th>Fecha Fin</th><th>Turno Asignado</th><th>Estado / Ausencia</th></tr></thead><tbody>';
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-';
+      var val = est.tipo!=='OK' ? est.txt : cod;
+      var cls = est.tipo==='BAJA'?'c-B':(est.tipo==='V'?'c-V':(est.tipo==='L'?'c-L':(cod==='M'?'c-M':(cod==='T'?'c-T':(cod.indexOf('N')===0?'c-N':'c-JP')))));
+      h += '<tr><td>S' + s.num + '</td><td>' + s.ini + '</td><td>' + s.fin + '</td><td class="' + cls + '">' + cod + '</td><td>' + (est.tipo!=='OK'?est.txt:'Activo') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    descargarTablaComoExcel(h, 'Ficha_Anual_' + p.n.replace(/[^a-zA-Z0-9]/g,'_') + '_2027');
+  };
+  btnBar.appendChild(bExF);
+};
+renderApp();
 
 </script>
 </body>
