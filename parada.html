@@ -1123,6 +1123,46 @@ draw();
   pintarNavParada();
   fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length){ordenNavTop=d;pintarNavParada();}}).catch(function(){});
 })();
+(function(){
+  var stMob = document.createElement('style');
+  stMob.textContent = '@media (max-width:768px){' +
+    'body{margin:6px;padding-bottom:66px}' +
+    'body > div:first-child{margin:-6px -6px 8px -6px!important;position:static!important}' +
+    'body > div:first-child > div:nth-child(2){display:none!important}' +
+    '.mob-bar{position:fixed;bottom:0;left:0;right:0;background:#0f172a;display:flex;justify-content:space-around;padding:5px 2px;z-index:250;box-shadow:0 -2px 8px rgba(0,0,0,0.25)}' +
+    '.mob-btn{background:none;border:none;color:#cbd5e1;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:6px;flex:1;text-decoration:none}' +
+    '.mob-btn.act{background:#0284c7;color:#fff}' +
+    '.mob-btn span.ico{font-size:16px}' +
+    '.grid{grid-template-columns:1fr!important}' +
+    'input[type="text"],input[type="date"],input[type="number"],select,textarea,.area-sel{font-size:16px!important;min-height:36px}' +
+    'ul li input[type="checkbox"]{width:20px;height:20px}' +
+    'ul li{padding:7px 6px;font-size:13.5px}' +
+    '.btn{padding:8px 10px;font-size:13px}' +
+    '}@media (min-width:769px){.mob-bar{display:none!important}}';
+  document.head.appendChild(stMob);
+
+  var orden = ['HOME','TURNOS','PLANIFICACION','PARADA','REPUESTOS','AGENDA'];
+  try{var oN=JSON.parse(localStorage.getItem('bodion_orden_nav_v1'));if(Array.isArray(oN)&&oN.length)orden=oN;}catch(e){}
+  var mBar = document.createElement('div');
+  mBar.className = 'mob-bar no-p';
+  var mapa = {
+    'HOME':{ico:'🏠',lbl:'Inicio',href:'index.html?mod=HOME'},
+    'TURNOS':{ico:'📅',lbl:'Turnos',href:'index.html?mod=TURNOS'},
+    'PLANIFICACION':{ico:'📆',lbl:'Planif.',href:'planificacion.html'},
+    'PARADA':{ico:'🔧',lbl:'Paradas',href:'parada.html',act:true},
+    'REPUESTOS':{ico:'🔩',lbl:'Repuest.',href:'index.html?mod=REPUESTOS'},
+    'AGENDA':{ico:'📞',lbl:'Teléf.',href:'index.html?mod=AGENDA'}
+  };
+  orden.forEach(function(id){
+    var it = mapa[id]; if(!it) return;
+    var a = document.createElement('a');
+    a.className = 'mob-btn' + (it.act?' act':'');
+    a.href = it.href;
+    a.innerHTML = '<span class="ico">'+it.ico+'</span><span>'+it.lbl+'</span>';
+    mBar.appendChild(a);
+  });
+  document.body.appendChild(mBar);
+})();
 
 </script>
 </body>

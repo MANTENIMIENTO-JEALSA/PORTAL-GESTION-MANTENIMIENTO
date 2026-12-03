@@ -1762,6 +1762,67 @@ renderNav = function(){
 var urlMod = new URLSearchParams(window.location.search).get('mod');
 if(urlMod && ['HOME','TURNOS','REPUESTOS','AGENDA'].indexOf(urlMod)!==-1) moduloActivo = urlMod;
 renderApp();
+(function(){
+  var stMob = document.createElement('style');
+  stMob.textContent = '@media (max-width:768px){' +
+    'body{padding-bottom:64px}' +
+    '.top-nav{padding:7px 10px;position:static}' +
+    '.nav-btns{display:none!important}' +
+    '.mob-bar{position:fixed;bottom:0;left:0;right:0;background:#0f172a;display:flex;justify-content:space-around;padding:5px 2px;z-index:250;box-shadow:0 -2px 8px rgba(0,0,0,0.25);overflow-x:auto}' +
+    '.mob-btn{background:none;border:none;color:#cbd5e1;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:6px;flex:1;min-width:54px;cursor:pointer}' +
+    '.mob-btn.act{background:#0284c7;color:#fff}' +
+    '.mob-btn span.ico{font-size:16px}' +
+    '.grid,.portal-grid{grid-template-columns:1fr!important}' +
+    '.inp-sm,select,input[type="text"],input[type="date"],input[type="number"]{font-size:16px!important;min-height:36px}' +
+    '.btn{padding:8px 11px;font-size:13px}' +
+    '.fila-tec{flex-wrap:wrap;padding:8px}' +
+    '}@media (min-width:769px){.mob-bar{display:none!important}}';
+  document.head.appendChild(stMob);
+
+  var mBar = document.createElement('div');
+  mBar.className = 'mob-bar no-p';
+  document.body.appendChild(mBar);
+
+  function pintarMobBar(){
+    mBar.innerHTML = '';
+    var mapa = {
+      'HOME':{ico:'🏠',lbl:'Inicio',fn:function(){moduloActivo='HOME';renderApp();window.scrollTo(0,0);}},
+      'TURNOS':{ico:'📅',lbl:'Turnos',fn:function(){moduloActivo='TURNOS';renderApp();window.scrollTo(0,0);}},
+      'PLANIFICACION':{ico:'📆',lbl:'Planif.',fn:function(){window.location.href='planificacion.html';}},
+      'PARADA':{ico:'🔧',lbl:'Paradas',fn:function(){window.location.href='parada.html';}},
+      'REPUESTOS':{ico:'🔩',lbl:'Repuest.',fn:function(){moduloActivo='REPUESTOS';renderApp();window.scrollTo(0,0);}},
+      'AGENDA':{ico:'📞',lbl:'Teléf.',fn:function(){moduloActivo='AGENDA';renderApp();window.scrollTo(0,0);}}
+    };
+    (ordenNavTop||['HOME','TURNOS','PLANIFICACION','PARADA','REPUESTOS','AGENDA']).forEach(function(id){
+      var it = mapa[id]; if(!it) return;
+      var b = document.createElement('button');
+      b.className = 'mob-btn' + (moduloActivo===id?' act':'');
+      b.innerHTML = '<span class="ico">'+it.ico+'</span><span>'+it.lbl+'</span>';
+      b.onclick = it.fn;
+      mBar.appendChild(b);
+    });
+  }
+  var _navMob = renderNav;
+  renderNav = function(){
+    _navMob();
+    pintarMobBar();
+    var nav = document.getElementById('topNavBtns');
+    if(nav && window.innerWidth <= 768){
+      var bSyncM = el('button','btn b8','🔄 Sync');
+      var bUndoM = el('button','btn b5','↩️ ('+undoTurnos.length+')');
+      bSyncM.onclick = function(){forzarPullNube(true);};
+      bUndoM.onclick = deshacerTurnos;
+      var topBrand = document.querySelector('.top-nav');
+      if(topBrand){
+        var oldMobTop = topBrand.querySelector('.mob-top-acc');
+        if(oldMobTop) oldMobTop.remove();
+        var bx = el('div','mob-top-acc'); bx.style.cssText='display:flex;gap:5px';
+        bx.append(bSyncM, bUndoM); topBrand.appendChild(bx);
+      }
+    }
+  };
+  renderNav();
+})();
 
 </script>
 </body>
