@@ -1159,6 +1159,199 @@ document.addEventListener('visibilitychange', function(){
 setInterval(function(){ forzarPullNube(false); }, 3000);
 forzarPullNube(false);
 renderApp();
+var _prevFichaAnual = renderTurnosFichaAnual;
+renderTurnosFichaAnual = function(root){
+  _prevFichaAnual(root);
+  var btnBar = root.querySelector('.box .no-p');
+  if(!btnBar) return;
+  var p = pst.personal.find(function(x){return x.id===tecAnualSel;}) || pst.personal[0];
+  if(!p) return;
+  var bCsv = el('button','btn b2','📥 Excel Ficha');
+  bCsv.onclick = function(){
+    var lines = ['Trabajador;Taller;Tipo;Semana;Inicio;Fin;Turno_Asignado;Estado_Ausencia'];
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s);
+      lines.push([p.n, p.taller||'Cierre', p.tipo||'PROPIO', 'S'+s.num, s.ini, s.fin, s.asig[p.id]||'-', est.tipo!=='OK'?est.txt:'Activo'].join(';'));
+    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'}));
+    a.download = 'Ficha_Anual_' + p.n.replace(/[^a-zA-Z0-9]/g,'_') + '_2027.csv';
+    a.click();
+  };
+  btnBar.appendChild(bCsv);
+};
+
+var _prevMatriz = renderTurnosMatriz;
+renderTurnosMatriz = function(root){
+  var topBar = el('div','box row no-p');
+  topBar.appendChild(el('strong','','📊 Matriz Completa 52 Semanas (' + tallerFiltro + ')'));
+  var bCsvM = el('button','btn b2','📥 Descargar 52 Semanas en Excel (.csv)');
+  bCsvM.onclick = function(){
+    var vis = filtrarPersActivos(pst.personal);
+    var head = ['Taller','Tipo','Trabajador'].concat(pst.semanas.map(function(s){return 'S'+s.num+' ('+s.ini.slice(5)+')';}));
+    var lines = [head.join(';')];
+    vis.forEach(function(p){
+      var row = [p.taller||'Cierre', p.tipo||'PROPIO', p.n];
+      pst.semanas.forEach(function(s){
+        var est = estadoPersonaEnSemana(p, s);
+        row.push(est.tipo!=='OK' ? est.tipo : (s.asig[p.id]||''));
+      });
+      lines.push(row.join(';'));
+    });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'}));
+    a.download = 'Cuadrante_52_Semanas_' + tallerFiltro + '_2027.csv';
+    a.click();
+  };
+  topBar.appendChild(bCsvM);
+  root.appendChild(topBar);
+  _prevMatriz(root);
+};
+
+var FB_RELEVO = "https://firebasedatabase.app";
+var FB_REPUESTOS = "https://firebasedatabase.app";
+var relevosLista = [], repuestosLista = [];
+try{relevosLista=JSON.parse(localStorage.getItem('bodion_relevo_v1'))||[];}catch(e){}
+try{repuestosLista=JSON.parse(localStorage.getItem('bodion_repuestos_v1'))||[];}catch(e){}
+function saveRelevo(){localStorage.setItem('bodion_relevo_v1',JSON.stringify(relevosLista));fetch(FB_RELEVO,{method:'PUT',body:JSON.stringify(relevosLista)}).catch(function(){});}
+function saveRepuestos(){localStorage.setItem('bodion_repuestos_v1',JSON.stringify(repuestosLista));fetch(FB_REPUESTOS,{method:'PUT',body:JSON.stringify(repuestosLista)}).catch(function(){});}
+setInterval(function(){
+  fetch(FB_RELEVO+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&JSON.stringify(d)!==JSON.stringify(relevosLista)){relevosLista=d;if(moduloActivo==='RELEVO')renderApp();}}).catch(function(){});
+  fetch(FB_REPUESTOS+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&JSON.stringify(d)!==JSON.stringify(repuestosLista)){repuestosLista=d;if(moduloActivo==='REPUESTOS')renderApp();}}).catch(function(){});
+}, 6000);
+function renderRelevo(root){
+  var box=el('div','box'),h=el('div','row');
+  h.append(el('strong','','📋 Libro de Relevo de Turno (Bitácora Diaria M / T / N)'));
+  var bWa=el('button','btn b2 no-p','📲 WhatsApp Pendientes Hoy');
+  bWa.onclick=function(){
+    var hoy=new Date().toISOString().slice(0,10);
+    var pend=relevosLista.filter(function(r){return r.estado!=='Resuelto';});
+    if(!pend.length)return msg('No hay relevos pendientes');
+    var txt='*📋 RELEVO MANTENIMIENTO BODIÓN ('+hoy+')*\n\n'+pend.map(function(r){
+      return '• *['+r.taller+' · '+r.turno+']* '+(r.maquina?r.maquina+': ':'')+r.texto+' _(Apuntado por '+r.autor+')_';
+    }).join('\n');
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(function(){msg('Parte de relevo copiado para WhatsApp',true);});
+  };
+  h.appendChild(bWa);box.appendChild(h);
+
+  var f=el('div','no-p');f.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1';
+  var iFec=el('input','inp-sm');iFec.type='date';iFec.value=new Date().toISOString().slice(0,10);
+  var sTal=el('select','inp-sm');TALLERES_LISTA.forEach(function(t){sTal.appendChild(new Option(t,t));});sTal.value='Cierre';
+  var sTur=el('select','inp-sm');['Mañana','Tarde','Noche'].forEach(function(t){sTur.appendChild(new Option(t,t));});
+  var iMaq=el('input','inp-sm');iMaq.placeholder='Máquina / Línea...';iMaq.style.width='130px';
+  var iTxt=el('input','inp-sm');iTxt.placeholder='Incidencia, ajuste pendiente o aviso para el siguiente turno...';iTxt.style.flex='1';iTxt.style.minWidth='200px';
+  var iAut=el('input','inp-sm');iAut.placeholder='Encargado / Técnico...';iAut.style.width='125px';
+  var bAdd=el('button','btn b1','+ Apuntar Relevo');
+  bAdd.onclick=function(){
+    if(!iTxt.value.trim())return msg('Describe la incidencia o aviso');
+    relevosLista.unshift({id:'rel_'+Date.now(),fecha:iFec.value,taller:sTal.value,turno:sTur.value,maquina:iMaq.value.trim(),texto:iTxt.value.trim(),autor:iAut.value.trim()||'Turno',estado:'Pendiente'});
+    saveRelevo();renderApp();msg('Relevo guardado y sincronizado',true);
+  };
+  f.append(iFec,sTal,sTur,iMaq,iTxt,iAut,bAdd);box.appendChild(f);root.appendChild(box);
+
+  var grid=el('div','grid');
+  relevosLista.forEach(function(r,idx){
+    var ok=(r.estado==='Resuelto');
+    var c=el('div','card');c.style.borderLeft='5px solid '+(ok?'#16a34a':'#d97706');if(ok)c.style.opacity='0.7';
+    var top=el('div','row');
+    top.append(el('strong','','🏭 '+r.taller+' · '+r.turno+' ('+r.fecha+')'),el('span','t-badge '+(ok?'t-V':'t-M'),r.estado));
+    var body=el('div','',(r.maquina?'['+r.maquina+'] ':'')+r.texto);body.style.fontSize='12.5px';
+    var foot=el('div','row no-p');foot.style.fontSize='11px';
+    var bTog=el('button','btn '+(ok?'b5':'b2'),ok?'↩️ Reabrir':'✅ Marcar Resuelto');
+    bTog.onclick=function(){r.estado=ok?'Pendiente':'Resuelto';saveRelevo();renderApp();};
+    var bDel=el('button','btn b4','🗑️');
+    bDel.onclick=function(){if(confirm('¿Borrar apunte?')){relevosLista.splice(idx,1);saveRelevo();renderApp();}};
+    foot.append(el('span','','👤 '+r.autor),el('div'));foot.lastChild.style.cssText='display:flex;gap:4px';foot.lastChild.append(bTog,bDel);
+    c.append(top,body,foot);grid.appendChild(c);
+  });
+  root.appendChild(grid);
+}
+renderRepuestos = function(root){
+  var box=el('div','box'),h=el('div','row');
+  h.append(el('strong','','🔩 Control de Repuestos Críticos y Pedidos (Sincronizado en Nube)'));
+  var bCsv=el('button','btn b3 no-p','📊 Excel Pedidos');
+  bCsv.onclick=function(){
+    var c='Fecha;Zona_Maquina;Repuesto_Material;Ref_Codigo;Cantidad;Proveedor;Entrega_Prevista;Estado\n';
+    repuestosLista.forEach(function(r){c+='"'+r.fecha+'";"'+r.maquina+'";"'+r.nombre+'";"'+(r.ref||'')+'";"'+r.cant+'";"'+(r.prov||'')+'";"'+(r.fEntrega||'')+'";"'+r.estado+'"\n';});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+c],{type:'text/csv;charset=utf-8;'}));a.download='Repuestos_Pedidos_Bodion.csv';a.click();
+  };
+  h.appendChild(bCsv);box.appendChild(h);
+  var f=el('div','no-p');f.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1';
+  var iMaq=el('input','inp-sm');iMaq.placeholder='Zona / Máquina...';iMaq.style.width='145px';
+  var iNom=el('input','inp-sm');iNom.placeholder='Repuesto / Material...';iNom.style.flex='1';iNom.style.minWidth='165px';
+  var iRef=el('input','inp-sm');iRef.placeholder='Ref / Cód.';iRef.style.width='85px';
+  var iCant=el('input','inp-sm');iCant.type='number';iCant.min='1';iCant.value='1';iCant.style.width='48px';
+  var iProv=el('input','inp-sm');iProv.placeholder='Proveedor...';iProv.style.width='110px';
+  var iEnt=el('input','inp-sm');iEnt.type='date';iEnt.title='Fecha prevista entrega';
+  var sEst=el('select','inp-sm');['🔴 Pendiente pedir','🟡 Pedido / En tránsito','🟢 Recibido en almacén'].forEach(function(e){sEst.appendChild(new Option(e,e));});
+  var bAdd=el('button','btn b2','+ Registrar');
+  bAdd.onclick=function(){
+    if(!iNom.value.trim())return msg('Escribe el nombre del repuesto');
+    repuestosLista.unshift({id:'rep_'+Date.now(),fecha:new Date().toISOString().slice(0,10),maquina:iMaq.value.trim()||'General',nombre:iNom.value.trim(),ref:iRef.value.trim(),cant:parseInt(iCant.value,10)||1,prov:iProv.value.trim(),fEntrega:iEnt.value,estado:sEst.value});
+    saveRepuestos();renderApp();msg('Repuesto guardado en la nube',true);
+  };
+  f.append(iMaq,iNom,iRef,iCant,iProv,iEnt,sEst,bAdd);box.appendChild(f);root.appendChild(box);
+  var grid=el('div','grid');
+  repuestosLista.forEach(function(r,idx){
+    var colB=r.estado.indexOf('🟢')===0?'#16a34a':(r.estado.indexOf('🟡')===0?'#d97706':'#dc2626');
+    var c=el('div','card');c.style.borderLeft='5px solid '+colB;
+    var top=el('div','row');top.append(el('strong','',r.nombre+' (x'+r.cant+')'),el('span','badge',r.maquina));
+    var det=el('div','','🔖 Ref: '+(r.ref||'-')+' · 🏢 Prov: '+(r.prov||'-')+(r.fEntrega?' · 📅 Prev: '+r.fEntrega:''));det.style.cssText='font-size:11.5px;color:#475569';
+    var foot=el('div','row no-p');
+    var selE=el('select','inp-sm');['🔴 Pendiente pedir','🟡 Pedido / En tránsito','🟢 Recibido en almacén'].forEach(function(stOp){var o=new Option(stOp,stOp);if(r.estado===stOp)o.selected=true;selE.appendChild(o);});
+    selE.onchange=function(){r.estado=this.value;saveRepuestos();renderApp();};
+    var bDel=el('button','btn b4','🗑️');bDel.onclick=function(){if(confirm('¿Eliminar registro?')){repuestosLista.splice(idx,1);saveRepuestos();renderApp();}};
+    foot.append(selE,bDel);c.append(top,det,foot);grid.appendChild(c);
+  });
+  root.appendChild(grid);
+};
+
+var _navConExtra = renderNav;
+renderNav = function(){
+  _navConExtra();
+  var nav = document.getElementById('topNavBtns');if(!nav) return;
+  var bRel = el('button','nbtn'+(moduloActivo==='RELEVO'?' act':''),'📋 Relevo Turno');
+  bRel.onclick = function(){moduloActivo='RELEVO';renderApp();};
+  nav.insertBefore(bRel, nav.children[4]);
+};
+
+var _homeConExtra = renderHome;
+renderHome = function(root){
+  _homeConExtra(root);
+  var grid = root.querySelector('.portal-grid');
+  if(grid){
+    var pendRel = relevosLista.filter(function(r){return r.estado!=='Resuelto';}).length;
+    var cRel = el('div','p-card');
+    cRel.append(el('div','p-ico','📋'),el('div','p-tit','Libro de Relevo de Turno'),el('div','p-desc','Bitácora diaria M/T/N entre encargados y técnicos con avisos pendientes y envío rápido a WhatsApp.'),el('span','p-tag',pendRel>0?'⚠️ '+pendRel+' pendientes':'Activo · Bitácora Diaria'));
+    cRel.onclick = function(){moduloActivo='RELEVO';renderApp();};
+    grid.insertBefore(cRel, grid.children[3]);
+  }
+};
+
+var _appConExtra = renderApp;
+renderApp = function(){
+  _appConExtra();
+  if(moduloActivo==='RELEVO'){var root=document.getElementById('appRoot');root.innerHTML='';renderRelevo(root);}
+};
+
+var _eqConHoras = renderTurnosEquidad;
+renderTurnosEquidad = function(root){
+  _eqConHoras(root);
+  var boxH=el('div','box');boxH.style.marginTop='10px';
+  boxH.appendChild(el('strong','','⏱️ Bolsa de Horas Extra y Festivos Trabajados 2027 (Registro rápido RRHH)'));
+  var gH=el('div','grid');gH.style.marginTop='8px';
+  filtrarPersActivos(pst.personal).forEach(function(p){
+    if(p.hExtra===undefined)p.hExtra=0;if(p.festTrab===undefined)p.festTrab=0;
+    var c=el('div','fila-tec');
+    var iHe=el('input','inp-num');iHe.type='number';iHe.step='0.5';iHe.value=p.hExtra;iHe.onchange=function(){pushUndoT();p.hExtra=parseFloat(this.value)||0;savePortal();};
+    var iFt=el('input','inp-num');iFt.type='number';iFt.value=p.festTrab;iFt.onchange=function(){pushUndoT();p.festTrab=parseInt(this.value,10)||0;savePortal();};
+    var ctr=el('div');ctr.style.cssText='display:flex;gap:4px;align-items:center';
+    ctr.append(el('span','','+H.Ext:'),iHe,el('span','','Fest.Trab:'),iFt);
+    c.append(el('strong','',p.n),ctr);gH.appendChild(c);
+  });
+  boxH.appendChild(gH);root.appendChild(boxH);
+};
+renderApp();
 
 </script>
 </body>

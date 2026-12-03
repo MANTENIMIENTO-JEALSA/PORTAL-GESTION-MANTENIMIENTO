@@ -735,6 +735,65 @@ renderPanel = function(){
   }
 };
 renderPanel();
+var _prevRenderPanelTal = renderPanel;
+renderPanel = function(){
+  _prevRenderPanelTal();
+  if(!datosTurnos || !datosTurnos.semanas) return;
+  var sem = datosTurnos.semanas.find(function(s){return diaSel >= s.ini && diaSel <= s.fin;});
+  if(!sem) return;
+  var pan = document.getElementById('panelLateral');
+
+  var respActivos = datosTurnos.personal.filter(function(p){
+    var tal = p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre');
+    if(p.rol!=='RESPONSABLE' && tal!=='Responsables') return false;
+    var baj = (p.bajas||[]).find(function(b){return diaSel>=(b.ini||'2000-01-01') && diaSel<=(b.fin||'2099-12-31');});
+    var aus = (datosTurnos.ausencias||[]).find(function(a){return a.pid===p.id && diaSel>=a.ini && diaSel<=a.fin;});
+    return !baj && !aus;
+  });
+
+  if(formAbierto && respActivos.length === 0){
+    var semWarn = el('div','warn-box','🚦 SEMÁFORO COBERTURA: Ningún Responsable activo en planta el ' + diaSel + ' (revisar antes de fijar auditoría/visita).');
+    pan.insertBefore(semWarn, pan.children[2] || null);
+  }
+
+  if(!verDisponibilidad) return;
+  var cajasDisp = pan.querySelectorAll('.disp-grid, .disp-box');
+  cajasDisp.forEach(function(c){c.remove();});
+
+  var gridT = el('div');
+  gridT.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px;margin-top:8px';
+  var talleres = ['Responsables','Cierre','Estuchado','Lomera','Calderas','Suministros','Almacén','Servicios Auxiliares','Frigo Espiñeira'];
+
+  talleres.forEach(function(tal){
+    var pers = datosTurnos.personal.filter(function(p){return (p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre')) === tal;});
+    if(pers.length === 0) return;
+    var m=[], t=[], n=[], jp=[], aus=[];
+    pers.forEach(function(p){
+      var baj = (p.bajas||[]).find(function(b){return diaSel>=(b.ini||'2000-01-01') && diaSel<=(b.fin||'2099-12-31');});
+      if(baj){aus.push(p.n+' (🚫Baja)');return;}
+      var aObj = (datosTurnos.ausencias||[]).find(function(a){return a.pid===p.id && diaSel>=a.ini && diaSel<=a.fin;});
+      if(aObj){aus.push(p.n+' ('+(aObj.tipo==='V'?'🏖️Vac':'📅Lib')+')');return;}
+      var cod = sem.asig[p.id] || '';
+      var nom = p.n + (p.tipo && p.tipo!=='PROPIO' ? ' ['+p.tipo+']' : (p.rol==='ENCARGADO'?' ⭐':''));
+      if(cod.indexOf('M')===0) m.push(nom);
+      else if(cod.indexOf('T')===0) t.push(nom);
+      else if(cod.indexOf('N')===0) n.push(nom);
+      else if(cod.indexOf('JP')===0) jp.push(nom);
+    });
+    var bx = el('div','disp-box');
+    bx.style.borderLeft = tal==='Responsables' ? '4px solid #0f172a' : '4px solid #0284c7';
+    var h = '<strong>' + (tal==='Responsables'?'👔 ':'🏭 ') + tal + '</strong>';
+    if(m.length) h += '<div>☀️ <b>M:</b> ' + m.join(', ') + '</div>';
+    if(t.length) h += '<div>🌤️ <b>T:</b> ' + t.join(', ') + '</div>';
+    if(n.length) h += '<div>🌙 <b>N:</b> ' + n.join(', ') + '</div>';
+    if(jp.length) h += '<div>🟣 <b>JP:</b> ' + jp.join(', ') + '</div>';
+    if(aus.length) h += '<div style="color:#dc2626">🏖️ <b>Aus:</b> ' + aus.join(', ') + '</div>';
+    bx.innerHTML = h;
+    gridT.appendChild(bx);
+  });
+  pan.appendChild(gridT);
+};
+renderPanel();
 
 </script>
 </body>
