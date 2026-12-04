@@ -2187,6 +2187,167 @@ renderTurnosMatriz = function(root){
   });
 };
 renderApp();
+var FB_USERS = "https://firebasedatabase.app";
+var FB_LOG = "https://firebasedatabase.app";
+var FB_BKP = "https://firebasedatabase.app";
+var listaUsuarios = [{id:'u1', nom:'Admin', pin:'2027', rol:'ADMIN'}];
+var logMovs = [];
+var usuarioActivo = null, _ultimoUsoTs = Date.now(), _datosNubeListos = false;
+
+try{
+  var uSes = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null');
+  if(uSes && uSes.nom) usuarioActivo = uSes;
+}catch(e){}
+
+function saveUsuarios(){ fetch(FB_USERS,{method:'PUT',body:JSON.stringify(listaUsuarios)}).catch(function(){}); }
+fetch(FB_USERS+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
+  if(Array.isArray(d)&&d.length){
+    listaUsuarios=d;
+    if(usuarioActivo && !listaUsuarios.some(function(x){return x.id===usuarioActivo.id && x.pin===usuarioActivo.pin;})){
+      usuarioActivo=null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr'); renderApp();
+    }
+  }
+}).catch(function(){});
+fetch(FB_LOG+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d))logMovs=d;}).catch(function(){});
+
+function registrarMovimiento(modulo, detalle){
+  var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+  var f = new Date().toLocaleString('es-ES', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  var quien = usuarioActivo ? usuarioActivo.nom : 'Invitado';
+  logMovs.unshift({f:f, usr:quien, disp:disp, mod:modulo, txt:detalle});
+  if(logMovs.length > 100) logMovs.length = 100;
+  fetch(FB_LOG, {method:'PUT', body:JSON.stringify(logMovs)}).catch(function(){});
+}
+
+setInterval(function(){
+  if(usuarioActivo && !localStorage.getItem('bodion_perm_usr') && (Date.now() - _ultimoUsoTs > 20*60*1000)){
+    usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); renderApp();
+    msg('🔒 Sesión bloqueada por inactividad (20 min)');
+  }
+}, 30000);
+['click','keydown'].forEach(function(ev){document.addEventListener(ev,function(){_ultimoUsoTs=Date.now();});});
+
+var _pullConFlag = forzarPullNube;
+forzarPullNube = function(av){ _pullConFlag(av); _datosNubeListos = true; };
+setTimeout(function(){ _datosNubeListos = true; }, 1500);
+
+var _saveProtegido = savePortal;
+savePortal = function(){
+  if(!usuarioActivo || !_datosNubeListos) return;
+  _saveProtegido();
+  if(usuarioActivo.rol === 'ADMIN'){
+    var hoy = new Date().toISOString().slice(0,10);
+    if(localStorage.getItem('bodion_bkp_done') !== hoy){
+      localStorage.setItem('bodion_bkp_done', hoy);
+      fetch(FB_BKP + hoy + '.json', {method:'PUT', body:JSON.stringify(pst)}).catch(function(){});
+    }
+  }
+};
+var _pushConDetalle = pushUndoT;
+pushUndoT = function(){
+  if(!usuarioActivo){ msg('🔒 Pulsa "Solo Lectura" e introduce tu PIN para editar'); throw 'locked'; }
+  _pushConDetalle();
+  var semAct = pst.semanas[semSelIdx] ? ('S'+pst.semanas[semSelIdx].num) : '';
+  registrarMovimiento('Turnos', 'Cambio en ' + subVistaTurnos + ' (' + talleresActivos.join('+') + ' ' + semAct + ')');
+};
+
+function pedirAccesoUsuario(){
+  if(usuarioActivo){
+    if(confirm('Conectado como ' + usuarioActivo.nom + ' (' + usuarioActivo.rol + '). ¿Cerrar sesión y bloquear?')){
+      usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+      renderApp(); msg('Bloqueado en Solo Lectura', true);
+    }
+    return;
+  }
+  var pin = prompt('🔑 Introduce tu PIN personal para editar:');
+  if(!pin) return;
+  var found = listaUsuarios.find(function(u){ return u.pin === pin.trim(); });
+  if(!found) return msg('PIN incorrecto');
+  usuarioActivo = found;
+  sessionStorage.setItem('bodion_ses_usr', JSON.stringify(found));
+  if(found.rol === 'ADMIN' && confirm('¿Recordar tu sesión de Admin en este dispositivo?')){
+    localStorage.setItem('bodion_perm_usr', JSON.stringify(found));
+  }
+  renderApp(); msg('Bienvenido, ' + found.nom + ' (' + found.rol + ')', true);
+}
+
+var _mostrarPins = false;
+function abrirModalHistorial(){
+  var old = document.getElementById('modLog'); if(old) old.remove();
+  var bg = el('div'); bg.id = 'modLog';
+  bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;z-index:350;padding:12px';
+  var bx = el('div','box'); bx.style.cssText = 'max-width:560px;width:100%;max-height:84vh;overflow-y:auto';
+  var top = el('div','row');
+  top.append(el('strong','','📜 Auditoría (100 movimientos) y Usuarios'), el('button','btn b4','Cerrar'));
+  top.lastChild.onclick = function(){ bg.remove(); };
+  bx.appendChild(top);
+
+  if(usuarioActivo && usuarioActivo.rol === 'ADMIN'){
+    var uBox = el('div'); uBox.style.cssText = 'background:#f8fafc;padding:9px;border-radius:6px;border:1px solid #cbd5e1;margin:8px 0';
+    var hU = el('div','row');
+    var bEye = el('button','btn b5', _mostrarPins ? '🙈 Ocultar PIN' : '👁️ Ver PIN'); bEye.style.padding='2px 7px';
+    bEye.onclick = function(){ _mostrarPins = !_mostrarPins; abrirModalHistorial(); };
+    hU.append(el('strong','','👥 Usuarios autorizados:'), bEye);
+    uBox.appendChild(hU);
+
+    listaUsuarios.forEach(function(u, idx){
+      var rU = el('div','row'); rU.style.cssText = 'font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0';
+      var pTxt = _mostrarPins ? u.pin : '••••';
+      rU.append(el('span','','👤 <b>' + u.nom + '</b> [' + u.rol + '] — PIN: ' + pTxt), el('div'));
+      rU.firstChild.innerHTML = '👤 <b>' + u.nom + '</b> [' + u.rol + '] — PIN: ' + pTxt;
+      if(u.id !== 'u1'){
+        var bDel = el('button','btn b4','×'); bDel.style.padding='1px 6px';
+        bDel.onclick = function(){ if(confirm('¿Eliminar usuario '+u.nom+'?')){ listaUsuarios.splice(idx,1); saveUsuarios(); abrirModalHistorial(); }};
+        rU.lastChild.appendChild(bDel);
+      }
+      uBox.appendChild(rU);
+    });
+    var rNew = el('div'); rNew.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:7px';
+    var iN = el('input','inp-sm'); iN.placeholder = 'Nombre...'; iN.style.flex='1';
+    var iP = el('input','inp-sm'); iP.placeholder = 'PIN'; iP.style.width = '80px';
+    var sR = el('select','inp-sm'); sR.append(new Option('Editor (Encargado)','EDITOR'), new Option('Admin (Total)','ADMIN'));
+    var bAdd = el('button','btn b2','+ Crear Usuario');
+    bAdd.onclick = function(){
+      if(!iN.value.trim() || !iP.value.trim()) return msg('Rellena nombre y PIN');
+      if(listaUsuarios.some(function(x){return x.pin===iP.value.trim();})) return msg('Ese PIN ya está en uso');
+      listaUsuarios.push({id:'u'+Date.now(), nom:iN.value.trim(), pin:iP.value.trim(), rol:sR.value});
+      saveUsuarios(); abrirModalHistorial(); msg('Usuario creado', true);
+    };
+    rNew.append(iN, iP, sR, bAdd); uBox.appendChild(rNew); bx.appendChild(uBox);
+  }
+
+  logMovs.forEach(function(m){
+    var r = el('div');
+    r.style.cssText = 'font-size:11.5px;padding:5px 0;border-bottom:1px solid #e2e8f0';
+    r.innerHTML = '<b>[' + m.f + ']</b> ' + m.disp + ' 👤 <b>' + m.usr + '</b> (' + (m.mod||'Portal') + ') → ' + m.txt;
+    bx.appendChild(r);
+  });
+  bg.appendChild(bx); document.body.appendChild(bg);
+}
+
+var _navSegFinal = renderNav;
+renderNav = function(){
+  _navSegFinal();
+  var nav = document.getElementById('topNavBtns'); if(!nav) return;
+  var bLock = el('button','nbtn', usuarioActivo ? '🔓 ' + usuarioActivo.nom : '🔒 Solo Lectura');
+  bLock.style.background = usuarioActivo ? '#16a34a' : '#dc2626';
+  bLock.style.color = '#fff';
+  bLock.onclick = pedirAccesoUsuario;
+  var bLog = el('button','nbtn','📜 Historial');
+  bLog.onclick = abrirModalHistorial;
+  nav.append(bLock, bLog);
+};
+
+var _appPermisos = renderApp;
+renderApp = function(){
+  _appPermisos();
+  if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN'){
+    document.querySelectorAll('.btn.b4').forEach(function(b){
+      if(b.textContent.indexOf('Cargar Base')!==-1 || b.textContent.indexOf('🗑️')!==-1) b.style.display = 'none';
+    });
+  }
+};
+renderApp();
 
 </script>
 </body>

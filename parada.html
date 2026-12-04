@@ -1163,6 +1163,74 @@ draw();
   });
   document.body.appendChild(mBar);
 })();
+(function(){
+  var FB_USERS = "https://firebasedatabase.app";
+  var FB_LOG = "https://firebasedatabase.app";
+  var listaUsuarios = [{id:'u1', nom:'Admin', pin:'2027', rol:'ADMIN'}];
+  var usuarioActivo = null;
+  try{ usuarioActivo = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
+
+  fetch(FB_USERS+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
+    if(Array.isArray(d)&&d.length) listaUsuarios = d;
+  }).catch(function(){});
+
+  function logParada(txt){
+    var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+    var f = new Date().toLocaleString('es-ES', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    var quien = usuarioActivo ? usuarioActivo.nom : 'Invitado';
+    fetch(FB_LOG+'?t='+Date.now()).then(function(r){return r.json();}).then(function(arr){
+      var lista = Array.isArray(arr) ? arr : [];
+      lista.unshift({f:f, usr:quien, disp:disp, mod:'Parada', txt:txt});
+      if(lista.length > 100) lista.length = 100;
+      fetch(FB_LOG, {method:'PUT', body:JSON.stringify(lista)}).catch(function(){});
+    }).catch(function(){});
+  }
+
+  var _fbPushLock = _fbPush;
+  _fbPush = function(){
+    if(!usuarioActivo) return;
+    _fbPushLock();
+    logParada('Modificación en Parada (' + vistaActual + ')');
+  };
+
+  var _drawLock = draw;
+  draw = function(){
+    _drawLock();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN'){
+      document.querySelectorAll('button[title*="Eliminar"]').forEach(function(b){ b.style.display = 'none'; });
+    }
+  };
+
+  function pintarCandadoParada(){
+    var navDiv = document.body.firstElementChild;
+    var btnsBox = navDiv ? navDiv.children[1] : null;
+    if(!btnsBox) return;
+    var oldB = document.getElementById('btnLockParada');
+    if(oldB) oldB.remove();
+    var bLock = el('button','btn '+(usuarioActivo?'b2':'b4'), usuarioActivo ? '🔓 ' + usuarioActivo.nom : '🔒 Solo Lectura');
+    bLock.id = 'btnLockParada';
+    bLock.style.padding = '5px 9px';
+    bLock.onclick = function(){
+      if(usuarioActivo){
+        if(confirm('Conectado como ' + usuarioActivo.nom + '. ¿Bloquear sesión?')){
+          usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+          pintarCandadoParada(); draw(); msg('Bloqueado en Solo Lectura', true);
+        }
+        return;
+      }
+      var pin = prompt('🔑 Introduce tu PIN personal para editar:');
+      if(!pin) return;
+      var found = listaUsuarios.find(function(u){ return u.pin === pin.trim(); });
+      if(!found) return msg('PIN incorrecto');
+      usuarioActivo = found;
+      sessionStorage.setItem('bodion_ses_usr', JSON.stringify(found));
+      pintarCandadoParada(); draw(); msg('Bienvenido, ' + found.nom, true);
+    };
+    btnsBox.appendChild(bLock);
+  }
+  pintarCandadoParada();
+  draw();
+})();
 
 </script>
 </body>
