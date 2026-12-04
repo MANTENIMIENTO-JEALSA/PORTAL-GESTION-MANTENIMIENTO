@@ -1126,6 +1126,116 @@ renderApp();
     activarTurnosSiUrl();
   };
 })();
+(function(){
+  var _homeFichaLink = renderHome;
+  renderHome = function(root){
+    _homeFichaLink(root);
+    var inpQ = root.querySelector('input[placeholder*="Buscar operario"]');
+    if(!inpQ) return;
+    var oldOnInp = inpQ.oninput;
+    inpQ.oninput = function(){
+      oldOnInp.call(this);
+      var resQ = inpQ.nextElementSibling;
+      if(!resQ) return;
+      Array.from(resQ.children).forEach(function(row){
+        if(row.textContent.indexOf('👷') === 0){
+          row.style.cssText = 'cursor:pointer;padding:4px 6px;border-radius:5px;background:#f0f9ff;border:1px solid #bae6fd';
+          row.title = 'Pulsa para abrir su Ficha Resumen Anual';
+          row.onclick = function(){
+            var nom = row.querySelector('b').textContent.trim();
+            var pObj = pst.personal.find(function(x){return x.n === nom;});
+            if(pObj){
+              tecAnualSel = pObj.id;
+              moduloActivo = 'TURNOS';
+              subVistaTurnos = 'ANUAL';
+              renderApp();
+            }
+          };
+        }
+      });
+    };
+  };
+
+  var _turnosFichaPro = renderTurnos;
+  renderTurnos = function(root){
+    _turnosFichaPro(root);
+    if(subVistaTurnos !== 'ANUAL') return;
+    while(root.children.length > 2) root.removeChild(root.lastChild);
+
+    var p = pst.personal.find(function(x){return x.id === tecAnualSel;}) || pst.personal[0];
+    if(!p) return;
+
+    var bSel = el('div','box row');
+    var sP = el('select','inp-sm');
+    pst.personal.forEach(function(x){
+      var o = new Option(x.n + ' [' + (x.taller||'Cierre') + ']', x.id);
+      if(x.id === p.id) o.selected = true;
+      sP.appendChild(o);
+    });
+    sP.onchange = function(){ tecAnualSel = this.value; renderApp(); };
+    bSel.append(el('strong','','👤 Ficha Resumen 2027: ' + p.n + ' (' + (p.taller||'Cierre') + ')'), sP);
+    root.appendChild(bSel);
+
+    var cM=0, cT=0, cN=0, cG=0;
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s);
+      if(est.tipo === 'OK'){
+        var cod = s.asig[p.id] || '';
+        if(cod.indexOf('M')===0) cM++; else if(cod.indexOf('T')===0) cT++; else if(cod.indexOf('N')===0) cN++;
+      }
+      if(s.guardia && s.guardia.indexOf(p.n) !== -1) cG++;
+    });
+    var sal = saldoPersona(p), kpis = el('div');
+    kpis.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-bottom:10px';
+    [
+      {t:'☀️ Mañanas', v:cM+' sem.', bg:'#fef3c7', col:'#92400e'},
+      {t:'🌤️ Tardes', v:cT+' sem.', bg:'#dbeafe', col:'#1e40af'},
+      {t:'🌙 Noches', v:cN+' sem.', bg:'#e0e7ff', col:'#3730a3'},
+      {t:'🏖️ Vacaciones', v:sal.vacUsadas+'/'+sal.vacTot+' d.', bg:'#dcfce7', col:'#166534'},
+      {t:'📅 Libres', v:sal.libUsados+'/'+sal.libTot+' d.', bg:'#ccfbf1', col:'#115e59'},
+      {t:'🚨 Guardias', v:cG+' sem.', bg:'#fee2e2', col:'#991b1b'},
+      {t:'⏱️ H.Ext / Fest', v:(p.hExtra||0)+'h / '+(p.festTrab||0)+'f', bg:'#f3e8ff', col:'#6b21a8'}
+    ].forEach(function(k){
+      var d = el('div'); d.style.cssText = 'background:'+k.bg+';color:'+k.col+';padding:7px;border-radius:7px;text-align:center;font-weight:800;font-size:12px';
+      d.innerHTML = '<div style="font-size:10.5px;opacity:0.85">'+k.t+'</div><div style="font-size:14px">'+k.v+'</div>';
+      kpis.appendChild(d);
+    });
+    root.appendChild(kpis);
+
+    var ausP = pst.ausencias.filter(function(a){return a.pid === p.id;});
+    if(ausP.length || (p.bajas && p.bajas.length)){
+      var bAus = el('div','box'); bAus.style.borderLeft = '4px solid #16a34a';
+      bAus.appendChild(el('strong','','🏖️ Detalle de Vacaciones, Libres y Bajas 2027:'));
+      ausP.forEach(function(a){
+        var r = el('div'); r.style.cssText = 'font-size:12px;padding:3px 0;border-bottom:1px dashed #e2e8f0';
+        r.textContent = (a.tipo==='V'?'🏖️ Vacaciones':'📅 Días Libres') + ': ' + a.ini + ' → ' + a.fin + ' (' + a.dias + ' días lab.)';
+        bAus.appendChild(r);
+      });
+      (p.bajas||[]).forEach(function(b){
+        var r = el('div'); r.style.cssText = 'font-size:12px;padding:3px 0;color:#991b1b';
+        r.textContent = '🚫 Baja (' + (b.motivo||'Médica') + '): ' + b.ini + ' → ' + b.fin;
+        bAus.appendChild(r);
+      });
+      root.appendChild(bAus);
+    }
+
+    var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var gm = el('div'); gm.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px';
+    meses.forEach(function(mn, mi){
+      var ms = String(mi+1).padStart(2,'0'), cm = el('div','card'); cm.appendChild(el('strong','','🗓️ ' + mn));
+      pst.semanas.filter(function(s){return s.ini.slice(5,7)===ms || s.fin.slice(5,7)===ms;}).forEach(function(s){
+        var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-', val = est.tipo!=='OK' ? est.txt : cod;
+        var cls = est.tipo==='BAJA'?'t-B':(est.tipo==='V'?'t-V':(est.tipo==='L'?'t-L':(cod.indexOf('M')===0?'t-M':(cod.indexOf('T')===0?'t-T':(cod.indexOf('N')===0?'t-N':'t-JP')))));
+        var r = el('div','row'); r.style.fontSize = '11.5px';
+        r.append(el('span','','S'+s.num+' ('+s.ini.slice(8)+'/'+s.ini.slice(5,7)+')'), el('span','t-badge '+cls, val));
+        cm.appendChild(r);
+      });
+      gm.appendChild(cm);
+    });
+    root.appendChild(gm);
+  };
+  renderApp();
+})();
 
 </script>
 </body>
