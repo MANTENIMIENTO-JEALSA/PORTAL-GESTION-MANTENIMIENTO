@@ -1627,6 +1627,25 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  function formatearFechasES(nodo){
+    var w = document.createTreeWalker(nodo, NodeFilter.SHOW_TEXT, null, false), n;
+    while((n = w.nextNode())){
+      var v = n.nodeValue;
+      if(v && /\b202\d-\d{2}-\d{2}\b|\(\d{2}-\d{2}\s*→\s*\d{2}-\d{2}\)/.test(v)){
+        n.nodeValue = v
+          .replace(/\b(202\d)-(\d{2})-(\d{2})\b/g, '$3/$2/$1')
+          .replace(/\((\d{2})-(\d{2})\s*→\s*(\d{2})-(\d{2})\)/g, '($2/$1 → $4/$3)');
+      }
+    }
+  }
+  var _renderConFechasES = renderApp;
+  renderApp = function(){
+    _renderConFechasES();
+    formatearFechasES(document.getElementById('appRoot'));
+  };
+  renderApp();
+})();
 
 
 </script>
