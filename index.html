@@ -989,18 +989,28 @@ renderRepuestos = function(root){
 
 renderAgenda = function(root){
   var box = el('div','box row no-p');
-  var iN=el('input','inp-sm'); iN.placeholder='Nombre / Empresa...'; var sG=el('select','inp-sm');
-  ['Plantilla Propia','Responsables / Encargados','Contrata / Externa','Proveedor / SAT'].forEach(function(g){sG.appendChild(new Option(g,g));});
-  var iT=el('input','inp-sm'); iT.placeholder='Teléfono...'; var iNo=el('input','inp-sm'); iNo.placeholder='Especialidad...';
+  var iN = el('input','inp-sm'); iN.placeholder = 'Nombre...';
+  var sG = el('select','inp-sm');
+  ['Plantilla','Responsables','Contrata','Proveedor'].forEach(function(g){ sG.appendChild(new Option(g,g)); });
+  var iT = el('input','inp-sm'); iT.placeholder = 'Teléfono...';
+  var iNo = el('input','inp-sm'); iNo.placeholder = 'Nota...';
   var bA = el('button','btn b2','+ Guardar');
-  bA.onclick = function(){ if(!iN.value.trim()||!iT.value.trim())return; agendaContactos.push({id:'a'+Date.now(),nom:iN.value,grp:sG.value,tel:iT.value.replace(/\s+/g,''),nota:iNo.value}); saveAgenda(); renderApp(); };
-  box.append(iN,sG,iT,iNo,bA); root.appendChild(box);
+  bA.onclick = function(){
+    if(!iN.value.trim() || !iT.value.trim()) return;
+    agendaContactos.push({id:'a'+Date.now(), nom:iN.value.trim(), grp:sG.value, tel:iT.value.replace(/\s+/g,''), nota:iNo.value.trim()});
+    saveAgenda(); renderApp();
+  };
+  box.append(iN, sG, iT, iNo, bA); root.appendChild(box);
   var grid = el('div','grid');
-  agendaContactos.forEach(function(c,idx){
-    var card = el('div','card'); card.innerHTML = '<strong>'+c.nom+' ('+(c.grp||'Contacto')+')</strong><div>📱 '+c.tel+(c.nota?' · '+c.nota:'')+'</div>';
-    var ft = el('div','row'); ft.innerHTML = '<a class="btn b1" style="text-decoration:none" href="tel:'+c.tel+'">📞 Llamar</a> <a class="btn b2" style="text-decoration:none" target="_blank" href="https://wa.me+'">💬 WhatsApp</a>';
+  agendaContactos.forEach(function(c, idx){
+    var card = el('div','card');
+    card.appendChild(el('strong','', c.nom + ' (' + (c.grp||'Contacto') + ')'));
+    card.appendChild(el('div','', '📱 ' + c.tel + (c.nota ? ' · ' + c.nota : '')));
+    var ft = el('div','row');
+    var a1 = el('a','btn b1','📞 Llamar'); a1.href = 'tel:' + c.tel; a1.style.textDecoration = 'none';
+    var a2 = el('a','btn b2','💬 WA'); a2.href = 'https://wa.me' + (c.tel.length===9 ? '34'+c.tel : c.tel); a2.target = '_blank'; a2.style.textDecoration = 'none';
     var bD = el('button','btn b4','🗑️'); bD.onclick = function(){ agendaContactos.splice(idx,1); saveAgenda(); renderApp(); };
-    ft.appendChild(bD); card.appendChild(ft); grid.appendChild(card);
+    ft.append(a1, a2, bD); card.appendChild(ft); grid.appendChild(card);
   });
   root.appendChild(grid);
 };
