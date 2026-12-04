@@ -4302,6 +4302,123 @@ setInterval(function(){
   };
 })();
 </script>
+<script>
+(function(){
+  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var _nubeOk = {turnos:false, users:false, rep:false, ag:false};
+  var _habiaNube = {turnos:false, users:false};
+  var _origFetch = window.fetch;
+
+  FB_TURNOS = DB + "turnos2027.json";
+  FB_REPUESTOS = DB + "repuestos_bodion.json";
+  FB_AGENDA = DB + "agenda_bodion.json";
+  FB_USERS = DB + "usuarios_bodion.json";
+  FB_LOG = DB + "historial_bodion.json";
+  FB_BKP_FULL = DB + "backups_integrales";
+
+  window.fetch = function(url, opts){
+    var u = String(url || "");
+    if(u.indexOf("firebasedatabase.app") !== -1 && u.indexOf("mantenimiento-jealsa") === -1){
+      var suf = u.replace(/^https?:\/\/[^\/]+/, "");
+      if(!suf || suf === "/" || suf.indexOf(".json") === -1) return Promise.resolve(new Response("null"));
+      u = DB.slice(0,-1) + suf;
+    }
+    if(opts && (opts.method === "PUT" || opts.method === "POST")){
+      if(u.indexOf("turnos2027.json") !== -1){
+        if(!_nubeOk.turnos) return Promise.resolve(new Response("null"));
+        try{
+          var b = JSON.parse(opts.body);
+          if(_habiaNube.turnos && (!b.ausencias || !b.ausencias.length) && (!b.semanas || !b.semanas.some(function(s){return s.guardia||s.nota;}))) return Promise.resolve(new Response("null"));
+        }catch(e){}
+      }
+      if(u.indexOf("usuarios_bodion.json") !== -1 && !_nubeOk.users) return Promise.resolve(new Response("null"));
+      if(u.indexOf("repuestos_bodion.json") !== -1 && !_nubeOk.rep) return Promise.resolve(new Response("null"));
+      if(u.indexOf("agenda_bodion.json") !== -1 && !_nubeOk.ag) return Promise.resolve(new Response("null"));
+    }
+    return _origFetch(u, opts);
+  };
+
+  function permsDef(rol){ return (rol==='ADMIN'||rol==='EDITOR') ? {turnos:true,vac:true,plan:true,rep:true,taller:'TODOS'} : {turnos:false,vac:false,plan:false,rep:false,taller:'TODOS'}; }
+  function saveUsersReal(){
+    localStorage.setItem('bodion_users_v1', JSON.stringify(listaUsuarios));
+    _origFetch(FB_USERS, {method:'PUT', body:JSON.stringify(listaUsuarios)}).catch(function(){});
+  }
+  saveUsuarios = saveUsersReal;
+
+  _origFetch(FB_USERS + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(Array.isArray(d) && d.length){ listaUsuarios = d; _habiaNube.users = (d.length > 1); localStorage.setItem('bodion_users_v1', JSON.stringify(d)); }
+    _nubeOk.users = true;
+  }).catch(function(){ _nubeOk.users = true; });
+
+  _origFetch(FB_REPUESTOS + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(Array.isArray(d) && d.length){ repuestosLista = d; localStorage.setItem('bodion_repuestos_v1', JSON.stringify(d)); }
+    _nubeOk.rep = true; renderApp();
+  }).catch(function(){ _nubeOk.rep = true; });
+
+  _origFetch(FB_AGENDA + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(Array.isArray(d) && d.length){ agendaContactos = d; localStorage.setItem('bodion_agenda_v1', JSON.stringify(d)); }
+    _nubeOk.ag = true; renderApp();
+  }).catch(function(){ _nubeOk.ag = true; });
+
+  _origFetch(FB_TURNOS + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d && Array.isArray(d.semanas) && d.semanas.length > 0 && Array.isArray(d.personal) && d.personal.length > 0){
+      _habiaNube.turnos = true; _fbTLast = JSON.stringify(d); pst = d; normalizarPst();
+      try{ localStorage.setItem(CLAVE_PORTAL, _fbTLast); }catch(e){}
+    }
+    _nubeOk.turnos = true; window._nubeListaIndex = true;
+    _fbTBlock = true; renderApp(); _fbTBlock = false;
+  }).catch(function(){ _nubeOk.turnos = true; window._nubeListaIndex = true; renderApp(); });
+
+  var _histEdit = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histEdit();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box'); if(!bx) return;
+    var uBox = bx.querySelector('div[style*="background:#f8fafc"]'); if(!uBox) return;
+    var rows = Array.from(uBox.querySelectorAll('.row')).slice(1);
+    listaUsuarios.forEach(function(u, idx){
+      var rU = rows[idx]; if(!rU) return;
+      var cBtns = rU.lastElementChild; if(!cBtns) return;
+      cBtns.innerHTML = ''; cBtns.style.cssText = 'display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+      if(!u.perms) u.perms = permsDef(u.rol);
+
+      var sRolU = el('select','inp-sm');
+      [['ADMIN','Admin'],['EDITOR','Editor'],['OPERARIO','Operario']].forEach(function(ro){ var o=new Option(ro[1],ro[0]); if(u.rol===ro[0])o.selected=true; sRolU.appendChild(o); });
+      if(u.id==='u1') sRolU.disabled = true;
+      sRolU.onchange = function(){ u.rol=this.value; u.perms=permsDef(this.value); saveUsersReal(); abrirModalHistorial(); msg('Rol actualizado',true); };
+
+      var bPin = el('button','btn b8','🔑 PIN'); bPin.style.padding='2px 6px';
+      bPin.onclick = function(){
+        var np = prompt('Nuevo PIN para '+u.nom+':', u.pin); if(!np || !np.trim()) return;
+        if(listaUsuarios.some(function(x){return x.id!==u.id && x.pin===np.trim();})) return msg('PIN ya en uso');
+        u.pin = np.trim(); saveUsersReal(); abrirModalHistorial(); msg('PIN cambiado',true);
+      };
+      cBtns.append(sRolU, bPin);
+
+      if(u.id !== 'u1'){
+        var bPausa = el('button','btn '+(u.pausado?'b6':'b5'), u.pausado?'▶ Activar':'⏸️ Pausar'); bPausa.style.padding='2px 6px';
+        bPausa.onclick = function(){ u.pausado=!u.pausado; saveUsersReal(); abrirModalHistorial(); };
+        var bDel = el('button','btn b4','🗑️'); bDel.style.cssText='display:inline-block!important;padding:2px 6px';
+        bDel.onclick = function(){ if(confirm('⚠️ ¿Eliminar definitivamente a '+u.nom+'?')){ listaUsuarios.splice(idx,1); saveUsersReal(); abrirModalHistorial(); }};
+        cBtns.append(bPausa, bDel);
+
+        var pBar = el('div'); pBar.style.cssText='width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:4px 0 6px 14px;font-size:11px;color:#334155';
+        [['turnos','📅 Turnos'],['vac','🏖️ Vacac.'],['plan','📆 Plan/Parada'],['rep','🔩 Rep/Tel']].forEach(function(pm){
+          var lbl=el('label'); lbl.style.cssText='display:inline-flex;align-items:center;gap:2px;cursor:pointer';
+          var chk=el('input'); chk.type='checkbox'; chk.checked=!!u.perms[pm[0]];
+          chk.onchange=function(){ u.perms[pm[0]]=this.checked; saveUsersReal(); msg('Permiso guardado',true); };
+          lbl.append(chk, el('span','',pm[1])); pBar.appendChild(lbl);
+        });
+        var sTalU = el('select','inp-sm'); sTalU.style.fontSize='10.5px';
+        sTalU.appendChild(new Option('🌐 Todos talleres','TODOS'));
+        TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'){ var o=new Option('Solo '+t,t); if(u.perms.taller===t)o.selected=true; sTalU.appendChild(o); }});
+        sTalU.onchange = function(){ u.perms.taller=this.value; saveUsersReal(); msg('Taller asignado',true); };
+        pBar.appendChild(sTalU); rU.parentNode.insertBefore(pBar, rU.nextSibling);
+      }
+    });
+  };
+})();
+</script>
 
 </body>
 </html>

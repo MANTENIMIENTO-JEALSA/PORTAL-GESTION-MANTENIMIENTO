@@ -1194,6 +1194,27 @@ renderPanel();
   }).catch(function(){ _planNubeOk = true; });
 })();
 </script>
+<script>
+(function(){
+  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var _planNubeOk = false, _habiaPlan = false, _origF = window.fetch;
+  window.fetch = function(url, opts){
+    var u = String(url || "");
+    if(opts && opts.method === "PUT" && u.indexOf("planificacion2027.json") !== -1){
+      if(!_planNubeOk) return Promise.resolve(new Response("null"));
+      try{ var b = JSON.parse(opts.body); var evs = Array.isArray(b)?b:(b.eventos||[]); if(_habiaPlan && evs.length === 0) return Promise.resolve(new Response("null")); }catch(e){}
+    }
+    return _origF(url, opts);
+  };
+  _origF(DB + "planificacion2027.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d){
+      var evs = Array.isArray(d)?d:(d.eventos||[]);
+      if(evs.length > 0){ _habiaPlan = true; eventos = evs; if(d.categorias) categorias = d.categorias; render(); }
+    }
+    _planNubeOk = true;
+  }).catch(function(){ _planNubeOk = true; });
+})();
+</script>
 
 </body>
 </html>
