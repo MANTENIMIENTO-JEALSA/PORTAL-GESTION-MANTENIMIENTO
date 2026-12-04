@@ -468,6 +468,104 @@ function renderHome(root){
   });
   pHoy.append(rTopH,gridT); root.appendChild(pHoy);
 }
+function abrirModalHistorial(){
+  var old=document.getElementById('modLog'); if(old) old.remove();
+  var bg=el('div'); bg.id='modLog'; bg.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;z-index:350;padding:12px';
+  var bx=el('div','box'); bx.style.cssText='max-width:600px;width:100%;max-height:86vh;overflow-y:auto';
+  var top=el('div','row'); top.append(el('strong','','📜 Auditoría (100 movs.) y Usuarios'),el('button','btn b4','Cerrar'));
+  top.lastChild.onclick=function(){bg.remove();}; bx.appendChild(top);
+  if(usuarioActivo && usuarioActivo.rol==='ADMIN'){
+    var bExp=el('button','btn b3','📦 Descargar Copia Completa al PC (.json)'); bExp.style.cssText='width:100%;margin:8px 0;padding:8px';
+    bExp.onclick=function(){ fetch(DB_BASE+".json?t="+Date.now()).then(function(r){return r.json();}).then(function(d){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})); a.download='BACKUP_BODION_'+new Date().toISOString().slice(0,10)+'.json'; a.click(); msg('Copia descargada',true); }); };
+    bx.appendChild(bExp);
+    var uBox=el('div'); uBox.style.cssText='background:#f8fafc;padding:9px;border-radius:7px;border:1px solid #cbd5e1;margin-bottom:8px';
+    uBox.appendChild(el('strong','','👥 Usuarios y Permisos:'));
+    listaUsuarios.forEach(function(u,idx){
+      if(!u.perms) u.perms=permsDef(u.rol);
+      var cU=el('div'); cU.style.cssText='background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px;margin-top:6px';
+      var rT=el('div','row'); rT.innerHTML='<span>'+(u.pausado?'⏸️ ':'👤 ')+'<b>'+u.nom+'</b> — PIN: <code>'+u.pin+'</code></span>';
+      var cB=el('div'); cB.style.cssText='display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+      var sR=el('select','inp-sm'); [['ADMIN','Admin'],['EDITOR','Editor'],['OPERARIO','Operario']].forEach(function(ro){var o=new Option(ro[1],ro[0]);if(u.rol===ro[0])o.selected=true;sR.appendChild(o);});
+      if(u.id==='u1') sR.disabled=true;
+      sR.onchange=function(){u.rol=this.value;u.perms=permsDef(this.value);saveUsuarios();abrirModalHistorial();};
+      var bP=el('button','btn b8','🔑 PIN'); bP.style.padding='2px 6px';
+      bP.onclick=function(){var np=prompt('Nuevo PIN:',u.pin);if(np&&np.trim()){u.pin=np.trim();saveUsuarios();abrirModalHistorial();msg('PIN actualizado',true);}};
+      cB.append(sR,bP);
+      if(u.id!=='u1'){
+        var bPa=el('button','btn '+(u.pausado?'b6':'b5'),u.pausado?'▶️ Activar':'⏸️ Pausar'); bPa.style.padding='2px 6px'; bPa.onclick=function(){u.pausado=!u.pausado;saveUsuarios();abrirModalHistorial();};
+        var bDl=el('button','btn b4','🗑️'); bDl.style.padding='2px 6px'; bDl.onclick=function(){if(confirm('¿Eliminar a '+u.nom+'?')){listaUsuarios.splice(idx,1);saveUsuarios();abrirModalHistorial();}};
+        cB.append(bPa,bDl);
+      }
+      rT.appendChild(cB); cU.appendChild(rT); uBox.appendChild(cU);
+    });
+    var rN=el('div'); rN.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin-top:8px';
+    var iN=el('input','inp-sm'); iN.placeholder='Nombre...'; iN.style.flex='1'; var iP=el('input','inp-sm'); iP.placeholder='PIN'; iP.style.width='70px';
+    var sRo=el('select','inp-sm'); sRo.append(new Option('Editor','EDITOR'),new Option('Operario','OPERARIO'),new Option('Admin','ADMIN'));
+    var bAd=el('button','btn b2','+ Crear'); bAd.onclick=function(){if(!iN.value.trim()||!iP.value.trim())return;listaUsuarios.push({id:'u'+Date.now(),nom:iN.value.trim(),pin:iP.value.trim(),rol:sRo.value,perms:permsDef(sRo.value)});saveUsuarios();abrirModalHistorial();msg('Usuario creado',true);};
+    rN.append(iN,iP,sRo,bAd); uBox.appendChild(rN); bx.appendChild(uBox);
+  }
+  logMovs.forEach(function(m){var r=el('div');r.style.cssText='font-size:11.5px;padding:4px 0;border-bottom:1px solid #e2e8f0';r.innerHTML='<b>['+m.f+']</b> '+m.disp+' <b>'+m.usr+'</b> → '+m.txt;bx.appendChild(r);});
+  bg.appendChild(bx); document.body.appendChild(bg);
+}
+function renderTurnos(root){
+  var bTop=el('div','box'), r1=el('div','row');
+  var bMobT=el('button','btn b8 no-p','🏭 '+talleresActivos.join('+')+' ▼');
+  bMobT.onclick=function(){document.body.classList.toggle('mob-talleres-open');};
+  var sTip=el('select','inp-sm'); [['TODOS','👥 Todos'],['PROPIOS','👷 Propios'],['EXTERNOS','🏢 Externos']].forEach(function(op){var o=new Option(op[1],op[0]);if(tipoPersFiltro===op[0])o.selected=true;sTip.appendChild(o);});
+  sTip.onchange=function(){tipoPersFiltro=this.value;renderApp();};
+  r1.append(bMobT,sTip); bTop.appendChild(r1);
+
+  var pills=el('div','talleres-pills no-p'); pills.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed #e2e8f0';
+  var bAll=el('button','btn '+(talleresActivos.length===TALLERES_LISTA.length?'b1':'b5'),'🌐 Todos'); bAll.style.padding='4px 8px';
+  bAll.onclick=function(){talleresActivos=talleresActivos.length===TALLERES_LISTA.length?['Cierre']:TALLERES_LISTA.slice();renderApp();};
+  pills.appendChild(bAll);
+  TALLERES_LISTA.forEach(function(t){
+    var act=talleresActivos.indexOf(t)!==-1, bp=el('button','btn '+(act?'b8':'b5'),(act?'☑️ ':'⬜ ')+t); bp.style.padding='4px 8px';
+    bp.onclick=function(){var ix=talleresActivos.indexOf(t);if(ix>=0){if(talleresActivos.length>1)talleresActivos.splice(ix,1);}else talleresActivos.push(t);renderApp();};
+    pills.appendChild(bp);
+  });
+  bTop.appendChild(pills); root.appendChild(bTop);
+
+  var tabs=el('div','tabs no-p');
+  [{id:'SEMANAL',lbl:'📆 Semanal'},{id:'VAC',lbl:'🏖️ Vac/Bajas'},{id:'ANUAL',lbl:'👤 Ficha 12 Meses'},{id:'MATRIZ',lbl:'📊 52 Sem.'}].forEach(function(si){
+    var b=el('button','tab-btn'+(subVistaTurnos===si.id?' active':''),si.lbl); b.onclick=function(){subVistaTurnos=si.id;renderApp();}; tabs.appendChild(b);
+  });
+  root.appendChild(tabs);
+
+  var sem=pst.semanas[semSelIdx]||pst.semanas[0];
+  if(subVistaTurnos==='SEMANAL'){
+    var navS=el('div','box row');
+    var bP=el('button','btn b8','◀'); bP.onclick=function(){semSelIdx=Math.max(0,semSelIdx-1);renderApp();};
+    var selS=el('select','inp-sm'); pst.semanas.forEach(function(s,i){var o=new Option('S'+s.num+' ('+s.ini.slice(5)+' → '+s.fin.slice(5)+')',i);if(i===semSelIdx)o.selected=true;selS.appendChild(o);});
+    selS.onchange=function(){semSelIdx=parseInt(this.value,10);renderApp();};
+    var bN=el('button','btn b8','▶'); bN.onclick=function(){semSelIdx=Math.min(51,semSelIdx+1);renderApp();};
+    var bEdM=el('button','btn b7 no-p','✏️ Editar Turnos'); bEdM.onclick=function(){document.body.classList.toggle('mob-edit-turnos');};
+    navS.append(bP,selS,bN,bEdM); root.appendChild(navS);
+
+    var ev=evaluarSemana(sem,talleresActivos,tipoPersFiltro);
+    var grid=el('div','grid');
+    [{k:'M',tit:'☀️ MAÑANA',lista:ev.efectivos.M},{k:'T',tit:'🌤️ TARDE',lista:ev.efectivos.T},{k:'N',tit:'🌙 NOCHE',lista:ev.efectivos.N}].forEach(function(bl){
+      var card=el('div','card'); card.style.borderTop='5px solid #16a34a';
+      card.appendChild(el('strong','',bl.tit+' ('+bl.lista.length+')'));
+      bl.lista.forEach(function(it){
+        var rP=el('div','fila-tec'+(it.tip==='EXT'?' fila-ext':(it.tip==='DUAL'?' fila-dual':'')));
+        rP.appendChild(el('strong','',it.p.n+(it.tip!=='PROPIO'?' ['+it.tip+']':'')));
+        var selT=el('select','inp-sm'); ['M','T','N','N (D-V)','N (L-S)','JP',''].forEach(function(c){var o=new Option(c||'Vacío',c);if(it.cod===c)o.selected=true;selT.appendChild(o);});
+        selT.onchange=function(){pushUndoT();sem.asig[it.p.id]=this.value;guardarTurnosNube();renderApp();};
+        rP.appendChild(selT); card.appendChild(rP);
+      });
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  } else if(subVistaTurnos==='ANUAL'){
+    var p=pst.personal.find(function(x){return x.id===tecAnualSel;})||pst.personal[0];
+    var bSel=el('div','box row');
+    var sP=el('select','inp-sm'); pst.personal.forEach(function(x){var o=new Option(x.n+' ['+x.taller+']',x.id);if(x.id===p.id)o.selected=true;sP.appendChild(o);});
+    sP.onchange=function(){tecAnualSel=this.value;renderApp();}; bSel.append(el('strong','','👤 Ficha 12 Meses: '+p.n),sP); root.appendChild(bSel);
+    var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var gm=el('div'); gm.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px';
+    meses.forEach(function(mn,mi){
+      var ms=String(mi+1).padStart(2,'0'), cm=el('div','card'); cm.appendChild(el('strong','','🗓️ '+mn));
       pst.semanas.filter(function(s){return s.ini.slice(5,7)===ms||s.fin.slice(5,7)===ms;}).forEach(function(s){
         var est=estadoPersonaEnSemana(p,s), cod=s.asig[p.id]||'-', val=est.tipo!=='OK'?est.txt:cod;
         var r=el('div','row'); r.style.fontSize='11.5px'; r.append(el('span','','S'+s.num),el('span','t-badge t-M',val)); cm.appendChild(r);
@@ -510,6 +608,7 @@ function renderHome(root){
     tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap);
   }
 }
+
 function renderRepuestos(root){
   var box=el('div','box row');
   var iM=el('input','inp-sm'); iM.placeholder='Máquina...';
