@@ -4584,68 +4584,53 @@ setInterval(function(){
 </script>
 <script>
 (function(){
-  var DB_ROOT = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
-  var _nodosLeidos = {};
-  var _nodosConDatos = {};
-  var _fetchOriginal = window.fetch;
+  var DB_REAL = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var URL_T = DB_REAL + "turnos2027.json";
+  var _fetchNativo = window.fetch;
 
   window.fetch = function(url, opts){
     var u = String(url || "");
-    if(u.indexOf("firebasedatabase.app") !== -1){
-      if(u.indexOf("mantenimiento-jealsa") === -1){
-        var suf = u.replace(/^https?:\/\/[^\/]+/, "");
-        if(!suf || suf === "/" || suf.indexOf(".json") === -1) return Promise.resolve(new Response("null"));
-        u = DB_ROOT.slice(0,-1) + suf;
-      }
-      var nodo = u.split("?")[0].replace(DB_ROOT, "");
-      var met = (opts && opts.method) ? opts.method.toUpperCase() : "GET";
-
-      if(met === "GET"){
-        return _fetchOriginal(u, opts).then(function(resp){
-          var cl = resp.clone();
-          cl.json().then(function(d){
-            _nodosLeidos[nodo] = true;
-            if(d && ((Array.isArray(d) && d.length > 0) || (typeof d === "object" && Object.keys(d).length > 0))){
-              _nodosConDatos[nodo] = true;
-            }
-          }).catch(function(){ _nodosLeidos[nodo] = true; });
-          return resp;
-        });
-      }
-
-      if(met === "PUT" || met === "POST" || met === "DELETE"){
-        if(met === "DELETE") return Promise.resolve(new Response("null"));
-        if(nodo.indexOf("boveda_inmutable/") !== 0 && nodo.indexOf("backups_") !== 0 && nodo.indexOf("historial_bodion") !== 0){
-          if(!_nodosLeidos[nodo]) return Promise.resolve(new Response("null"));
-          try{
-            var body = JSON.parse(opts.body);
-            var esVacio = !body || (Array.isArray(body) && body.length === 0) || (typeof body === "object" && Object.keys(body).length === 0);
-            if(_nodosConDatos[nodo] && esVacio) return Promise.resolve(new Response("null"));
-          }catch(e){}
-        }
-      }
+    if(u.indexOf("firebasedatabase.app") !== -1 && u.indexOf("mantenimiento-jealsa") === -1){
+      var suf = u.replace(/^https?:\/\/[^\/]+/, "");
+      if(!suf || suf === "/" || suf.indexOf(".json") === -1) return Promise.resolve(new Response("null"));
+      u = DB_REAL.slice(0,-1) + suf;
     }
-    return _fetchOriginal(u, opts);
+    return _fetchNativo(u, opts);
   };
 
-  setTimeout(function(){
-    var hoy = new Date().toISOString().slice(0,10);
-    if(localStorage.getItem("bodion_boveda_dia") !== hoy){
-      _fetchOriginal(DB_ROOT + ".json?t=" + Date.now()).then(function(r){return r.json();}).then(function(todo){
-        if(todo && todo.turnos2027){
-          delete todo.boveda_inmutable;
-          delete todo.backups_integrales;
-          delete todo.backups_diarios;
-          _fetchOriginal(DB_ROOT + "boveda_inmutable/" + hoy + ".json", {method:"PUT", body:JSON.stringify(todo)})
-            .then(function(){ localStorage.setItem("bodion_boveda_dia", hoy); });
-        }
-      }).catch(function(){});
-    }
-  }, 6000);
+  _fetchNativo(URL_T + "?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && Array.isArray(d.semanas) && d.semanas.length === 52 && Array.isArray(d.personal) && d.personal.length >= 40){
+        pst = d;
+        normalizarPst();
+        _fbTLast = JSON.stringify(d);
+        try{ localStorage.setItem(CLAVE_PORTAL, _fbTLast); }catch(e){}
+      } else {
+        pst = initPortal();
+        normalizarPst();
+        var jInit = JSON.stringify(pst);
+        _fbTLast = jInit;
+        try{ localStorage.setItem(CLAVE_PORTAL, jInit); }catch(e){}
+        _fetchNativo(URL_T, {method:"PUT", body:jInit}).catch(function(){});
+      }
+      window._nubeListaIndex = true;
+      _fbTBlock = true;
+      renderApp();
+      _fbTBlock = false;
+    })
+    .catch(function(){
+      if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 40){
+        pst = initPortal();
+        normalizarPst();
+      }
+      window._nubeListaIndex = true;
+      renderApp();
+    });
 
-  var _histBoveda = abrirModalHistorial;
+  var _histExport = abrirModalHistorial;
   abrirModalHistorial = function(){
-    _histBoveda();
+    _histExport();
     if(!usuarioActivo || usuarioActivo.rol !== "ADMIN") return;
     var bx = document.querySelector("#modLog .box");
     if(!bx || document.getElementById("btnExportTodoPC")) return;
@@ -4653,9 +4638,8 @@ setInterval(function(){
     bExp.id = "btnExportTodoPC";
     bExp.style.cssText = "width:100%;margin:8px 0;padding:8px";
     bExp.onclick = function(){
-      _fetchOriginal(DB_ROOT + ".json?t=" + Date.now()).then(function(r){return r.json();}).then(function(todo){
+      _fetchNativo(DB_REAL + ".json?t=" + Date.now()).then(function(r){return r.json();}).then(function(todo){
         if(!todo) return msg("Error descargando base");
-        delete todo.boveda_inmutable;
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], {type:"application/json"}));
         a.download = "BACKUP_TOTAL_MANTENIMIENTO_BODION_" + new Date().toISOString().slice(0,10) + ".json";
@@ -4667,6 +4651,7 @@ setInterval(function(){
   };
 })();
 </script>
+
 
 </body>
 </html>
