@@ -3362,6 +3362,97 @@ renderApp();
   setInterval(aplicarMejorasFinales, 350);
   aplicarMejorasFinales();
 })();
+(function(){
+  var DB = "https://firebasedatabase.app";
+  FB_TURNOS = DB + "turnos2027.json";
+  FB_REPUESTOS = DB + "repuestos_bodion.json";
+  FB_AGENDA = DB + "agenda_bodion.json";
+  FB_USERS = DB + "usuarios_bodion.json";
+  FB_LOG = DB + "historial_bodion.json";
+  FB_BKP_FULL = DB + "backups_integrales";
+
+  function savePuestosNube(){
+    localStorage.setItem('bodion_puestos_v1', JSON.stringify(PUESTOS_TALLER));
+    fetch(DB + "puestos_taller.json", {method:'PUT', body:JSON.stringify(PUESTOS_TALLER)}).catch(function(){});
+  }
+  fetch(DB + "puestos_taller.json?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(d&&d.Cierre)PUESTOS_TALLER=d;}).catch(function(){});
+
+  setInterval(function(){
+    var root = document.getElementById('appRoot');
+    if(!root) return;
+
+    if(moduloActivo === 'HOME' && !document.getElementById('buscadorGlobalBodion')){
+      var bSearch = el('div','box no-p');
+      bSearch.id = 'buscadorGlobalBodion';
+      bSearch.style.cssText = 'padding:9px 12px;border-left:5px solid #0284c7;margin-bottom:10px';
+      var inpQ = el('input','inp-sm');
+      inpQ.placeholder = '🔍 Buscar operario, teléfono o repuesto en tiempo real...';
+      inpQ.style.width = '100%';
+      var resQ = el('div');
+      resQ.style.cssText = 'margin-top:6px;font-size:12.5px;display:flex;flex-direction:column;gap:4px';
+      inpQ.oninput = function(){
+        var q = this.value.trim().toLowerCase(); resQ.innerHTML = '';
+        if(q.length < 2) return;
+        var hoyIso = new Date().toISOString().slice(0,10);
+        var semH = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+        pst.personal.filter(function(p){return p.n.toLowerCase().indexOf(q)!==-1 || (p.taller||'').toLowerCase().indexOf(q)!==-1;}).slice(0,6).forEach(function(p){
+          var est = estadoPersonaEnSemana(p, semH);
+          var st = est.tipo!=='OK' ? est.txt : ('Turno ' + (semH.asig[p.id]||'-'));
+          var d = el('div'); d.innerHTML = '👷 <b>'+p.n+'</b> ['+(p.taller||'Cierre')+'] → <b>'+st+'</b> (S'+semH.num+')';
+          resQ.appendChild(d);
+        });
+        (agendaContactos||[]).filter(function(c){return c.nom.toLowerCase().indexOf(q)!==-1 || (c.nota||'').toLowerCase().indexOf(q)!==-1;}).slice(0,4).forEach(function(c){
+          var d = el('div'); d.innerHTML = '📞 <b>'+c.nom+'</b> ('+c.grp+'): <a href="tel:'+c.tel+'">'+c.tel+'</a>';
+          resQ.appendChild(d);
+        });
+        (repuestosLista||[]).filter(function(r){return r.nombre.toLowerCase().indexOf(q)!==-1 || r.maquina.toLowerCase().indexOf(q)!==-1;}).slice(0,4).forEach(function(r){
+          var d = el('div'); d.innerHTML = '🔩 <b>'+r.nombre+'</b> ['+r.maquina+'] → '+r.estado;
+          resQ.appendChild(d);
+        });
+      };
+      bSearch.append(inpQ, resQ);
+      root.insertBefore(bSearch, root.children[1] || root.firstChild);
+    }
+
+    if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL'){
+      root.querySelectorAll('.fila-tec').forEach(function(fila){
+        var sels = fila.querySelectorAll('select');
+        if(sels.length >= 2 && !fila.classList.contains('fila-ext')) sels[0].style.display = 'none';
+      });
+    }
+
+    if(moduloActivo === 'TURNOS' && cfgTurnosAbierta && !document.getElementById('gestorPuestosExt')){
+      var firstBox = root.querySelector('.box');
+      if(firstBox){
+        var boxP = el('div'); boxP.id = 'gestorPuestosExt';
+        boxP.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12px';
+        var sTalP = el('select','inp-sm');
+        TALLERES_LISTA.forEach(function(t){if(t!=='Responsables'&&t!=='Guardia Emergencias')sTalP.appendChild(new Option(t,t));});
+        var contL = el('span'); contL.style.cssText = 'display:inline-flex;gap:4px;flex-wrap:wrap;margin:0 6px';
+        function repintarP(){
+          contL.innerHTML = '';
+          (PUESTOS_TALLER[sTalP.value]||[]).forEach(function(pn, idx){
+            var sp = el('span','t-badge t-M',pn+' ×'); sp.style.cursor='pointer';
+            sp.onclick = function(){if(confirm('¿Quitar puesto "'+pn+'"?')){PUESTOS_TALLER[sTalP.value].splice(idx,1);savePuestosNube();repintarP();}};
+            contL.appendChild(sp);
+          });
+        }
+        sTalP.onchange = repintarP; repintarP();
+        var iNP = el('input','inp-sm'); iNP.placeholder = 'Nuevo puesto ext...'; iNP.style.width='130px';
+        var bAP = el('button','btn b2','+ Puesto');
+        bAP.onclick = function(){if(iNP.value.trim()){if(!PUESTOS_TALLER[sTalP.value])PUESTOS_TALLER[sTalP.value]=[];PUESTOS_TALLER[sTalP.value].push(iNP.value.trim());iNP.value='';savePuestosNube();repintarP();}};
+        boxP.append(el('strong','','🏢 Puestos Externos: '), sTalP, contL, iNP, bAP);
+        firstBox.appendChild(boxP);
+      }
+    }
+
+    if(moduloActivo === 'TURNOS' && subVistaTurnos === 'ANUAL_OP' && !document.getElementById('ficha12MesesOk')){
+      while(root.children.length > 2) root.removeChild(root.lastChild);
+      var marc = el('div'); marc.id = 'ficha12MesesOk'; root.appendChild(marc);
+      pintarNuevaFichaAnual12Meses(root);
+    }
+  }, 300);
+})();
 
 </script>
 </body>
