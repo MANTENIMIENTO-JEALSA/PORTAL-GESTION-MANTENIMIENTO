@@ -4419,6 +4419,169 @@ setInterval(function(){
   };
 })();
 </script>
+<script>
+(function(){
+  var DB_REAL = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var URL_USERS = DB_REAL + "usuarios_bodion.json";
+  var URL_LOG = DB_REAL + "historial_bodion.json";
+  var URL_BKP = DB_REAL + "backups_integrales";
+  var _usersNubeListos = false;
+  var _mostrarPinsReal = false;
+
+  function permsDef(rol){
+    if(rol === 'ADMIN' || rol === 'EDITOR') return {turnos:true, vac:true, plan:true, rep:true, taller:'TODOS'};
+    return {turnos:false, vac:false, plan:false, rep:false, taller:'TODOS'};
+  }
+
+  saveUsuarios = function(){
+    if(!_usersNubeListos) return;
+    localStorage.setItem('bodion_users_v1', JSON.stringify(listaUsuarios));
+    fetch(URL_USERS, {method:'PUT', body:JSON.stringify(listaUsuarios)}).catch(function(){});
+  };
+
+  fetch(URL_USERS + "?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(Array.isArray(d) && d.length > 0){
+        listaUsuarios = d;
+        localStorage.setItem('bodion_users_v1', JSON.stringify(d));
+      } else {
+        var locU = JSON.parse(localStorage.getItem('bodion_users_v1') || 'null');
+        if(Array.isArray(locU) && locU.length > 1) listaUsuarios = locU;
+      }
+      _usersNubeListos = true;
+    })
+    .catch(function(){ _usersNubeListos = true; });
+
+  setInterval(function(){
+    if(typeof usuarioActivo !== 'undefined' && usuarioActivo && _usersNubeListos){
+      fetch(URL_USERS + "?t=" + Date.now()).then(function(r){return r.json();}).then(function(d){
+        if(Array.isArray(d) && d.length > 0){
+          listaUsuarios = d;
+          var uAct = listaUsuarios.find(function(u){ return u.id === usuarioActivo.id && u.pin === usuarioActivo.pin && !u.pausado; });
+          if(!uAct){
+            usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+            renderApp(); msg('🔒 Acceso pausado, revocado o PIN modificado');
+          } else {
+            usuarioActivo = uAct;
+          }
+        }
+      }).catch(function(){});
+    }
+  }, 10000);
+
+  abrirModalHistorial = function(){
+    var old = document.getElementById('modLog'); if(old) old.remove();
+    var bg = el('div'); bg.id = 'modLog';
+    bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;z-index:350;padding:12px';
+    var bx = el('div','box'); bx.style.cssText = 'max-width:600px;width:100%;max-height:86vh;overflow-y:auto';
+
+    var top = el('div','row');
+    top.append(el('strong','','📜 Auditoría (100 movimientos) y Gestión de Usuarios'), el('button','btn b4','Cerrar'));
+    top.lastChild.onclick = function(){ bg.remove(); };
+    bx.appendChild(top);
+
+    if(usuarioActivo && usuarioActivo.rol === 'ADMIN'){
+      var uBox = el('div'); uBox.style.cssText = 'background:#f8fafc;padding:10px;border-radius:8px;border:1px solid #cbd5e1;margin:8px 0';
+      var hU = el('div','row');
+      var bEye = el('button','btn b5', _mostrarPinsReal ? '🙈 Ocultar PIN' : '👁️ Ver PIN'); bEye.style.padding='3px 8px';
+      bEye.onclick = function(){ _mostrarPinsReal = !_mostrarPinsReal; abrirModalHistorial(); };
+      hU.append(el('strong','','👥 Usuarios y Permisos Individuales:'), bEye);
+      uBox.appendChild(hU);
+
+      listaUsuarios.forEach(function(u, idx){
+        if(!u.perms) u.perms = permsDef(u.rol);
+        var cardU = el('div'); cardU.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:7px;margin-top:6px';
+        var rTopU = el('div','row');
+        var pTxt = _mostrarPinsReal ? u.pin : '••••';
+        var infoU = el('span');
+        infoU.innerHTML = (u.pausado ? '⏸️ ' : '👤 ') + '<b>' + u.nom + '</b> — PIN: <code>' + pTxt + '</code>';
+
+        var cBtns = el('div'); cBtns.style.cssText = 'display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+        var sRol = el('select','inp-sm');
+        [['ADMIN','Admin'],['EDITOR','Editor'],['OPERARIO','Operario']].forEach(function(ro){
+          var o = new Option(ro[1], ro[0]); if(u.rol === ro[0]) o.selected = true; sRol.appendChild(o);
+        });
+        if(u.id === 'u1') sRol.disabled = true;
+        sRol.onchange = function(){ u.rol = this.value; u.perms = permsDef(this.value); _usersNubeListos = true; saveUsuarios(); abrirModalHistorial(); msg('Rol cambiado',true); };
+
+        var bPin = el('button','btn b8','🔑 PIN'); bPin.style.padding = '2px 7px';
+        bPin.onclick = function(){
+          var np = prompt('Nuevo PIN para ' + u.nom + ' (actual: ' + u.pin + '):', u.pin);
+          if(!np || !np.trim()) return;
+          if(listaUsuarios.some(function(x){return x.id !== u.id && x.pin === np.trim();})) return msg('Ese PIN ya está en uso');
+          u.pin = np.trim();
+          if(usuarioActivo.id === u.id){ usuarioActivo.pin = u.pin; sessionStorage.setItem('bodion_ses_usr', JSON.stringify(usuarioActivo)); if(localStorage.getItem('bodion_perm_usr')) localStorage.setItem('bodion_perm_usr', JSON.stringify(usuarioActivo)); }
+          _usersNubeListos = true; saveUsuarios(); abrirModalHistorial(); msg('PIN actualizado',true);
+        };
+        cBtns.append(sRol, bPin);
+
+        if(u.id !== 'u1'){
+          var bPausa = el('button','btn '+(u.pausado?'b6':'b5'), u.pausado?'▶ Activar':'⏸️ Pausar'); bPausa.style.padding='2px 7px';
+          bPausa.onclick = function(){ u.pausado = !u.pausado; _usersNubeListos = true; saveUsuarios(); abrirModalHistorial(); };
+          var bDel = el('button','btn b4','🗑️'); bDel.style.cssText = 'display:inline-block!important;padding:2px 7px';
+          bDel.onclick = function(){
+            if(confirm('⚠️ ¿Eliminar definitivamente a "' + u.nom + '" para que no vuelva a entrar?')){
+              listaUsuarios.splice(idx, 1); _usersNubeListos = true; saveUsuarios(); abrirModalHistorial(); msg('Usuario eliminado',true);
+            }
+          };
+          cBtns.append(bPausa, bDel);
+        }
+        rTopU.append(infoU, cBtns);
+        cardU.appendChild(rTopU);
+
+        if(u.id !== 'u1'){
+          var pBar = el('div'); pBar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;padding-top:5px;border-top:1px dashed #e2e8f0;font-size:11px';
+          [['turnos','📅 Turnos'],['vac','🏖️ Vacac.'],['plan','📆 Plan/Parada'],['rep','🔩 Rep/Tel']].forEach(function(pm){
+            var lbl = el('label'); lbl.style.cssText = 'display:inline-flex;align-items:center;gap:2px;cursor:pointer';
+            var chk = el('input'); chk.type = 'checkbox'; chk.checked = !!u.perms[pm[0]];
+            chk.onchange = function(){ u.perms[pm[0]] = this.checked; _usersNubeListos = true; saveUsuarios(); msg('Permiso guardado',true); };
+            lbl.append(chk, el('span','',pm[1])); pBar.appendChild(lbl);
+          });
+          var sTal = el('select','inp-sm'); sTal.style.fontSize = '10.5px';
+          sTal.appendChild(new Option('🌐 Todos talleres','TODOS'));
+          TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'){ var o=new Option('Solo '+t,t); if(u.perms.taller===t)o.selected=true; sTal.appendChild(o); }});
+          sTal.onchange = function(){ u.perms.taller = this.value; _usersNubeListos = true; saveUsuarios(); msg('Taller asignado',true); };
+          pBar.appendChild(sTal);
+
+          if(u.rol === 'OPERARIO'){
+            var sVinc = el('select','inp-sm'); sVinc.style.fontSize = '10.5px';
+            sVinc.appendChild(new Option('-- Ficha técnico --',''));
+            pst.personal.forEach(function(p){ var o=new Option(p.n, p.id); if(u.pid===p.id)o.selected=true; sVinc.appendChild(o); });
+            sVinc.onchange = function(){ u.pid = this.value; _usersNubeListos = true; saveUsuarios(); msg('Ficha vinculada',true); };
+            pBar.appendChild(sVinc);
+          }
+          cardU.appendChild(pBar);
+        }
+        uBox.appendChild(cardU);
+      });
+
+      var rNew = el('div'); rNew.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid #cbd5e1';
+      var iN = el('input','inp-sm'); iN.placeholder = 'Nombre compañero...'; iN.style.flex = '1';
+      var iP = el('input','inp-sm'); iP.placeholder = 'PIN'; iP.style.width = '75px';
+      var sR = el('select','inp-sm'); sR.append(new Option('Editor (Encargado)','EDITOR'), new Option('Operario (Técnico)','OPERARIO'), new Option('Admin (Total)','ADMIN'));
+      var bAdd = el('button','btn b2','+ Crear Usuario');
+      bAdd.onclick = function(){
+        if(!iN.value.trim() || !iP.value.trim()) return msg('Rellena nombre y PIN');
+        if(listaUsuarios.some(function(x){return x.pin === iP.value.trim();})) return msg('Ese PIN ya está en uso');
+        listaUsuarios.push({id:'u'+Date.now(), nom:iN.value.trim(), pin:iP.value.trim(), rol:sR.value, perms:permsDef(sR.value)});
+        _usersNubeListos = true;
+        saveUsuarios();
+        abrirModalHistorial();
+        msg('Usuario guardado en Firebase', true);
+      };
+      rNew.append(iN, iP, sR, bAdd); uBox.appendChild(rNew); bx.appendChild(uBox);
+    }
+
+    logMovs.forEach(function(m){
+      var r = el('div'); r.style.cssText = 'font-size:11.5px;padding:5px 0;border-bottom:1px solid #e2e8f0';
+      r.innerHTML = '<b>[' + m.f + ']</b> ' + m.disp + ' 👤 <b>' + m.usr + '</b> (' + (m.mod||'Portal') + ') → ' + m.txt;
+      bx.appendChild(r);
+    });
+    bg.appendChild(bx); document.body.appendChild(bg);
+  };
+})();
+</script>
 
 </body>
 </html>
