@@ -1236,6 +1236,121 @@ renderApp();
   };
   renderApp();
 })();
+(function(){
+  var _kpiAbierto = '';
+  var _fichaInteractiva = renderTurnos;
+  renderTurnos = function(root){
+    _fichaInteractiva(root);
+    if(subVistaTurnos !== 'ANUAL') return;
+
+    var p = pst.personal.find(function(x){return x.id === tecAnualSel;}) || pst.personal[0];
+    if(!p) return;
+
+    var kpisGrid = root.children[3];
+    if(!kpisGrid) return;
+
+    var panelDetalle = el('div','box');
+    panelDetalle.style.cssText = 'display:' + (_kpiAbierto ? 'block' : 'none') + ';border-left:5px solid #0284c7;background:#f8fafc;margin-bottom:10px';
+
+    function pintarDetalle(){
+      panelDetalle.innerHTML = '';
+      if(!_kpiAbierto){ panelDetalle.style.display = 'none'; return; }
+      panelDetalle.style.display = 'block';
+
+      var hTop = el('div','row');
+      var bCerrar = el('button','btn b5','Cerrar ▲'); bCerrar.style.padding = '3px 8px';
+      bCerrar.onclick = function(){ _kpiAbierto = ''; pintarDetalle(); };
+
+      if(_kpiAbierto === 'VAC' || _kpiAbierto === 'LIB'){
+        var tipoA = _kpiAbierto === 'VAC' ? 'V' : 'L';
+        hTop.append(el('strong','', tipoA==='V' ? '🏖️ Gestión Rápida de Vacaciones ('+p.n+')' : '📅 Gestión Rápida de Días Libres ('+p.n+')'), bCerrar);
+        panelDetalle.appendChild(hTop);
+
+        var rAdd = el('div'); rAdd.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:8px 0;align-items:center';
+        var i1 = el('input','inp-sm'); i1.type = 'date'; i1.value = '2027-07-05';
+        var i2 = el('input','inp-sm'); i2.type = 'date'; i2.value = '2027-07-11';
+        var bMet = el('button','btn b2','+ Meter ' + (tipoA==='V'?'Vacaciones':'Libres'));
+        bMet.onclick = function(){
+          var d = contarDiasLaborables(i1.value, i2.value);
+          if(d <= 0) return msg('Revisa las fechas');
+          pushUndoT();
+          pst.ausencias.push({id:'au'+Date.now(), pid:p.id, tipo:tipoA, ini:i1.value, fin:i2.value, dias:d});
+          guardarTurnosNube(); registrarMovimiento('Ficha Anual', p.n + ' +' + d + 'd ' + tipoA); renderApp(); msg('Guardado ('+d+'d)', true);
+        };
+        rAdd.append(i1, i2, bMet);
+        panelDetalle.appendChild(rAdd);
+
+        var lista = pst.ausencias.filter(function(a){return a.pid === p.id && a.tipo === tipoA;});
+        if(!lista.length) panelDetalle.appendChild(el('div','','Sin registros todavía en este apartado.'));
+        lista.forEach(function(a){
+          var r = el('div','row'); r.style.cssText = 'padding:4px 6px;background:#fff;border:1px solid #cbd5e1;border-radius:5px;margin-top:4px;font-size:12px';
+          var bDel = el('button','btn b4','🗑️ Sacar'); bDel.style.padding = '2px 7px';
+          bDel.onclick = function(){
+            pushUndoT();
+            pst.ausencias = pst.ausencias.filter(function(x){return x.id !== a.id;});
+            guardarTurnosNube(); registrarMovimiento('Ficha Anual', 'Quitado ' + a.ini + ' a ' + p.n); renderApp(); msg('Eliminado', true);
+          };
+          r.append(el('span','','📆 Del ' + a.ini + ' al ' + a.fin + ' (' + a.dias + ' días lab.)'), bDel);
+          panelDetalle.appendChild(r);
+        });
+      } else if(_kpiAbierto === 'GUARDIAS'){
+        hTop.append(el('strong','','🚨 Guardias de Fin de Semana 2027 ('+p.n+')'), bCerrar);
+        panelDetalle.appendChild(hTop);
+        var semsG = pst.semanas.filter(function(s){return s.guardia && s.guardia.indexOf(p.n) !== -1;});
+        if(!semsG.length) panelDetalle.appendChild(el('div','','No tiene semanas de guardia asignadas.'));
+        semsG.forEach(function(s){
+          var r = el('div','row'); r.style.cssText = 'padding:4px 6px;background:#fff;border:1px solid #fca5a5;border-radius:5px;margin-top:4px;font-size:12px';
+          var bQuitar = el('button','btn b4','Quitar'); bQuitar.style.padding = '2px 7px';
+          bQuitar.onclick = function(){
+            pushUndoT(); s.guardia = ''; guardarTurnosNube(); renderApp(); msg('Guardia quitada de S'+s.num, true);
+          };
+          r.append(el('span','','Semana ' + s.num + ' (' + s.ini + ' → ' + s.fin + ') · ' + s.guardia), bQuitar);
+          panelDetalle.appendChild(r);
+        });
+      } else if(_kpiAbierto === 'EXTRAS'){
+        hTop.append(el('strong','','⏱️ Horas Extra y Festivos Trabajados ('+p.n+')'), bCerrar);
+        panelDetalle.appendChild(hTop);
+        var rEx = el('div'); rEx.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;align-items:center;font-size:12.5px';
+        var iH = el('input','inp-num'); iH.type = 'number'; iH.step = '0.5'; iH.value = p.hExtra || 0;
+        var iF = el('input','inp-num'); iF.type = 'number'; iF.value = p.festTrab || 0;
+        var bSaveE = el('button','btn b2','💾 Guardar Saldo');
+        bSaveE.onclick = function(){
+          pushUndoT(); p.hExtra = parseFloat(iH.value)||0; p.festTrab = parseInt(iF.value,10)||0;
+          guardarTurnosNube(); registrarMovimiento('Ficha Anual', 'Actualizadas H.Ext/Fest de ' + p.n); renderApp(); msg('Horas/Festivos guardados', true);
+        };
+        rEx.append(el('span','','Horas Extra acumuladas:'), iH, el('span','','Festivos trabajados:'), iF, bSaveE);
+        panelDetalle.appendChild(rEx);
+      }
+    }
+
+    var mapKpi = ['M','T','N','VAC','LIB','GUARDIAS','EXTRAS'];
+    Array.from(kpisGrid.children).forEach(function(cardK, idx){
+      var tipoK = mapKpi[idx];
+      cardK.style.cursor = 'pointer';
+      cardK.title = 'Pulsa para desplegar detalle';
+      cardK.onclick = function(){
+        if(tipoK === 'M' || tipoK === 'T' || tipoK === 'N'){
+          root.querySelectorAll('.card .row').forEach(function(r){
+            var badge = r.querySelector('.t-badge');
+            if(badge){
+              var coincide = badge.textContent.trim().indexOf(tipoK) === 0;
+              r.style.opacity = coincide ? '1' : '0.28';
+              r.style.fontWeight = coincide ? '800' : '400';
+            }
+          });
+          msg('Resaltadas semanas de turno ' + tipoK, true);
+          return;
+        }
+        _kpiAbierto = (_kpiAbierto === tipoK) ? '' : tipoK;
+        pintarDetalle();
+      };
+    });
+
+    kpisGrid.parentNode.insertBefore(panelDetalle, kpisGrid.nextSibling);
+    if(_kpiAbierto) pintarDetalle();
+  };
+  renderApp();
+})();
 
 </script>
 </body>
