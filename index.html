@@ -247,6 +247,8 @@ function getConfigTaller(t){
 var FB_TURNOS = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/turnos2027.json";
 var _fbTLast = "", _fbTBlock = false;
 function savePortal(){
+if(!window._nubeListaIndex) return;
+
   var j = JSON.stringify(pst);
   try{if(window.localStorage) window.localStorage.setItem(CLAVE_PORTAL, j);}catch(e){}
   if(_fbTBlock || j === _fbTLast) return;
