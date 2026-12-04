@@ -1351,6 +1351,60 @@ renderApp();
   };
   renderApp();
 })();
+(function(){
+  var _turnoResaltado = '';
+  var _mejoraEstetica = renderTurnos;
+  renderTurnos = function(root){
+    _mejoraEstetica(root);
+
+    if(subVistaTurnos === 'ANUAL'){
+      var kpisGrid = root.children[3];
+      if(kpisGrid){
+        ['M','T','N'].forEach(function(tk, idx){
+          var cardK = kpisGrid.children[idx];
+          if(!cardK) return;
+          cardK.onclick = function(){
+            _turnoResaltado = (_turnoResaltado === tk) ? '' : tk;
+            root.querySelectorAll('.card .row').forEach(function(r){
+              var badge = r.querySelector('.t-badge');
+              if(badge){
+                var ok = !_turnoResaltado || badge.textContent.trim().indexOf(_turnoResaltado) === 0;
+                r.style.opacity = ok ? '1' : '0.25';
+                r.style.fontWeight = (_turnoResaltado && ok) ? '800' : '400';
+              }
+            });
+            msg(_turnoResaltado ? 'Mostrando semanas de ' + tk + ' (pulsa otra vez para ver todo)' : 'Mostrando todos los turnos', true);
+          };
+        });
+      }
+    }
+
+    if(subVistaTurnos === 'VAC'){
+      root.querySelectorAll('.grid .card').forEach(function(card){
+        var head = card.firstElementChild;
+        var boxBaja = card.children[1];
+        if(!head || !boxBaja || boxBaja.dataset.bajaOculta) return;
+        boxBaja.dataset.bajaOculta = '1';
+        boxBaja.style.display = 'none';
+        boxBaja.style.marginTop = '4px';
+
+        var rightWrap = el('div');
+        rightWrap.style.cssText = 'display:flex;align-items:center;gap:5px';
+        var badgeSal = head.lastElementChild;
+        var btnBaja = el('button','btn b5','+ Baja');
+        btnBaja.style.cssText = 'padding:2px 7px;font-size:10.5px;background:#94a3b8';
+        btnBaja.onclick = function(){
+          var ab = boxBaja.style.display !== 'none';
+          boxBaja.style.display = ab ? 'none' : 'flex';
+          btnBaja.textContent = ab ? '+ Baja' : '▲';
+        };
+        rightWrap.append(badgeSal, btnBaja);
+        head.appendChild(rightWrap);
+      });
+    }
+  };
+  renderApp();
+})();
 
 </script>
 </body>
