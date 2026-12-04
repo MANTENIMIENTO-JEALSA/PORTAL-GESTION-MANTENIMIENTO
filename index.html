@@ -2869,6 +2869,262 @@ abrirModalHistorial = function(){
   });
   bx.insertBefore(sDiv, bx.children[2] || null);
 };
+function savePuestosTaller(){
+  localStorage.setItem('bodion_puestos_v1', JSON.stringify(PUESTOS_TALLER));
+  fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(PUESTOS_TALLER)}).catch(function(){});
+}
+try{var ptL=JSON.parse(localStorage.getItem('bodion_puestos_v1'));if(ptL&&ptL.Cierre)PUESTOS_TALLER=ptL;}catch(e){}
+fetch("https://firebasedatabase.app?t="+Date.now()).then(function(r){return r.json();}).then(function(d){if(d&&d.Cierre)PUESTOS_TALLER=d;}).catch(function(){});
+
+var _semPuestosSoloExt = renderTurnosSemanal;
+renderTurnosSemanal = function(root){
+  _semPuestosSoloExt(root);
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+  root.querySelectorAll('.fila-tec').forEach(function(fila){
+    var sels = fila.querySelectorAll('select');
+    if(sels.length < 2) return;
+    var esExt = fila.classList.contains('fila-ext');
+    if(!esExt){
+      sels[0].style.display = 'none';
+    }
+  });
+};
+
+var _ajConPuestos = renderTurnosAjustes;
+renderTurnosAjustes = function(root){
+  _ajConPuestos(root);
+  var boxP = el('div','box'); boxP.style.marginTop = '10px';
+  var rTop = el('div','row');
+  var sTalP = el('select','inp-sm');
+  TALLERES_LISTA.forEach(function(t){ if(t!=='Responsables'&&t!=='Guardia Emergencias') sTalP.appendChild(new Option(t,t)); });
+  rTop.append(el('strong','','🏢 Gestión de Puestos para Externos por Taller:'), sTalP);
+  boxP.appendChild(rTop);
+
+  var contLista = el('div'); contLista.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
+  function pintarListaPuestos(){
+    contLista.innerHTML = '';
+    var tal = sTalP.value;
+    var arr = PUESTOS_TALLER[tal] || [];
+    arr.forEach(function(pNom, idx){
+      var tag = el('span','t-badge t-M'); tag.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 8px';
+      var spT = el('span','',pNom); spT.style.cursor='pointer'; spT.title='Clic para renombrar';
+      spT.onclick = function(){ var nv = prompt('Modificar puesto:', pNom); if(nv && nv.trim()){ arr[idx]=nv.trim(); savePuestosTaller(); pintarListaPuestos(); } };
+      var bX = el('button','btn b4','×'); bX.style.padding='0 5px';
+      bX.onclick = function(){ arr.splice(idx,1); savePuestosTaller(); pintarListaPuestos(); };
+      tag.append(spT, bX); contLista.appendChild(tag);
+    });
+  }
+  sTalP.onchange = pintarListaPuestos;
+  pintarListaPuestos();
+
+  var rAdd = el('div'); rAdd.style.cssText = 'display:flex;gap:6px';
+  var iNewP = el('input','inp-sm'); iNewP.placeholder = 'Nuevo puesto externo (ej. Soldador Tig, Cerradora L3)...'; iNewP.style.flex='1';
+  var bAddP = el('button','btn b2','+ Añadir Puesto');
+  bAddP.onclick = function(){
+    if(!iNewP.value.trim()) return;
+    var tal = sTalP.value;
+    if(!PUESTOS_TALLER[tal]) PUESTOS_TALLER[tal] = [];
+    PUESTOS_TALLER[tal].push(iNewP.value.trim());
+    iNewP.value = ''; savePuestosTaller(); pintarListaPuestos(); msg('Puesto añadido', true);
+  };
+  rAdd.append(iNewP, bAddP); boxP.append(contLista, rAdd); root.appendChild(boxP);
+};
+
+var _matBotonLimpio = renderTurnosMatriz;
+renderTurnosMatriz = function(root){
+  _matBotonLimpio(root);
+  var bEx = root.querySelector('.box.row .btn.b2');
+  if(bEx) bEx.textContent = '📥 Exportar Excel (.xls)';
+};
+var _vistazoVacAbierto = false;
+var _vacPlegableWrap = renderTurnosAusencias;
+renderTurnosAusencias = function(root){
+  _vacPlegableWrap(root);
+  var boxRes = root.children[1];
+  if(!boxRes || boxRes.textContent.indexOf('Vistazo Rápido') === -1) return;
+  var gridM = boxRes.lastElementChild, titR = boxRes.querySelector('strong');
+  if(!gridM || !titR) return;
+  gridM.style.display = _vistazoVacAbierto ? 'grid' : 'none';
+  titR.style.cursor = 'pointer';
+  titR.textContent = '🗓️ Vistazo Rápido de Vacaciones y Bajas por Mes ' + (_vistazoVacAbierto ? '▲' : '▼');
+  titR.onclick = function(){
+    _vistazoVacAbierto = !_vistazoVacAbierto;
+    gridM.style.display = _vistazoVacAbierto ? 'grid' : 'none';
+    titR.textContent = '🗓️ Vistazo Rápido de Vacaciones y Bajas por Mes ' + (_vistazoVacAbierto ? '▲' : '▼');
+  };
+};
+
+renderTurnosFichaAnual = function(root){
+  if(usuarioActivo && usuarioActivo.rol === 'OPERARIO' && usuarioActivo.pid){
+    tecAnualSel = usuarioActivo.pid;
+  }
+  var p = pst.personal.find(function(x){return x.id===tecAnualSel;}) || pst.personal[0];
+  if(!p) return;
+
+  var box = el('div','box');
+  var h = el('div','row');
+  var sel = el('select','inp-sm');
+  pst.personal.forEach(function(x){
+    var o = new Option(x.n + ' [' + (x.taller||'Cierre') + ']', x.id);
+    if(x.id === p.id) o.selected = true;
+    sel.appendChild(o);
+  });
+  if(usuarioActivo && usuarioActivo.rol === 'OPERARIO' && usuarioActivo.pid) sel.disabled = true;
+  sel.onchange = function(){ tecAnualSel = this.value; renderApp(); };
+
+  var bExF = el('button','btn b2','📥 Exportar Excel (.xls)');
+  bExF.onclick = function(){
+    var tbl = '<h3>FICHA ANUAL 2027 · ' + p.n + ' (' + (p.taller||'Cierre') + ')</h3><table><thead><tr><th>Semana</th><th>Inicio</th><th>Fin</th><th>Turno</th><th>Estado</th></tr></thead><tbody>';
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-';
+      tbl += '<tr><td>S' + s.num + '</td><td>' + s.ini + '</td><td>' + s.fin + '</td><td>' + cod + '</td><td>' + (est.tipo!=='OK'?est.txt:'Activo') + '</td></tr>';
+    });
+    tbl += '</tbody></table>';
+    descargarTablaComoExcel(tbl, 'Ficha_Anual_' + p.n.replace(/[^a-zA-Z0-9]/g,'_') + '_2027');
+  };
+  var bPr = el('button','btn b5','🖨️ Imprimir'); bPr.onclick = function(){ window.print(); };
+  var rAcc = el('div','no-p'); rAcc.style.cssText='display:flex;gap:5px;flex-wrap:wrap';
+  rAcc.append(sel, bExF, bPr);
+  h.append(el('strong','','👤 Ficha Anual Visual: ' + p.n), rAcc);
+  box.appendChild(h);
+
+  var cM=0, cT=0, cN=0, cJP=0, cG=0;
+  pst.semanas.forEach(function(s){
+    var est = estadoPersonaEnSemana(p, s);
+    if(est.tipo==='OK'){
+      var cod = s.asig[p.id] || '';
+      if(cod.indexOf('M')===0) cM++;
+      else if(cod.indexOf('T')===0) cT++;
+      else if(cod.indexOf('N')===0) cN++;
+      else if(cod.indexOf('JP')===0) cJP++;
+    }
+    if(s.guardia && s.guardia.indexOf(p.n)!==-1) cG++;
+  });
+  var sal = saldoPersona(p);
+  var kpis = el('div');
+  kpis.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin-top:9px';
+  var tarjetasK = [
+    {t:'☀️ Mañanas', v:cM+' sem.', bg:'#fef3c7', col:'#92400e'},
+    {t:'🌤️ Tardes', v:cT+' sem.', bg:'#dbeafe', col:'#1e40af'},
+    {t:'🌙 Noches', v:cN+' sem.', bg:'#e0e7ff', col:'#3730a3'},
+    {t:'🏖️ Vacaciones', v:sal.vacUsados+'/'+sal.vacTot+' d.', bg:'#dcfce7', col:'#166534'},
+    {t:'📅 Libres', v:sal.libUsados+'/'+sal.libTot+' d.', bg:'#ccfbf1', col:'#115e59'},
+    {t:'🚨 Guardias', v:cG+' sem.', bg:'#fee2e2', col:'#991b1b'}
+  ];
+  tarjetasK.forEach(function(k){
+    var d = el('div'); d.style.cssText='background:'+k.bg+';color:'+k.col+';padding:7px;border-radius:7px;text-align:center;font-weight:800;font-size:12px';
+    d.innerHTML = '<div style="font-size:10.5px;opacity:0.85">'+k.t+'</div><div style="font-size:15px">'+k.v+'</div>';
+    kpis.appendChild(d);
+  });
+  box.appendChild(kpis); root.appendChild(box);
+
+  var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var gridMes = el('div');
+  gridMes.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px';
+  meses.forEach(function(mNom, mIdx){
+    var mStr = String(mIdx+1).padStart(2,'0');
+    var semsM = pst.semanas.filter(function(s){ return s.ini.slice(5,7)===mStr || s.fin.slice(5,7)===mStr; });
+    var cm = el('div','card'); cm.style.padding = '8px';
+    cm.appendChild(el('strong','','🗓️ ' + mNom));
+    semsM.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-';
+      var val = est.tipo!=='OK' ? est.txt : cod;
+      var cls = est.tipo==='BAJA'?'t-B':(est.tipo==='V'?'t-V':(est.tipo==='L'?'t-L':(cod.indexOf('M')===0?'t-M':(cod.indexOf('T')===0?'t-T':(cod.indexOf('N')===0?'t-N':'t-JP')))));
+      var r = el('div','row'); r.style.cssText='font-size:11.5px;padding:3px 0;border-bottom:1px dashed #e2e8f0';
+      r.append(el('span','','S'+s.num+' ('+s.ini.slice(8)+'/'+s.ini.slice(5,7)+' → '+s.fin.slice(8)+'/'+s.fin.slice(5,7)+')'), el('span','t-badge '+cls, val));
+      cm.appendChild(r);
+    });
+    gridMes.appendChild(cm);
+  });
+  root.appendChild(gridMes);
+};
+var _histConOperario = abrirModalHistorial;
+abrirModalHistorial = function(){
+  _histConOperario();
+  if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+  var bx = document.querySelector('#modLog .box');
+  if(!bx) return;
+  var sRol = bx.querySelector('select');
+  var bCrear = Array.from(bx.querySelectorAll('button')).find(function(b){return b.textContent.indexOf('+ Crear Usuario')!==-1;});
+  if(!sRol || !bCrear) return;
+
+  sRol.appendChild(new Option('Operario (Técnico)', 'OPERARIO'));
+  var sPersVinc = el('select','inp-sm'); sPersVinc.style.display = 'none';
+  sPersVinc.appendChild(new Option('-- Vincular ficha técnico --',''));
+  pst.personal.forEach(function(p){ sPersVinc.appendChild(new Option(p.n + ' [' + (p.taller||'Cierre') + ']', p.id)); });
+  sRol.parentNode.insertBefore(sPersVinc, bCrear);
+
+  sRol.onchange = function(){ sPersVinc.style.display = (this.value === 'OPERARIO') ? 'inline-block' : 'none'; };
+  var _oldCrear = bCrear.onclick;
+  bCrear.onclick = function(){
+    if(sRol.value === 'OPERARIO' && !sPersVinc.value) return msg('Selecciona la ficha del técnico a vincular');
+    var lenAntes = listaUsuarios.length;
+    _oldCrear();
+    if(listaUsuarios.length > lenAntes && sRol.value === 'OPERARIO'){
+      listaUsuarios[listaUsuarios.length - 1].pid = sPersVinc.value;
+      saveUsuarios(); abrirModalHistorial();
+    }
+  };
+};
+
+var _vacConOperario = renderTurnosAusencias;
+renderTurnosAusencias = function(root){
+  _vacConOperario(root);
+  var isOp = (usuarioActivo && usuarioActivo.rol === 'OPERARIO');
+  var sels = root.querySelectorAll('.box select');
+  if(isOp && sels.length >= 2){
+    if(usuarioActivo.pid){ sels[0].value = usuarioActivo.pid; sels[0].disabled = true; }
+    Array.from(sels[1].options).forEach(function(opt){ if(opt.value === 'B') opt.disabled = true; });
+  }
+
+  var btnG = root.querySelector('.box .btn.b2');
+  if(btnG){
+    var _oldClickVac = btnG.onclick;
+    btnG.onclick = function(){
+      var lenA = pst.ausencias.length;
+      _oldClickVac();
+      if(pst.ausencias.length > lenA && isOp){
+        pst.ausencias[pst.ausencias.length - 1].estado = 'PENDIENTE';
+        savePortal(); renderApp();
+        msg('Solicitud enviada como ⏳ Pendiente de aprobación', true);
+      }
+    };
+  }
+
+  root.querySelectorAll('.fila-tec').forEach(function(fila){
+    var txtF = fila.textContent;
+    var ausMatch = (pst.ausencias||[]).find(function(a){
+      var p = pst.personal.find(function(x){return x.id===a.pid;});
+      return p && txtF.indexOf(p.n)!==-1 && txtF.indexOf(a.ini)!==-1;
+    });
+    if(ausMatch && ausMatch.estado === 'PENDIENTE'){
+      fila.style.background = '#fef9c3';
+      fila.style.borderLeft = '4px solid #d97706';
+      var bPend = el('span','t-badge t-M','⏳ Pendiente');
+      fila.firstElementChild.appendChild(bPend);
+      if(usuarioActivo && (usuarioActivo.rol==='ADMIN' || usuarioActivo.rol==='EDITOR')){
+        var bAp = el('button','btn b2','✅ Aprobar'); bAp.style.padding='2px 6px';
+        bAp.onclick = function(){ pushUndoT(); delete ausMatch.estado; registrarMovimiento('Vacaciones','Aprobada solicitud de '+ausMatch.ini); renderApp(); msg('Solicitud aprobada',true); };
+        fila.lastElementChild.insertBefore(bAp, fila.lastElementChild.firstChild);
+      }
+    }
+  });
+};
+
+var _appConOperario = renderApp;
+renderApp = function(){
+  _appConOperario();
+  if(usuarioActivo && usuarioActivo.rol === 'OPERARIO'){
+    document.querySelectorAll('.tab-btn').forEach(function(tb){
+      var t = tb.textContent;
+      if(t.indexOf('Equidad')!==-1 || t.indexOf('Ajustes')!==-1) tb.style.display = 'none';
+    });
+    if(subVistaTurnos === 'SEMANAL'){
+      document.querySelectorAll('.fila-tec select').forEach(function(s){ s.disabled = true; });
+    }
+  }
+};
+renderApp();
 
 </script>
 </body>
