@@ -1667,9 +1667,9 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
 
  (function(){
-  var _matVisualParcial = renderTurnos;
+   var _matExacta = renderTurnos;
   renderTurnos = function(root){
-    _matVisualParcial(root);
+    _matExacta(root);
     if(subVistaTurnos !== 'MATRIZ') return;
 
     var vis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
@@ -1681,17 +1681,30 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
       pst.semanas.forEach(function(s, sIdx){
         var td = tr.children[sIdx + 1];
         if(!td) return;
-        var est = estadoPersonaEnSemana(p, s);
-        if(est.tipo === 'PARCIAL'){
-          var turnoBase = s.asig[p.id] || '';
-          var esVac = est.txt.indexOf('Vac') !== -1;
-          var colorPill = esVac ? '#16a34a' : '#0284c7';
-          var bgSuave = esVac ? '#dcfce7' : '#e0f2fe';
-          td.style.background = bgSuave;
-          td.style.border = '1.5px dashed ' + colorPill;
-          td.style.padding = '2px 3px';
-          td.title = p.n + ' · Turno ' + turnoBase + ' (' + est.txt + ')';
-          td.innerHTML = '<b>' + turnoBase + '</b> <span style="background:' + colorPill + ';color:#fff;border-radius:3px;padding:0 3px;font-size:9px;font-weight:800">' + est.dias + (esVac ? 'V' : 'L') + '</span>';
+        var aSem = pst.ausencias.filter(function(a){return a.pid===p.id && a.ini<=s.fin && a.fin>=s.ini;});
+        if(!aSem.length) return;
+
+        var dLab = 0;
+        aSem.forEach(function(a){
+          var iMax = a.ini > s.ini ? a.ini : s.ini;
+          var fMin = a.fin < s.fin ? a.fin : s.fin;
+          dLab += contarDiasLaborables(iMax, fMin);
+        });
+        if(dLab <= 0) return;
+
+        var turnoReal = s.asig[p.id] || '';
+        var tipoA = aSem[0].tipo;
+        if(dLab >= 5){
+          td.textContent = tipoA;
+          td.style.background = coloresMatriz[tipoA] || (tipoA==='V'?'#dcfce7':'#ccfbf1');
+          td.style.border = '1px solid #cbd5e1';
+        } else {
+          var esVac = tipoA === 'V';
+          var colB = esVac ? '#16a34a' : '#0284c7';
+          td.style.background = esVac ? '#dcfce7' : '#e0f2fe';
+          td.style.border = '1.5px dashed ' + colB;
+          td.style.padding = '2px';
+          td.innerHTML = '<b>' + turnoReal + '</b> <span style="background:' + colB + ';color:#fff;border-radius:3px;padding:0 3px;font-size:9px;font-weight:800">' + dLab + tipoA + '</span>';
         }
       });
     });
