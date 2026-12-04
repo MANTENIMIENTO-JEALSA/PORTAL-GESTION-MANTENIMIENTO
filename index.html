@@ -4072,6 +4072,117 @@ setInterval(function(){
   restaurarYSincronizar();
 })();
 </script>
+<script>
+(function(){
+  var DB_U = "https://firebasedatabase.app";
+
+  function permsPorDefecto(rol){
+    if(rol === 'ADMIN') return {turnos:true, vac:true, plan:true, rep:true, taller:'TODOS'};
+    if(rol === 'EDITOR') return {turnos:true, vac:true, plan:true, rep:true, taller:'TODOS'};
+    return {turnos:false, vac:false, plan:false, rep:false, taller:'TODOS'};
+  }
+  function getPerms(u){
+    if(!u) return {turnos:false, vac:false, plan:false, rep:false, taller:'TODOS'};
+    if(u.rol === 'ADMIN') return {turnos:true, vac:true, plan:true, rep:true, taller:'TODOS'};
+    return Object.assign(permsPorDefecto(u.rol), u.perms || {});
+  }
+  function guardarUsuariosNube(){
+    localStorage.setItem('bodion_users_v1', JSON.stringify(listaUsuarios));
+    fetch(DB_U, {method:'PUT', body:JSON.stringify(listaUsuarios)}).catch(function(){});
+  }
+
+  setInterval(function(){
+    if(typeof usuarioActivo !== 'undefined' && usuarioActivo){
+      fetch(DB_U + "?t=" + Date.now()).then(function(r){return r.json();}).then(function(d){
+        if(Array.isArray(d) && d.length){
+          listaUsuarios = d;
+          var uAct = listaUsuarios.find(function(u){ return u.id === usuarioActivo.id && u.pin === usuarioActivo.pin && !u.pausado; });
+          if(!uAct){
+            usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+            renderApp(); msg('🔒 Tu acceso ha sido pausado, revocado o cambió el PIN');
+          } else {
+            usuarioActivo = uAct;
+            sessionStorage.setItem('bodion_ses_usr', JSON.stringify(uAct));
+          }
+        }
+      }).catch(function(){});
+    }
+  }, 10000);
+
+  var _pushConPerms = pushUndoT;
+  pushUndoT = function(){
+    if(!usuarioActivo){ msg('🔒 Pulsa "Solo Lectura" e introduce tu PIN para editar'); throw 'locked'; }
+    var pr = getPerms(usuarioActivo);
+    if(moduloActivo === 'TURNOS'){
+      if(subVistaTurnos === 'AUSENCIAS'){
+        if(usuarioActivo.rol !== 'OPERARIO' && !pr.vac){ msg('⛔ No tienes permiso para modificar Vacaciones/Bajas'); throw 'locked'; }
+      } else if(!pr.turnos){
+        msg('⛔ No tienes permiso para modificar Turnos/Plantilla'); throw 'locked';
+      }
+      if(pr.taller && pr.taller !== 'TODOS' && talleresActivos.some(function(t){return t !== pr.taller;})){
+        msg('⛔ Solo tienes permiso de edición en el taller: ' + pr.taller); throw 'locked';
+      }
+    }
+    _pushConPerms();
+  };
+
+  var _histPermisosGranulares = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histPermisosGranulares();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+    var uBox = bx.querySelector('div[style*="background:#f8fafc"]');
+    if(!uBox) return;
+
+    var rows = Array.from(uBox.querySelectorAll('.row')).slice(1);
+    listaUsuarios.forEach(function(u, idx){
+      var rU = rows[idx]; if(!rU) return;
+      var cBtns = rU.lastElementChild; if(!cBtns) return;
+      cBtns.innerHTML = ''; cBtns.style.cssText = 'display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+      if(!u.perms) u.perms = permsPorDefecto(u.rol);
+
+      var sRolU = el('select','inp-sm');
+      [['ADMIN','Admin'],['EDITOR','Editor'],['OPERARIO','Operario']].forEach(function(ro){
+        var o = new Option(ro[1], ro[0]); if(u.rol === ro[0]) o.selected = true; sRolU.appendChild(o);
+      });
+      if(u.id === 'u1') sRolU.disabled = true;
+      sRolU.onchange = function(){ u.rol = this.value; u.perms = permsPorDefecto(this.value); guardarUsuariosNube(); abrirModalHistorial(); msg('Rol actualizado: '+u.nom,true); };
+
+      var bPin = el('button','btn b8','🔑 PIN'); bPin.style.padding = '2px 6px';
+      bPin.onclick = function(){
+        var np = prompt('Nuevo PIN para ' + u.nom + ':', u.pin);
+        if(!np || !np.trim()) return;
+        if(listaUsuarios.some(function(x){return x.id !== u.id && x.pin === np.trim();})) return msg('Ese PIN ya está en uso');
+        u.pin = np.trim(); guardarUsuariosNube(); abrirModalHistorial(); msg('PIN actualizado',true);
+      };
+      cBtns.append(sRolU, bPin);
+
+      if(u.id !== 'u1'){
+        var bPausa = el('button','btn '+(u.pausado?'b6':'b5'), u.pausado?'▶ Activar':'⏸️ Pausar'); bPausa.style.padding='2px 6px';
+        bPausa.onclick = function(){ u.pausado = !u.pausado; guardarUsuariosNube(); abrirModalHistorial(); };
+        var bDel = el('button','btn b4','🗑️'); bDel.style.cssText='display:inline-block!important;padding:2px 6px';
+        bDel.onclick = function(){ if(confirm('⚠️ ¿Eliminar definitivamente a '+u.nom+'?')){ listaUsuarios.splice(idx,1); guardarUsuariosNube(); abrirModalHistorial(); }};
+        cBtns.append(bPausa, bDel);
+
+        var pBar = el('div'); pBar.style.cssText = 'width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:4px 0 6px 14px;font-size:11px;color:#334155';
+        [['turnos','📅 Turnos'],['vac','🏖️ Vacac.'],['plan','📆 Plan/Parada'],['rep','🔩 Rep/Tel']].forEach(function(pm){
+          var lbl = el('label'); lbl.style.cssText = 'display:inline-flex;align-items:center;gap:2px;cursor:pointer';
+          var chk = el('input'); chk.type = 'checkbox'; chk.checked = !!u.perms[pm[0]];
+          chk.onchange = function(){ u.perms[pm[0]] = this.checked; guardarUsuariosNube(); msg('Permiso actualizado',true); };
+          lbl.append(chk, el('span','',pm[1])); pBar.appendChild(lbl);
+        });
+        var sTalU = el('select','inp-sm'); sTalU.style.fontSize = '10.5px';
+        sTalU.appendChild(new Option('🌐 Todos talleres','TODOS'));
+        TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'){ var o=new Option('Solo '+t,t); if(u.perms.taller===t)o.selected=true; sTalU.appendChild(o); }});
+        sTalU.onchange = function(){ u.perms.taller = this.value; guardarUsuariosNube(); msg('Taller asignado a '+u.nom,true); };
+        pBar.appendChild(sTalU);
+        rU.parentNode.insertBefore(pBar, rU.nextSibling);
+      }
+    });
+  };
+})();
+</script>
 
 </body>
 </html>
