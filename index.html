@@ -1647,6 +1647,40 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   renderApp();
 })();
 
+(function(){
+  function corregirFechas52Semanas(){
+    if(!pst || !Array.isArray(pst.semanas)) return;
+    var y = 2027, m = 0, d = 4;
+    pst.semanas.forEach(function(s, i){
+      var f1 = new Date(y, m, d + i * 7);
+      var f2 = new Date(y, m, d + i * 7 + 6);
+      s.ini = f1.getFullYear() + '-' + String(f1.getMonth()+1).padStart(2,'0') + '-' + String(f1.getDate()).padStart(2,'0');
+      s.fin = f2.getFullYear() + '-' + String(f2.getMonth()+1).padStart(2,'0') + '-' + String(f2.getDate()).padStart(2,'0');
+    });
+  }
+
+  corregirFechas52Semanas();
+  var _normConFechasExactas = normalizarPst;
+  normalizarPst = function(){
+    _normConFechasExactas();
+    corregirFechas52Semanas();
+  };
+
+  var _matLimpiaParcial = renderTurnos;
+  renderTurnos = function(root){
+    _matLimpiaParcial(root);
+    if(subVistaTurnos === 'MATRIZ'){
+      root.querySelectorAll('table.mat-t td').forEach(function(td){
+        if(td.textContent === 'PARCIAL'){
+          td.textContent = 'M*';
+          td.title = 'Semana con algún día suelto de vacaciones o libre';
+          td.style.background = '#fef9c3';
+        }
+      });
+    }
+  };
+  renderApp();
+})();
 
 </script>
 </body>
