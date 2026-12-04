@@ -3983,6 +3983,95 @@ setInterval(function(){
   }
 }, 400);
 </script>
+<script>
+(function(){
+  var DB = "https://firebasedatabase.app";
+  var KEY_MIRROR = "bodion_espejo_blindado_v3";
+  var _guardandoAhora = false;
+
+  FB_TURNOS = DB + "turnos2027.json";
+  FB_REPUESTOS = DB + "repuestos_bodion.json";
+  FB_AGENDA = DB + "agenda_bodion.json";
+  FB_USERS = DB + "usuarios_bodion.json";
+  FB_LOG = DB + "historial_bodion.json";
+  FB_BKP_FULL = DB + "backups_integrales";
+
+  var _origFetch = window.fetch;
+  window.fetch = function(url, opts){
+    var u = String(url || "");
+    if(u.indexOf("firebasedatabase.app") !== -1 && u.indexOf("mantenimiento-jealsa") === -1){
+      u = u.replace("https://firebasedatabase.app", DB.slice(0,-1));
+      if(u === DB.slice(0,-1) || u.indexOf(".json") === -1) return Promise.resolve(new Response("null"));
+    }
+    if(opts && opts.method === "PUT" && u.indexOf("turnos2027.json") !== -1){
+      if(!window._nubeListaIndex) return Promise.resolve(new Response("null"));
+      try{
+        var bodyObj = JSON.parse(opts.body);
+        var esVacia = (!bodyObj.ausencias || bodyObj.ausencias.length === 0) &&
+                      (!bodyObj.semanas || !bodyObj.semanas.some(function(s){return s.guardia || s.nota || (s.apoyos && s.apoyos.length);}));
+        if(esVacia && window._habiaDatosEnNube){
+          return Promise.resolve(new Response("null"));
+        }
+      }catch(e){}
+      _guardandoAhora = true;
+      return _origFetch(u, opts).finally(function(){ _guardandoAhora = false; });
+    }
+    return _origFetch(u, opts);
+  };
+
+  window.addEventListener("beforeunload", function(e){
+    if(_guardandoAhora){ e.preventDefault(); e.returnValue = ""; }
+  });
+
+  var _saveCore = savePortal;
+  savePortal = function(){
+    if(!window._nubeListaIndex) return;
+    try{
+      var snap = JSON.stringify(pst);
+      localStorage.setItem(CLAVE_PORTAL, snap);
+      localStorage.setItem(KEY_MIRROR, snap);
+    }catch(e){}
+    _saveCore();
+  };
+
+  function restaurarYSincronizar(){
+    try{
+      var esp = localStorage.getItem(KEY_MIRROR) || localStorage.getItem(CLAVE_PORTAL);
+      if(esp){
+        var loc = JSON.parse(esp);
+        if(loc && Array.isArray(loc.semanas) && loc.semanas.length > 0){
+          pst = loc; normalizarPst();
+        }
+      }
+    }catch(e){}
+
+    _origFetch(FB_TURNOS + "?t=" + Date.now(), {cache: "no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && Array.isArray(d.semanas) && d.semanas.length > 0 && Array.isArray(d.personal) && d.personal.length > 0){
+          window._habiaDatosEnNube = true;
+          _fbTLast = JSON.stringify(d);
+          pst = d;
+          normalizarPst();
+          try{
+            localStorage.setItem(CLAVE_PORTAL, _fbTLast);
+            localStorage.setItem(KEY_MIRROR, _fbTLast);
+          }catch(e){}
+        }
+        window._nubeListaIndex = true;
+        _fbTBlock = true;
+        renderApp();
+        _fbTBlock = false;
+      })
+      .catch(function(){
+        window._nubeListaIndex = true;
+        renderApp();
+      });
+  }
+
+  restaurarYSincronizar();
+})();
+</script>
 
 </body>
 </html>
