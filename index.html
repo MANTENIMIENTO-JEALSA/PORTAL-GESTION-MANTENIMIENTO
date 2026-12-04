@@ -1112,10 +1112,20 @@ renderRepuestos = function(root){
   }
 };
 renderApp();
-if(window.location.search.indexOf('mod=TURNOS') !== -1){
-  moduloActivo = 'TURNOS';
-  renderApp();
-}
+(function(){
+  function activarTurnosSiUrl(){
+    if(window.location.search.indexOf('mod=TURNOS') !== -1 || window.location.hash.indexOf('TURNOS') !== -1){
+      moduloActivo = 'TURNOS';
+      renderApp();
+    }
+  }
+  activarTurnosSiUrl();
+  var _syncConUrl = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConUrl(av);
+    activarTurnosSiUrl();
+  };
+})();
 
 </script>
 </body>
