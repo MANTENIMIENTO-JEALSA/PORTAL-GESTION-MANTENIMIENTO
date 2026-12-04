@@ -1405,6 +1405,159 @@ renderApp();
   };
   renderApp();
 })();
+(function(){
+  window._cardFormOpen = {};
+
+  sincronizarTodo = function(avisar){
+    Promise.all([
+      fetch(DB_BASE+"turnos2027.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
+      fetch(DB_BASE+"usuarios_bodion.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
+      fetch(DB_BASE+"repuestos_bodion.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
+      fetch(DB_BASE+"agenda_bodion.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
+      fetch(DB_BASE+"historial_bodion.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;})
+    ]).then(function(res){
+      var cambio = false;
+      if(res[0] && Array.isArray(res[0].semanas) && res[0].semanas.length===52 && Array.isArray(res[0].personal) && res[0].personal.length>=40){
+        var j = JSON.stringify(res[0]);
+        if(j !== _lastTurnosStr){ _lastTurnosStr = j; pst = res[0]; normalizarPst(); cambio = true; }
+      }
+      if(Array.isArray(res[1]) && res[1].length && JSON.stringify(res[1]) !== JSON.stringify(listaUsuarios)){ listaUsuarios = res[1]; cambio = true; }
+      if(Array.isArray(res[2]) && JSON.stringify(res[2]) !== JSON.stringify(repuestosLista)){ repuestosLista = res[2]; cambio = true; }
+      if(Array.isArray(res[3]) && JSON.stringify(res[3]) !== JSON.stringify(agendaContactos)){ agendaContactos = res[3]; cambio = true; }
+      if(Array.isArray(res[4])) logMovs = res[4];
+      _nubeLista = true;
+      if((cambio || avisar) && !document.querySelector('input:focus,select:focus')) renderApp();
+      if(avisar) msg('Datos sincronizados correctamente', true);
+    });
+  };
+
+  var _vacRedesign = renderTurnos;
+  renderTurnos = function(root){
+    _vacRedesign(root);
+    if(subVistaTurnos !== 'VAC') return;
+    var oldGrid = root.querySelector('.grid'); if(oldGrid) oldGrid.remove();
+var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length > 3) oldForm.remove();
+
+
+    var isOp = (usuarioActivo && usuarioActivo.rol === 'OPERARIO');
+    var persVis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
+    var grid = el('div','grid');
+
+    persVis.forEach(function(p){
+      var sal = saldoPersona(p), card = el('div','card');
+      card.style.cssText = 'border-top:4px solid #0284c7;box-shadow:0 2px 6px rgba(0,0,0,0.06);gap:8px';
+
+      var head = el('div'); head.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px';
+      var infoL = el('div');
+      infoL.innerHTML = '<div style="font-weight:800;font-size:14px;color:#0f172a">'+p.n+'</div><div style="font-size:11px;color:#64748b;margin-bottom:5px">'+(p.taller||'Cierre')+'</div>';
+      var salPills = el('div'); salPills.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+      salPills.innerHTML = '<span class="t-badge t-V">Vac: '+sal.vacRest+'/'+sal.vacTot+'</span><span class="t-badge t-L">Lib: '+sal.libRest+'/'+sal.libTot+'</span>';
+      infoL.appendChild(salPills);
+
+      var colBtns = el('div'); colBtns.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:112px';
+      var abTipo = window._cardFormOpen[p.id] || '';
+      [
+        {k:'V', lbl:'🏖️ + Vacaciones', bg:'#16a34a'},
+        {k:'L', lbl:'📅 + Día Libre', bg:'#0d9488'},
+        {k:'B', lbl:'🏥 + Baja', bg:'#64748b'}
+      ].forEach(function(bt){
+        var b = el('button','btn', abTipo===bt.k ? '▲ Cerrar' : bt.lbl);
+        b.style.cssText = 'background:'+(abTipo===bt.k?'#334155':bt.bg)+';padding:4px 8px;font-size:11px;text-align:left;border-radius:5px';
+        b.onclick = function(){ window._cardFormOpen[p.id] = (abTipo===bt.k) ? '' : bt.k; renderApp(); };
+        colBtns.appendChild(b);
+      });
+      head.append(infoL, colBtns); card.appendChild(head);
+
+      if(abTipo){
+        var fBox = el('div');
+        fBox.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px;font-size:11.5px';
+        var rF = el('div'); rF.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center';
+        var i1 = el('input','inp-sm'); i1.type='date'; i1.value='2027-07-05';
+        var i2 = el('input','inp-sm'); i2.type='date'; i2.value='2027-07-11';
+        rF.append(el('span','','Del:'), i1, el('span','','al:'), i2);
+        var iMot = el('input','inp-sm'); iMot.placeholder='Motivo baja (ej. Gripe, Operación...)';
+        if(abTipo === 'B') fBox.appendChild(iMot);
+        fBox.appendChild(rF);
+
+        var bSave = el('button','btn b1','💾 Guardar ' + (abTipo==='V'?'Vacaciones':(abTipo==='L'?'Día Libre':'Baja')));
+        bSave.onclick = function(){
+          if(abTipo === 'B'){
+            pushUndoT(); p.bajas.push({id:'b'+Date.now(), motivo:iMot.value.trim()||'Baja médica', ini:i1.value, fin:i2.value});
+            window._cardFormOpen[p.id] = ''; guardarTurnosNube(); registrarMovimiento('Bajas', p.n+' ('+i1.value+'→'+i2.value+')'); renderApp(); return msg('Baja registrada',true);
+          }
+          var d = contarDiasLaborables(i1.value, i2.value); if(d<=0) return msg('Revisa las fechas');
+          var mots = [];
+          if((p.tipo||'PROPIO')==='PROPIO'){
+            if(abTipo==='V' && d>sal.vacRest) mots.push('Solo le quedan '+sal.vacRest+' días de vacaciones.');
+            if(abTipo==='L' && d>sal.libRest) mots.push('Solo le quedan '+sal.libRest+' días libres.');
+          }
+          var cfg = getConfigTaller(p.taller);
+          pst.semanas.forEach(function(s){
+            if(i1.value<=s.fin && i2.value>=s.ini){
+              var ya = pst.personal.filter(function(x){return x.taller===p.taller && ['V','L'].indexOf(estadoPersonaEnSemana(x,s).tipo)!==-1;});
+              if(ya.length>=cfg.maxAus) mots.push('S'+s.num+': cupo lleno en '+p.taller+' ('+ya.length+'/'+cfg.maxAus+').');
+            }
+          });
+          if(mots.length){
+            if(usuarioActivo && usuarioActivo.rol==='ADMIN'){ if(!confirm('🚫 BLOQUEO:\n• '+mots.join('\n• ')+'\n\n¿Forzar como ADMIN?')) return; }
+            else { alert('🚫 NO SE PUEDE GRABAR:\n• '+mots.join('\n• ')); return; }
+          }
+          pushUndoT();
+          pst.ausencias.push({id:'au'+Date.now(), pid:p.id, tipo:abTipo, ini:i1.value, fin:i2.value, dias:d, estado:isOp?'PENDIENTE':''});
+          window._cardFormOpen[p.id] = ''; guardarTurnosNube(); registrarMovimiento('Vacaciones', p.n+' ('+abTipo+' '+d+'d)'); renderApp(); msg('Guardado ('+d+'d)',true);
+        };
+        fBox.appendChild(bSave); card.appendChild(fBox);
+      }
+
+      var vacs = pst.ausencias.filter(function(a){return a.pid===p.id && a.tipo==='V';});
+      var libs = pst.ausencias.filter(function(a){return a.pid===p.id && a.tipo==='L';});
+      var bajs = p.bajas || [];
+
+      [
+        {tit:'🏖️ Vacaciones', list:vacs, bg:'#f0fdf4', br:'#86efac', col:'#166534', isBaja:false},
+        {tit:'📅 Días Libres', list:libs, bg:'#f0fdfa', br:'#5eead4', col:'#115e59', isBaja:false},
+        {tit:'🚫 Bajas Médicas', list:bajs, bg:'#fef2f2', br:'#fca5a5', col:'#991b1b', isBaja:true}
+      ].forEach(function(sec){
+        if(!sec.list.length) return;
+        var boxS = el('div');
+        boxS.style.cssText = 'background:'+sec.bg+';border:1px solid '+sec.br+';border-radius:6px;padding:6px 8px;font-size:11.5px;color:'+sec.col;
+        boxS.appendChild(el('div','',sec.tit+' ('+sec.list.length+')')).style.fontWeight='800';
+        sec.list.forEach(function(item){
+          var r = el('div','row'); r.style.cssText = 'margin-top:4px;padding-top:3px;border-top:1px dashed '+sec.br;
+          var txt = sec.isBaja ? (item.motivo+': '+item.ini+' → '+item.fin) : ((item.estado==='PENDIENTE'?'⏳ ':'')+item.ini+' → '+item.fin+' ('+item.dias+'d)');
+          var acc = el('div'); acc.style.cssText = 'display:flex;gap:3px';
+          if(!sec.isBaja && item.estado==='PENDIENTE' && usuarioActivo && usuarioActivo.rol!=='OPERARIO'){
+            var bAp = el('button','btn b2','✅'); bAp.style.padding='1px 5px';
+            bAp.onclick = function(){ pushUndoT(); delete item.estado; guardarTurnosNube(); renderApp(); };
+            acc.appendChild(bAp);
+          }
+          if(!sec.isBaja){
+            var bEd = el('button','btn b8','✏️'); bEd.style.padding='1px 5px';
+            bEd.onclick = function(){
+              var ni=prompt('Inicio:',item.ini); if(!ni)return; var nf=prompt('Fin:',item.fin); if(!nf)return;
+              var nd=prompt('Días:',contarDiasLaborables(ni,nf));
+              pushUndoT(); item.ini=ni; item.fin=nf; item.dias=parseFloat(nd)||contarDiasLaborables(ni,nf); guardarTurnosNube(); renderApp();
+            };
+            acc.appendChild(bEd);
+          }
+          var bDl = el('button','btn b4','×'); bDl.style.padding='1px 5px';
+          bDl.onclick = function(){
+            pushUndoT();
+            if(sec.isBaja) p.bajas = p.bajas.filter(function(x){return x.id!==item.id;});
+            else pst.ausencias = pst.ausencias.filter(function(x){return x.id!==item.id;});
+            guardarTurnosNube(); renderApp();
+          };
+          acc.appendChild(bDl); r.append(el('span','',txt), acc); boxS.appendChild(r);
+        });
+        card.appendChild(boxS);
+      });
+
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  };
+  renderApp();
+})();
 
 </script>
 </body>
