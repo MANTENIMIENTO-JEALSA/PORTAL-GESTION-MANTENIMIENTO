@@ -1291,6 +1291,48 @@ draw();
 })();
 
 </script>
+<style>
+@media (max-width:768px){
+  .card.zona-plegada > *:not(:first-child){display:none!important}
+  .card > div:first-child{cursor:pointer}
+}
+</style>
+<script>
+(function(){
+  if(window.innerWidth > 768) return;
+  var todasPlegadas = false;
+
+  setInterval(function(){
+    var barBus = document.getElementById('barraBusqueda');
+    if(barBus && !document.getElementById('btnPlegarTodasMob')){
+      var bPl = el('button','btn b5 no-p','➖ Plegar zonas');
+      bPl.id = 'btnPlegarTodasMob';
+      bPl.onclick = function(){
+        todasPlegadas = !todasPlegadas;
+        this.textContent = todasPlegadas ? '➕ Desplegar zonas' : '➖ Plegar zonas';
+        document.querySelectorAll('#zonas .card').forEach(function(c){
+          if(todasPlegadas) c.classList.add('zona-plegada');
+          else c.classList.remove('zona-plegada');
+        });
+      };
+      barBus.appendChild(bPl);
+    }
+
+    document.querySelectorAll('#zonas .card').forEach(function(c){
+      if(c.dataset.plegReady) return;
+      c.dataset.plegReady = '1';
+      var head = c.firstElementChild;
+      if(head){
+        head.onclick = function(ev){
+          if(ev.target.tagName === 'BUTTON' || ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
+          c.classList.toggle('zona-plegada');
+        };
+      }
+    });
+  }, 400);
+})();
+</script>
+
 </body>
 </html>
 

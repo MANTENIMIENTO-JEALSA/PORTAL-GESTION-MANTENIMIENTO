@@ -1143,5 +1143,36 @@ renderPanel();
 })();
 
 </script>
+<script>
+(function(){
+  if(window.innerWidth > 768) return;
+  var soloMesActualMob = true;
+  var mAct = new Date().getMonth();
+  var mSig = (mAct + 1) % 12;
+
+  setInterval(function(){
+    var calGrid = document.querySelector('.cal-grid');
+    if(!calGrid) return;
+    var mesesCards = calGrid.children;
+    if(mesesCards.length < 12) return;
+
+    if(!document.getElementById('btnMobMesToggle')){
+      var bM = el('button','btn b8 no-p','📅 Ver los 12 meses');
+      bM.id = 'btnMobMesToggle';
+      bM.style.cssText = 'width:100%;margin-bottom:8px;padding:8px';
+      bM.onclick = function(){
+        soloMesActualMob = !soloMesActualMob;
+        this.textContent = soloMesActualMob ? '📅 Ver los 12 meses' : '🎯 Ver solo mes actual + siguiente';
+      };
+      calGrid.parentNode.insertBefore(bM, calGrid);
+    }
+
+    for(var i = 0; i < mesesCards.length; i++){
+      mesesCards[i].style.display = (!soloMesActualMob || i === mAct || i === mSig) ? '' : 'none';
+    }
+  }, 350);
+})();
+</script>
+
 </body>
 </html>

@@ -3940,6 +3940,47 @@ setInterval(function(){
   }
 }, 400);
 </script>
+<style>
+@media (max-width:768px){
+  body:not(.mob-talleres-open) #appRoot > .box:first-child > div:nth-child(2){display:none!important}
+  .card .r-edit-mob{display:none!important}
+  .card.abierta-mob .r-edit-mob{display:flex!important}
+}
+</style>
+<script>
+setInterval(function(){
+  if(window.innerWidth > 768) return;
+  if(moduloActivo === 'TURNOS'){
+    var b1 = document.querySelector('#appRoot > .box:first-child');
+    if(b1 && !document.getElementById('btnMobTalToggle')){
+      var r1 = b1.firstElementChild;
+      var bt = el('button','btn b8 no-p','🏭 ' + talleresActivos.join('+') + ' ▼');
+      bt.id = 'btnMobTalToggle';
+      bt.onclick = function(){
+        document.body.classList.toggle('mob-talleres-open');
+        var op = document.body.classList.contains('mob-talleres-open');
+        this.textContent = '🏭 ' + talleresActivos.join('+') + (op ? ' ▲' : ' ▼');
+      };
+      if(r1) r1.insertBefore(bt, r1.firstChild);
+    }
+    if(subVistaTurnos === 'AUSENCIAS'){
+      document.querySelectorAll('#appRoot .grid .card').forEach(function(card){
+        if(card.dataset.mobReady) return;
+        card.dataset.mobReady = '1';
+        var r1 = card.children[1], r2 = card.children[2];
+        if(r1) r1.classList.add('r-edit-mob');
+        if(r2) r2.classList.add('r-edit-mob');
+        var topBtns = card.querySelector('.row > div:last-child');
+        if(topBtns){
+          var bCog = el('button','btn b5','⚙️'); bCog.style.marginRight='4px';
+          bCog.onclick = function(){ card.classList.toggle('abierta-mob'); };
+          topBtns.insertBefore(bCog, topBtns.firstChild);
+        }
+      });
+    }
+  }
+}, 400);
+</script>
 
 </body>
 </html>
