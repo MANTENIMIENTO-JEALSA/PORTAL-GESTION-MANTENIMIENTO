@@ -3899,6 +3899,47 @@ renderApp();
   }, 300);
 })();
 </script>
+<style>
+@media (max-width:768px){
+  .container{padding:6px 6px 68px 6px!important}
+  .box,.card{padding:7px 8px!important;margin-bottom:7px!important}
+  .box .btn{padding:4px 7px!important;font-size:11px!important}
+  .tabs{padding:5px!important;gap:4px!important}
+  .tab-btn{padding:5px 8px!important;font-size:11px!important}
+  .fila-tec{flex-direction:row!important;align-items:center!important;justify-content:space-between!important;padding:4px 6px!important;gap:4px!important;font-size:11.5px!important}
+  .fila-tec > div:last-child{width:auto!important;flex-shrink:0!important}
+  .fila-tec select{min-height:28px!important;padding:2px 4px!important;font-size:13px!important;max-width:95px!important}
+  table.mat-t td.nom-fijo{min-width:95px!important;max-width:105px!important;font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.mat-t th,table.mat-t td{padding:3px 4px!important;font-size:10px!important}
+}
+</style>
+<style>
+@media (max-width:768px){
+  body:not(.mob-edit-turnos) .fila-tec select{display:none!important}
+  body:not(.mob-edit-turnos) .fila-tec{display:inline-flex!important;width:auto!important;margin:2px 3px!important;padding:4px 8px!important;border-radius:14px!important;font-size:12px!important}
+  body.mob-edit-turnos .fila-tec{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;width:100%!important;margin:2px 0!important}
+  body.mob-edit-turnos .fila-tec select{display:inline-block!important;width:auto!important;max-width:90px!important;min-height:28px!important;font-size:13px!important}
+}
+</style>
+<script>
+setInterval(function(){
+  if(window.innerWidth <= 768 && moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL'){
+    var navSem = document.querySelectorAll('#appRoot .box')[1];
+    if(navSem && !document.getElementById('btnMobEditT')){
+      var rAcc = navSem.children[1] || navSem;
+      var bEd = el('button','btn b7 no-p','✏️ Editar Turnos');
+      bEd.id = 'btnMobEditT';
+      bEd.onclick = function(){
+        document.body.classList.toggle('mob-edit-turnos');
+        var act = document.body.classList.contains('mob-edit-turnos');
+        this.textContent = act ? '✅ Listo' : '✏️ Editar Turnos';
+        this.className = 'btn ' + (act ? 'b2' : 'b7') + ' no-p';
+      };
+      rAcc.appendChild(bEd);
+    }
+  }
+}, 400);
+</script>
 
 </body>
 </html>
