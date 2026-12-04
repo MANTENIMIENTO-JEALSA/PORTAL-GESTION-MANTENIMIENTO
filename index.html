@@ -4651,7 +4651,31 @@ setInterval(function(){
   };
 })();
 </script>
+<script>
+(function(){
+  var URL_T = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/turnos2027.json";
+  var _fReal = window.fetch;
 
+  pullTurnosFB = function(){};
+  forzarPullNube = function(avisar){
+    _fReal(URL_T + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(d && Array.isArray(d.semanas) && d.semanas.length === 52 && Array.isArray(d.personal) && d.personal.length >= 40){
+        pst = d; normalizarPst(); _fbTLast = JSON.stringify(d);
+        _fbTBlock = true; renderApp(); _fbTBlock = false;
+        if(avisar) msg("Sincronizado (" + d.personal.length + " mecánicos)", true);
+      } else {
+        pst = initPortal(); normalizarPst();
+        var j = JSON.stringify(pst); _fbTLast = j;
+        _fReal(URL_T, {method:"PUT", body:j}).catch(function(){});
+        _fbTBlock = true; renderApp(); _fbTBlock = false;
+        if(avisar) msg("Plantilla de 59 mecánicos restaurada en la nube", true);
+      }
+    }).catch(function(){});
+  };
+
+  forzarPullNube(false);
+})();
+</script>
 
 </body>
 </html>
