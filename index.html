@@ -745,6 +745,363 @@ renderTurnos = function(root){
   }
 };
 renderApp();
+var _semCompleto = renderTurnos;
+renderTurnos = function(root){
+  _semCompleto(root);
+  var bTop = root.querySelector('.box'), r1 = bTop ? bTop.firstElementChild : null;
+  if(r1){
+    var bCfg = el('button','btn b5 no-p', cfgTurnosAbierta ? '⚙️ Ocultar Ajustes ▲' : '⚙️ Mínimos / Puestos ▼');
+    bCfg.onclick = function(){ cfgTurnosAbierta = !cfgTurnosAbierta; renderApp(); };
+    r1.appendChild(bCfg);
+  }
+  if(bTop && cfgTurnosAbierta){
+    var tCfg = talleresActivos[0] || 'Cierre', cObj = getConfigTaller(tCfg);
+    var pAj = el('div','no-p'); pAj.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px';
+    var sT = el('select','inp-sm'); TALLERES_LISTA.forEach(function(t){if(t!=='Responsables'&&t!=='Guardia Emergencias'){var o=new Option('⚙️ '+t,t);if(t===tCfg)o.selected=true;sT.appendChild(o);}});
+    sT.onchange = function(){ talleresActivos = [this.value]; renderApp(); };
+    pAj.appendChild(sT);
+    ['M','T','N'].forEach(function(k){
+      var inp = el('input','inp-num'); inp.type='number'; inp.value=cObj[k];
+      inp.onchange = function(){ pushUndoT(); cObj[k]=parseInt(this.value,10)||0; guardarTurnosNube(); };
+      pAj.append(el('span','','Mín '+k+':'), inp);
+    });
+    var iMax = el('input','inp-num'); iMax.type='number'; iMax.value=cObj.maxAus;
+    iMax.onchange = function(){ pushUndoT(); cObj.maxAus=parseInt(this.value,10)||0; guardarTurnosNube(); };
+    var iNP = el('input','inp-sm'); iNP.placeholder = 'Nuevo puesto ext. '+tCfg+'...'; iNP.style.width='145px';
+    var bAP = el('button','btn b2','+ Puesto');
+    bAP.onclick = function(){
+      if(!iNP.value.trim()) return;
+      if(!PUESTOS_TALLER[tCfg]) PUESTOS_TALLER[tCfg]=[];
+      PUESTOS_TALLER[tCfg].push(iNP.value.trim()); iNP.value='';
+      fetch(DB_BASE+"puestos_taller.json",{method:'PUT',body:JSON.stringify(PUESTOS_TALLER)}); renderApp(); msg('Puesto añadido',true);
+    };
+    pAj.append(el('span','','Máx.Aus:'), iMax, iNP, bAP);
+    (PUESTOS_TALLER[tCfg]||[]).forEach(function(pn,idx){
+      var sp = el('span','t-badge t-M',pn+' ×'); sp.style.cursor='pointer';
+      sp.onclick = function(){ if(confirm('¿Quitar puesto "'+pn+'"?')){ PUESTOS_TALLER[tCfg].splice(idx,1); fetch(DB_BASE+"puestos_taller.json",{method:'PUT',body:JSON.stringify(PUESTOS_TALLER)}); renderApp(); } };
+      pAj.appendChild(sp);
+    });
+    bTop.appendChild(pAj);
+  }
+
+  if(subVistaTurnos === 'SEMANAL'){
+    var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+    var navS = root.querySelectorAll('.box')[1];
+    if(navS){
+      var bWa = el('button','btn b2 no-p','📲 WhatsApp');
+      bWa.onclick = function(){
+        var blqs = [];
+        talleresActivos.forEach(function(tal){
+          if(tal==='Guardia Emergencias'){ blqs.push('*🚨 GUARDIA EMERGENCIAS:* '+(sem.guardia||'Sin asignar')); return; }
+          var ps = pst.personal.filter(function(p){return (p.taller||'Cierre')===tal;}); if(!ps.length) return;
+          var m=[],t=[],n=[],aus=[];
+          ps.forEach(function(p){
+            var e=estadoPersonaEnSemana(p,sem), c=sem.asig[p.id]||'', pue=(sem.puestos&&sem.puestos[p.id])?' → '+sem.puestos[p.id]:'';
+            if(e.tipo!=='OK'&&e.tipo!=='PARCIAL') aus.push(p.n+' ['+e.txt+']');
+            else if(c.indexOf('M')===0) m.push(p.n+pue); else if(c.indexOf('T')===0) t.push(p.n+pue); else if(c.indexOf('N')===0) n.push(p.n+pue);
+          });
+          blqs.push('*🏭 '+tal.toUpperCase()+'*\n  ☀️ M: '+(m.join(', ')||'-')+'\n  🌤️ T: '+(t.join(', ')||'-')+'\n  🌙 N: '+(n.join(', ')||'-')+(aus.length?'\n  🏖️ Aus: '+aus.join(', '):''));
+        });
+        var txt = '*📅 TURNOS MANTENIMIENTO · S'+sem.num+' ('+sem.ini+' al '+sem.fin+')*\n\n'+blqs.join('\n\n')+(sem.guardia?'\n\n*🚨 GUARDIA:* '+sem.guardia:'');
+        if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Turnos copiados para WhatsApp',true);});
+      };
+      var iG = el('input','inp-sm no-p'); iG.placeholder='🚨 Guardia finde...'; iG.value=sem.guardia||''; iG.style.width='150px';
+      iG.onchange = function(){ pushUndoT(); sem.guardia=this.value.trim(); guardarTurnosNube(); msg('Guardia guardada',true); };
+      navS.append(iG, bWa);
+    }
+    root.querySelectorAll('.fila-ext').forEach(function(fila){
+      var nom = fila.querySelector('strong').textContent.replace(' [EXT]','').trim();
+      var pObj = pst.personal.find(function(x){return x.n===nom;}); if(!pObj) return;
+      var sPue = el('select','inp-sm'); sPue.appendChild(new Option('Puesto...',''));
+      (PUESTOS_TALLER[pObj.taller]||['Operario']).forEach(function(pu){var o=new Option(pu,pu);if(sem.puestos[pObj.id]===pu)o.selected=true;sPue.appendChild(o);});
+      sPue.onchange = function(){ pushUndoT(); sem.puestos[pObj.id]=this.value; guardarTurnosNube(); };
+      fila.insertBefore(sPue, fila.lastElementChild);
+    });
+  }
+};
+var _turnosConVacFull = renderTurnos;
+renderTurnos = function(root){
+  _turnosConVacFull(root);
+  if(subVistaTurnos !== 'VAC') return;
+  while(root.children.length > 2) root.removeChild(root.lastChild);
+
+  var boxRes = el('div','box'); boxRes.style.borderLeft = '5px solid #16a34a';
+  var topR = el('div','row'), titR = el('strong','','🗓️ Vistazo Rápido de Vacaciones y Bajas por Mes ' + (vistazoVacAbierto?'▲':'▼'));
+  titR.style.cursor = 'pointer'; titR.onclick = function(){ vistazoVacAbierto = !vistazoVacAbierto; renderApp(); };
+  topR.appendChild(titR); boxRes.appendChild(topR);
+  if(vistazoVacAbierto){
+    var mesesN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    var gm = el('div'); gm.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:8px';
+    mesesN.forEach(function(mn, mi){
+      var its = [];
+      pst.personal.forEach(function(p){
+        if(talleresActivos.indexOf(p.taller)===-1) return;
+        pst.ausencias.filter(function(a){return a.pid===p.id && mi>=(parseInt(a.ini.split('-')[1],10)-1) && mi<=(parseInt(a.fin.split('-')[1],10)-1);}).forEach(function(a){its.push('<b>'+p.n+'</b>: '+a.tipo+' ('+a.ini.slice(5)+'→'+a.fin.slice(5)+')');});
+        (p.bajas||[]).filter(function(b){return mi>=(parseInt((b.ini||'2027-01-01').split('-')[1],10)-1) && mi<=(parseInt((b.fin||'2027-12-31').split('-')[1],10)-1);}).forEach(function(b){its.push('<b>'+p.n+'</b>: 🚫 Baja');});
+      });
+      if(its.length){ var c = el('div','hoy-box'); c.innerHTML = '<strong>🗓️ '+mn+' ('+its.length+')</strong><div>'+its.join('<br>')+'</div>'; gm.appendChild(c); }
+    });
+    boxRes.appendChild(gm);
+  }
+  root.appendChild(boxRes);
+
+  var isOp = (usuarioActivo && usuarioActivo.rol === 'OPERARIO');
+  var persVis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
+  var bForm = el('div','box row');
+  var sP = el('select','inp-sm'); persVis.forEach(function(p){var o=new Option(p.n+' ['+p.taller+']',p.id);if(isOp&&usuarioActivo.pid===p.id)o.selected=true;sP.appendChild(o);});
+  if(isOp && usuarioActivo.pid) sP.disabled = true;
+  var sT = el('select','inp-sm'); sT.append(new Option('🏖️ Vacaciones (V)','V'), new Option('📅 Libres (L)','L'));
+  var i1 = el('input','inp-sm'); i1.type='date'; i1.value='2027-07-05';
+  var i2 = el('input','inp-sm'); i2.type='date'; i2.value='2027-07-11';
+  var bAp = el('button','btn b2','+ Aplicar');
+  bAp.onclick = function(){
+    var pObj = pst.personal.find(function(x){return x.id===sP.value;}), d = contarDiasLaborables(i1.value,i2.value);
+    if(!pObj || d<=0) return msg('Revisa fechas');
+    var sal = saldoPersona(pObj), mots = [];
+    if((pObj.tipo||'PROPIO')==='PROPIO'){
+      if(sT.value==='V' && d>sal.vacRest) mots.push('Solo le quedan '+sal.vacRest+' días de vacaciones.');
+      if(sT.value==='L' && d>sal.libRest) mots.push('Solo le quedan '+sal.libRest+' días libres.');
+    }
+    var cfg = getConfigTaller(pObj.taller);
+    pst.semanas.forEach(function(s){
+      if(i1.value<=s.fin && i2.value>=s.ini){
+        var ya = pst.personal.filter(function(x){return x.taller===pObj.taller && ['V','L'].indexOf(estadoPersonaEnSemana(x,s).tipo)!==-1;});
+        if(ya.length>=cfg.maxAus) mots.push('S'+s.num+': cupo lleno en '+pObj.taller+' ('+ya.length+'/'+cfg.maxAus+').');
+      }
+    });
+    if(mots.length){
+      if(usuarioActivo && usuarioActivo.rol==='ADMIN'){ if(!confirm('🚫 BLOQUEO:\n• '+mots.join('\n• ')+'\n\n¿Forzar como ADMIN?')) return; }
+      else { alert('🚫 NO SE PUEDE GRABAR:\n• '+mots.join('\n• ')); return; }
+    }
+    pushUndoT();
+    pst.ausencias.push({id:'au'+Date.now(),pid:pObj.id,tipo:sT.value,ini:i1.value,fin:i2.value,dias:d,estado:isOp?'PENDIENTE':''});
+    guardarTurnosNube(); registrarMovimiento('Vacaciones',pObj.n+' ('+sT.value+' '+d+'d)'); renderApp(); msg('Guardado ('+d+'d)',true);
+  };
+  bForm.append(sP,sT,i1,i2,bAp); root.appendChild(bForm);
+
+  var grid = el('div','grid');
+  persVis.forEach(function(p){
+    var sal = saldoPersona(p), card = el('div','card');
+    var h = el('div','row'); h.append(el('strong','',p.n+' ['+p.taller+']'), el('span','t-badge t-V','Vac:'+sal.vacRest+' · Lib:'+sal.libRest));
+    card.appendChild(h);
+    var rB = el('div'); rB.style.cssText='display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:11px;background:#fef2f2;padding:5px;border-radius:5px';
+    var iM = el('input','inp-sm'); iM.placeholder='Motivo baja...'; iM.style.width='95px';
+    var b1 = el('input','inp-sm'); b1.type='date'; b1.value='2027-01-04';
+    var b2 = el('input','inp-sm'); b2.type='date'; b2.value='2027-01-10';
+    var bAddB = el('button','btn b4','+ Baja'); bAddB.style.padding='3px 7px';
+    bAddB.onclick = function(){ pushUndoT(); p.bajas.push({id:'b'+Date.now(),motivo:iM.value||'Baja',ini:b1.value,fin:b2.value}); guardarTurnosNube(); renderApp(); };
+    rB.append(iM,b1,b2,bAddB); card.appendChild(rB);
+    (p.bajas||[]).forEach(function(b){
+      var rb = el('div','row'); rb.style.cssText='font-size:11px;background:#fee2e2;padding:3px 6px;border-radius:4px';
+      rb.append(el('span','','🚫 '+b.motivo+': '+b.ini+'→'+b.fin), el('button','btn b4','×'));
+      rb.lastChild.onclick = function(){ pushUndoT(); p.bajas=p.bajas.filter(function(x){return x.id!==b.id;}); guardarTurnosNube(); renderApp(); };
+      card.appendChild(rb);
+    });
+    pst.ausencias.filter(function(a){return a.pid===p.id;}).forEach(function(a){
+      var ra = el('div','row'); ra.style.cssText='font-size:11px;padding:3px 6px;border-bottom:1px dashed #cbd5e1';
+      ra.append(el('span','',(a.estado==='PENDIENTE'?'⏳ ':'')+(a.tipo==='V'?'🏖️ ':'📅 ')+a.ini+'→'+a.fin+' ('+a.dias+'d)'), el('button','btn b4','×'));
+      ra.lastChild.onclick = function(){ pushUndoT(); pst.ausencias=pst.ausencias.filter(function(x){return x.id!==a.id;}); guardarTurnosNube(); renderApp(); };
+      card.appendChild(ra);
+    });
+    grid.appendChild(card);
+  });
+  root.appendChild(grid);
+};
+
+var _turnosConMatFull = renderTurnos;
+renderTurnos = function(root){
+  _turnosConMatFull(root);
+  if(subVistaTurnos !== 'MATRIZ') return;
+  while(root.children.length > 2) root.removeChild(root.lastChild);
+
+  var vis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
+  var topB = el('div','box row no-p');
+  var rAcc = el('div'); rAcc.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap';
+  var bCol = el('button','btn b7','🎨 Editar Colores');
+  bCol.onclick = function(){ editColAbierto = !editColAbierto; renderApp(); };
+  var bEx = el('button','btn b2','📥 Exportar Excel (.xls)');
+  bEx.onclick = function(){
+    var h = '<table border="1"><tr><th>Taller</th><th>Trabajador</th>' + pst.semanas.map(function(s){return '<th>S'+s.num+'</th>';}).join('') + '</tr>';
+    vis.forEach(function(p){
+      h += '<tr><td>'+p.taller+'</td><td><b>'+p.n+'</b></td>' + pst.semanas.map(function(s){
+        var e=estadoPersonaEnSemana(p,s), v=e.tipo!=='OK'?e.tipo:(s.asig[p.id]||'');
+        var bg = coloresMatriz[v.split(' ')[0]]||'#ffffff';
+        return '<td style="background:'+bg+'">'+v+'</td>';
+      }).join('') + '</tr>';
+    });
+    h += '</table>';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+h],{type:'application/vnd.ms-excel;charset=utf-8'}));
+    a.download = 'Cuadrante_52_Semanas_Bodion_2027.xls'; a.click();
+  };
+  rAcc.append(bCol, bEx); topB.append(el('strong','','📊 Matriz 52 Semanas ('+vis.length+' pers.)'), rAcc); root.appendChild(topB);
+
+  if(editColAbierto){
+    var pC = el('div','box row no-p');
+    ['M','T','N','JP','V','L','BAJA'].forEach(function(k){
+      var l = el('label'); l.style.cssText = 'display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700';
+      var ic = el('input'); ic.type='color'; ic.value=coloresMatriz[k]||'#ffffff';
+      ic.onchange = function(){ coloresMatriz[k]=this.value; fetch(DB_BASE+"colores_matriz.json",{method:'PUT',body:JSON.stringify(coloresMatriz)}); renderApp(); };
+      l.append(el('span','',k+':'), ic); pC.appendChild(l);
+    });
+    root.appendChild(pC);
+  }
+
+  var wrap = el('div','box'); wrap.style.overflowX = 'auto';
+  var tbl = el('table','mat-t'), th = el('thead'), trH = el('tr'); trH.appendChild(el('th','','Trabajador'));
+  pst.semanas.forEach(function(s){trH.appendChild(el('th','','S'+s.num));}); th.appendChild(trH); tbl.appendChild(th);
+  var tb = el('tbody');
+  vis.forEach(function(p){
+    var tr = el('tr'); tr.appendChild(el('td','nom-fijo',p.n));
+    pst.semanas.forEach(function(s){
+      var e=estadoPersonaEnSemana(p,s), val=e.tipo!=='OK'?e.tipo:(s.asig[p.id]||'');
+      var td = el('td','',val); td.style.cursor='pointer'; td.style.background = coloresMatriz[val.split(' ')[0]]||'#fff';
+      td.onclick = function(){
+        pushUndoT(); var ord=['M','T','N','N (D-V)','N (L-S)','JP',''];
+        s.asig[p.id] = ord[(ord.indexOf(s.asig[p.id]||'')+1)%ord.length]; guardarTurnosNube(); renderApp();
+      };
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); wrap.appendChild(tbl); root.appendChild(wrap);
+};
+
+renderRepuestos = function(root){
+  var box = el('div','box row no-p');
+  var iM=el('input','inp-sm'); iM.placeholder='Zona / Máquina...'; var iN=el('input','inp-sm'); iN.placeholder='Repuesto / Material...';
+  var iR=el('input','inp-sm'); iR.placeholder='Ref.'; iR.style.width='75px'; var iC=el('input','inp-num'); iC.type='number'; iC.value='1';
+  var iP=el('input','inp-sm'); iP.placeholder='Proveedor...'; var sE=el('select','inp-sm');
+  ['🔴 Pendiente pedir','🟡 Pedido / En tránsito','🟢 Recibido en almacén'].forEach(function(x){sE.appendChild(new Option(x,x));});
+  var bA = el('button','btn b2','+ Registrar');
+  bA.onclick = function(){ if(!iN.value.trim())return; repuestosLista.unshift({id:'r'+Date.now(),fecha:new Date().toISOString().slice(0,10),maquina:iM.value||'General',nombre:iN.value,ref:iR.value,cant:iC.value,prov:iP.value,estado:sE.value}); saveRepuestos(); renderApp(); };
+  box.append(iM,iN,iR,iC,iP,sE,bA); root.appendChild(box);
+  var grid = el('div','grid');
+  repuestosLista.forEach(function(r,idx){
+    var c = el('div','card'); c.append(el('strong','',r.nombre+' (x'+(r.cant||1)+') ['+r.maquina+']'), el('div','','Ref: '+(r.ref||'-')+' · Prov: '+(r.prov||'-')));
+    var ft = el('div','row'); var s2 = el('select','inp-sm');
+    ['🔴 Pendiente pedir','🟡 Pedido / En tránsito','🟢 Recibido en almacén'].forEach(function(x){var o=new Option(x,x);if(r.estado===x)o.selected=true;s2.appendChild(o);});
+    s2.onchange = function(){ r.estado=this.value; saveRepuestos(); renderApp(); };
+    var bD = el('button','btn b4','🗑️'); bD.onclick = function(){ repuestosLista.splice(idx,1); saveRepuestos(); renderApp(); };
+    ft.append(s2,bD); c.appendChild(ft); grid.appendChild(c);
+  });
+  root.appendChild(grid);
+};
+
+renderAgenda = function(root){
+  var box = el('div','box row no-p');
+  var iN=el('input','inp-sm'); iN.placeholder='Nombre / Empresa...'; var sG=el('select','inp-sm');
+  ['Plantilla Propia','Responsables / Encargados','Contrata / Externa','Proveedor / SAT'].forEach(function(g){sG.appendChild(new Option(g,g));});
+  var iT=el('input','inp-sm'); iT.placeholder='Teléfono...'; var iNo=el('input','inp-sm'); iNo.placeholder='Especialidad...';
+  var bA = el('button','btn b2','+ Guardar');
+  bA.onclick = function(){ if(!iN.value.trim()||!iT.value.trim())return; agendaContactos.push({id:'a'+Date.now(),nom:iN.value,grp:sG.value,tel:iT.value.replace(/\s+/g,''),nota:iNo.value}); saveAgenda(); renderApp(); };
+  box.append(iN,sG,iT,iNo,bA); root.appendChild(box);
+  var grid = el('div','grid');
+  agendaContactos.forEach(function(c,idx){
+    var card = el('div','card'); card.innerHTML = '<strong>'+c.nom+' ('+(c.grp||'Contacto')+')</strong><div>📱 '+c.tel+(c.nota?' · '+c.nota:'')+'</div>';
+    var ft = el('div','row'); ft.innerHTML = '<a class="btn b1" style="text-decoration:none" href="tel:'+c.tel+'">📞 Llamar</a> <a class="btn b2" style="text-decoration:none" target="_blank" href="https://wa.me+'">💬 WhatsApp</a>';
+    var bD = el('button','btn b4','🗑️'); bD.onclick = function(){ agendaContactos.splice(idx,1); saveAgenda(); renderApp(); };
+    ft.appendChild(bD); card.appendChild(ft); grid.appendChild(card);
+  });
+  root.appendChild(grid);
+};
+renderApp();
+var _remateFinal = renderTurnos;
+renderTurnos = function(root){
+  _remateFinal(root);
+  var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+
+  if(subVistaTurnos === 'SEMANAL'){
+    var navS = root.querySelectorAll('.box')[1];
+    if(navS && usuarioActivo && usuarioActivo.rol !== 'OPERARIO'){
+      var bPerm = el('button','btn b7 no-p','⇄ Permutar');
+      bPerm.onclick = function(){
+        var n1 = prompt('1er compañero a permutar en S'+sem.num+':'); if(!n1) return;
+        var p1 = pst.personal.find(function(x){return x.n.toLowerCase().indexOf(n1.toLowerCase())!==-1;}); if(!p1) return msg('No encontrado');
+        var n2 = prompt('Permutar '+p1.n+' con:'); if(!n2) return;
+        var p2 = pst.personal.find(function(x){return x.n.toLowerCase().indexOf(n2.toLowerCase())!==-1;}); if(!p2) return msg('No encontrado');
+        pushUndoT(); var tmp=sem.asig[p1.id]; sem.asig[p1.id]=sem.asig[p2.id]; sem.asig[p2.id]=tmp;
+        guardarTurnosNube(); registrarMovimiento('Permuta', p1.n+' ↔ '+p2.n+' en S'+sem.num); renderApp(); msg('Turnos permutados',true);
+      };
+      var iNota = el('input','inp-sm no-p'); iNota.placeholder='📝 Nota semana...'; iNota.value=sem.nota||''; iNota.style.width='140px';
+      iNota.onchange = function(){ pushUndoT(); sem.nota=this.value; guardarTurnosNube(); msg('Nota guardada',true); };
+      navS.insertBefore(bPerm, navS.lastChild);
+      navS.insertBefore(iNota, navS.lastChild);
+    }
+  } else if(subVistaTurnos === 'EQUIDAD'){
+    var bH = el('div','box'); bH.style.marginTop='10px';
+    bH.appendChild(el('strong','','⏱️ Horas Extra, Festivos Trabajados y Guardias 2027'));
+    var gH = el('div','grid'); gH.style.marginTop='8px';
+    pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;}).forEach(function(p){
+      if(p.hExtra===undefined)p.hExtra=0; if(p.festTrab===undefined)p.festTrab=0;
+      var cG = pst.semanas.filter(function(s){return s.guardia && s.guardia.indexOf(p.n)!==-1;}).length;
+      var f = el('div','fila-tec');
+      var iE = el('input','inp-num'); iE.type='number'; iE.step='0.5'; iE.value=p.hExtra; iE.onchange=function(){pushUndoT();p.hExtra=parseFloat(this.value)||0;guardarTurnosNube();};
+      var iF = el('input','inp-num'); iF.type='number'; iF.value=p.festTrab; iF.onchange=function(){pushUndoT();p.festTrab=parseInt(this.value,10)||0;guardarTurnosNube();};
+      var d = el('div'); d.style.cssText='display:flex;gap:4px;align-items:center;font-size:11px';
+      d.append(el('span','','H.Ext:'),iE,el('span','','Fest:'),iF,el('span','t-badge t-N','G:'+cG));
+      f.append(el('strong','',p.n), d); gH.appendChild(f);
+    });
+    bH.appendChild(gH); root.appendChild(bH);
+  }
+};
+
+var _agendaWaFix = renderAgenda;
+renderAgenda = function(root){
+  _agendaWaFix(root);
+  root.querySelectorAll('a[href*="wa.me"]').forEach(function(a){
+    var tel = a.parentNode.parentNode.textContent.match(/\d{9,}/);
+    if(tel) a.href = 'https://wa.me' + (tel[0].length===9 ? '34'+tel[0] : tel[0]);
+  });
+};
+renderApp();
+var _vacConEditYAprobar = renderTurnos;
+renderTurnos = function(root){
+  _vacConEditYAprobar(root);
+  if(subVistaTurnos !== 'VAC') return;
+  var persVis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
+  var cards = root.querySelectorAll('.grid .card');
+  persVis.forEach(function(p, idx){
+    var card = cards[idx]; if(!card) return;
+    var rows = Array.from(card.querySelectorAll('.row')).slice(1);
+    var ausList = pst.ausencias.filter(function(a){return a.pid===p.id;});
+    var bajCount = (p.bajas||[]).length;
+    ausList.forEach(function(a, aIdx){
+      var r = rows[bajCount + aIdx]; if(!r) return;
+      if(a.estado==='PENDIENTE' && usuarioActivo && usuarioActivo.rol!=='OPERARIO'){
+        var bAp = el('button','btn b2','✅'); bAp.style.cssText='padding:2px 6px;margin-right:3px'; bAp.title='Aprobar solicitud';
+        bAp.onclick = function(){ pushUndoT(); delete a.estado; guardarTurnosNube(); renderApp(); msg('Solicitud aprobada',true); };
+        r.insertBefore(bAp, r.lastChild);
+      }
+      var bEd = el('button','btn b8','✏️'); bEd.style.cssText='padding:2px 6px;margin-right:3px'; bEd.title='Editar fechas o días';
+      bEd.onclick = function(){
+        var ni = prompt('Fecha inicio (AAAA-MM-DD):', a.ini); if(!ni) return;
+        var nf = prompt('Fecha fin (AAAA-MM-DD):', a.fin); if(!nf) return;
+        var nd = prompt('Días laborables a descontar:', contarDiasLaborables(ni,nf));
+        pushUndoT(); a.ini=ni; a.fin=nf; a.dias=parseFloat(nd)||contarDiasLaborables(ni,nf);
+        guardarTurnosNube(); renderApp(); msg('Solicitud actualizada',true);
+      };
+      r.insertBefore(bEd, r.lastChild);
+    });
+  });
+};
+
+var _repConExcel = renderRepuestos;
+renderRepuestos = function(root){
+  _repConExcel(root);
+  var topB = root.querySelector('.box');
+  if(topB){
+    var bEx = el('button','btn b3','📊 Excel (.csv)');
+    bEx.onclick = function(){
+      var csv = 'Fecha;Maquina;Repuesto;Ref;Cantidad;Proveedor;Estado\n' + repuestosLista.map(function(r){
+        return [r.fecha||'',r.maquina,r.nombre,r.ref||'',r.cant||1,r.prov||'',r.estado].join(';');
+      }).join('\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'}));
+      a.download = 'Repuestos_Bodion.csv'; a.click();
+    };
+    topB.appendChild(bEx);
+  }
+};
+renderApp();
 
 </script>
 </body>
