@@ -1129,6 +1129,18 @@ renderPanel();
     })
     .catch(function(){ _nubeListaPlan = true; });
 })();
+(function(){
+  var _savePlanOp = savePlan;
+  savePlan = function(){
+    var u = null;
+    try{ u = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
+    if(!u || u.rol === 'OPERARIO'){
+      msg('🔒 Solo Admin y Encargados pueden modificar Planificación');
+      return;
+    }
+    _savePlanOp();
+  };
+})();
 
 </script>
 </body>

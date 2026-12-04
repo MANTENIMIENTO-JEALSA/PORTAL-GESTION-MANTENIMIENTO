@@ -1280,6 +1280,15 @@ draw();
     })
     .catch(function(){ _nubeListaPlan = true; });
 })();
+(function(){
+  var _pushParOp = _fbPush;
+  _fbPush = function(){
+    var u = null;
+    try{ u = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
+    if(!u || u.rol === 'OPERARIO') return;
+    _pushParOp();
+  };
+})();
 
 </script>
 </body>

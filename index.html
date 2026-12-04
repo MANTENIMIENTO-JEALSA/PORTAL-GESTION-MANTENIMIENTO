@@ -3125,6 +3125,136 @@ renderApp = function(){
   }
 };
 renderApp();
+function pintarNuevaFichaAnual12Meses(root){
+  if(usuarioActivo && usuarioActivo.rol === 'OPERARIO' && usuarioActivo.pid) tecAnualSel = usuarioActivo.pid;
+  var p = pst.personal.find(function(x){return x.id===tecAnualSel;}) || pst.personal[0];
+  if(!p) return;
+  var box = el('div','box'), h = el('div','row');
+  var sel = el('select','inp-sm');
+  pst.personal.forEach(function(x){
+    var o = new Option(x.n + ' [' + (x.taller||'Cierre') + ']', x.id);
+    if(x.id === p.id) o.selected = true;
+    sel.appendChild(o);
+  });
+  if(usuarioActivo && usuarioActivo.rol === 'OPERARIO' && usuarioActivo.pid) sel.disabled = true;
+  sel.onchange = function(){ tecAnualSel = this.value; renderApp(); };
+
+  var bExF = el('button','btn b2','📥 Exportar Excel (.xls)');
+  bExF.onclick = function(){
+    var tbl = '<h3>FICHA ANUAL 2027 · ' + p.n + ' (' + (p.taller||'Cierre') + ')</h3><table border="1"><thead><tr><th>Semana</th><th>Inicio</th><th>Fin</th><th>Turno</th><th>Estado</th></tr></thead><tbody>';
+    pst.semanas.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-';
+      tbl += '<tr><td>S' + s.num + '</td><td>' + s.ini + '</td><td>' + s.fin + '</td><td>' + cod + '</td><td>' + (est.tipo!=='OK'?est.txt:'Activo') + '</td></tr>';
+    });
+    tbl += '</tbody></table>';
+    descargarTablaComoExcel(tbl, 'Ficha_Anual_' + p.n.replace(/[^a-zA-Z0-9]/g,'_') + '_2027');
+  };
+  var rAcc = el('div','no-p'); rAcc.style.cssText='display:flex;gap:5px;flex-wrap:wrap';
+  rAcc.append(sel, bExF); h.append(el('strong','','👤 Ficha Anual Visual: ' + p.n), rAcc); box.appendChild(h);
+
+  var cM=0, cT=0, cN=0, cG=0;
+  pst.semanas.forEach(function(s){
+    var est = estadoPersonaEnSemana(p, s);
+    if(est.tipo==='OK'){
+      var cod = s.asig[p.id] || '';
+      if(cod.indexOf('M')===0) cM++; else if(cod.indexOf('T')===0) cT++; else if(cod.indexOf('N')===0) cN++;
+    }
+    if(s.guardia && s.guardia.indexOf(p.n)!==-1) cG++;
+  });
+  var sal = saldoPersona(p), kpis = el('div');
+  kpis.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:6px;margin-top:9px';
+  [
+    {t:'☀️ Mañanas', v:cM+' sem.', bg:'#fef3c7', col:'#92400e'},
+    {t:'🌤️ Tardes', v:cT+' sem.', bg:'#dbeafe', col:'#1e40af'},
+    {t:'🌙 Noches', v:cN+' sem.', bg:'#e0e7ff', col:'#3730a3'},
+    {t:'🏖️ Vacaciones', v:sal.vacUsados+'/'+sal.vacTot+' d.', bg:'#dcfce7', col:'#166534'},
+    {t:'📅 Libres', v:sal.libUsados+'/'+sal.libTot+' d.', bg:'#ccfbf1', col:'#115e59'},
+    {t:'🚨 Guardias', v:cG+' sem.', bg:'#fee2e2', col:'#991b1b'}
+  ].forEach(function(k){
+    var d = el('div'); d.style.cssText='background:'+k.bg+';color:'+k.col+';padding:7px;border-radius:7px;text-align:center;font-weight:800;font-size:12px';
+    d.innerHTML = '<div style="font-size:10.5px;opacity:0.85">'+k.t+'</div><div style="font-size:15px">'+k.v+'</div>';
+    kpis.appendChild(d);
+  });
+  box.appendChild(kpis); root.appendChild(box);
+
+  var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  var gridMes = el('div'); gridMes.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px';
+  meses.forEach(function(mNom, mIdx){
+    var mStr = String(mIdx+1).padStart(2,'0');
+    var semsM = pst.semanas.filter(function(s){ return s.ini.slice(5,7)===mStr || s.fin.slice(5,7)===mStr; });
+    var cm = el('div','card'); cm.style.padding = '8px'; cm.appendChild(el('strong','','🗓️ ' + mNom));
+    semsM.forEach(function(s){
+      var est = estadoPersonaEnSemana(p, s), cod = s.asig[p.id] || '-';
+      var val = est.tipo!=='OK' ? est.txt : cod;
+      var cls = est.tipo==='BAJA'?'t-B':(est.tipo==='V'?'t-V':(est.tipo==='L'?'t-L':(cod.indexOf('M')===0?'t-M':(cod.indexOf('T')===0?'t-T':(cod.indexOf('N')===0?'t-N':'t-JP')))));
+      var r = el('div','row'); r.style.cssText='font-size:11.5px;padding:3px 0;border-bottom:1px dashed #e2e8f0';
+      r.append(el('span','','S'+s.num+' ('+s.ini.slice(8)+'/'+s.ini.slice(5,7)+' → '+s.fin.slice(8)+'/'+s.fin.slice(5,7)+')'), el('span','t-badge '+cls, val));
+      cm.appendChild(r);
+    });
+    gridMes.appendChild(cm);
+  });
+  root.appendChild(gridMes);
+}
+
+var _homeConBuscador = renderHome;
+renderHome = function(root){
+  _homeConBuscador(root);
+  var bSearch = el('div','box no-p'); bSearch.style.cssText='padding:8px 12px;border-left:5px solid #0284c7';
+  var inpQ = el('input','inp-sm'); inpQ.placeholder='🔍 Buscar operario, teléfono o repuesto en tiempo real...'; inpQ.style.width='100%';
+  var resQ = el('div'); resQ.style.cssText='margin-top:6px;font-size:12px;display:flex;flex-direction:column;gap:4px';
+  inpQ.oninput = function(){
+    var q = this.value.trim().toLowerCase(); resQ.innerHTML = '';
+    if(q.length < 2) return;
+    var hoyIso = new Date().toISOString().slice(0,10);
+    var semH = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+    pst.personal.filter(function(p){return p.n.toLowerCase().indexOf(q)!==-1 || (p.taller||'').toLowerCase().indexOf(q)!==-1;}).slice(0,6).forEach(function(p){
+      var est = estadoPersonaEnSemana(p, semH);
+      var st = est.tipo!=='OK' ? est.txt : ('Turno ' + (semH.asig[p.id]||'-'));
+      resQ.appendChild(el('div','','👷 <b>'+p.n+'</b> ['+(p.taller||'Cierre')+'] → <b>'+st+'</b> (S'+semH.num+')')).innerHTML = '👷 <b>'+p.n+'</b> ['+(p.taller||'Cierre')+'] → <b>'+st+'</b> (S'+semH.num+')';
+    });
+    agendaContactos.filter(function(c){return c.nom.toLowerCase().indexOf(q)!==-1 || (c.nota||'').toLowerCase().indexOf(q)!==-1;}).slice(0,4).forEach(function(c){
+      var d = el('div'); d.innerHTML = '📞 <b>'+c.nom+'</b> ('+c.grp+'): <a href="tel:'+c.tel+'">'+c.tel+'</a>';
+      resQ.appendChild(d);
+    });
+    repuestosLista.filter(function(r){return r.nombre.toLowerCase().indexOf(q)!==-1 || r.maquina.toLowerCase().indexOf(q)!==-1;}).slice(0,4).forEach(function(r){
+      var d = el('div'); d.innerHTML = '🔩 <b>'+r.nombre+'</b> ['+r.maquina+'] → '+r.estado;
+      resQ.appendChild(d);
+    });
+  };
+  bSearch.append(inpQ, resQ);
+  var hero = root.querySelector('.portal-hero');
+  if(hero && hero.nextSibling) root.insertBefore(bSearch, hero.nextSibling);
+};
+
+var _appFinalRemate = renderApp;
+renderApp = function(){
+  _appFinalRemate();
+  var root = document.getElementById('appRoot');
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'ANUAL'){
+    while(root.children.length > 2) root.removeChild(root.lastChild);
+    pintarNuevaFichaAnual12Meses(root);
+  }
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL' && usuarioActivo && usuarioActivo.rol !== 'OPERARIO'){
+    var navSem = root.querySelectorAll('.box')[1];
+    if(navSem && !document.getElementById('btnPermutaT')){
+      var bPerm = el('button','btn b7 no-p','⇄ Permutar'); bPerm.id = 'btnPermutaT';
+      bPerm.onclick = function(){
+        var sem = pst.semanas[semSelIdx];
+        var vis = filtrarPersActivos(pst.personal);
+        var nom1 = prompt('Escribe nombre (o parte) del 1er trabajador a permutar en S'+sem.num+':'); if(!nom1) return;
+        var p1 = vis.find(function(x){return x.n.toLowerCase().indexOf(nom1.toLowerCase())!==-1;}); if(!p1) return msg('No encontrado');
+        var nom2 = prompt('Permutar '+p1.n+' ('+(sem.asig[p1.id]||'-')+') con qué compañero:'); if(!nom2) return;
+        var p2 = vis.find(function(x){return x.n.toLowerCase().indexOf(nom2.toLowerCase())!==-1;}); if(!p2) return msg('No encontrado');
+        pushUndoT();
+        var tmp = sem.asig[p1.id]; sem.asig[p1.id] = sem.asig[p2.id]; sem.asig[p2.id] = tmp;
+        registrarMovimiento('Permuta', p1.n + ' ↔ ' + p2.n + ' en S' + sem.num);
+        renderApp(); msg('Turnos intercambiados: ' + p1.n + ' ↔ ' + p2.n, true);
+      };
+      navSem.firstElementChild.appendChild(bPerm);
+    }
+  }
+};
+renderApp();
 
 </script>
 </body>
