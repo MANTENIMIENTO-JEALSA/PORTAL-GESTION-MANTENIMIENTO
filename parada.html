@@ -1231,6 +1231,32 @@ draw();
   pintarCandadoParada();
   draw();
 })();
+(function(){
+  var cssMobPar = document.createElement('style');
+  cssMobPar.textContent = '@media (max-width:768px){' +
+    'body{padding-bottom:74px!important}' +
+    'body > div:first-child{position:sticky!important;top:0!important;z-index:260!important;padding:8px 10px!important}' +
+    '.asig-row,.tec-item{flex-direction:column!important;align-items:stretch!important;gap:5px!important}' +
+    '.asig-row > div:last-child,.tec-item > div:last-child{display:flex!important;justify-content:space-between!important;width:100%!important}' +
+    '.card{padding:10px!important}' +
+    '}';
+  document.head.appendChild(cssMobPar);
+
+  var _drawMobPar = draw;
+  draw = function(){
+    _drawMobPar();
+    if(window.innerWidth <= 768){
+      var topBar = document.body.firstElementChild;
+      var bLock = document.getElementById('btnLockParada');
+      if(topBar && bLock){
+        bLock.style.display = 'inline-block';
+        bLock.style.padding = '6px 9px';
+        topBar.appendChild(bLock);
+      }
+    }
+  };
+  draw();
+})();
 
 </script>
 </body>

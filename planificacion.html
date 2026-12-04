@@ -1062,6 +1062,50 @@ renderPanel();
   }
   pintarCandadoPlan();
 })();
+(function(){
+  var cssMobPlan = document.createElement('style');
+  cssMobPlan.textContent = '@media (max-width:768px){' +
+    '.top-nav{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:8px 10px!important;position:sticky!important;top:0!important;z-index:260!important}' +
+    '.container{padding:8px 8px 74px 8px!important}' +
+    '#modCats .box{max-height:76vh!important;margin-bottom:55px!important}' +
+    '.cel{min-height:40px!important;font-size:13px!important}' +
+    '}';
+  document.head.appendChild(cssMobPlan);
+
+  var _primerToqueMob = null;
+  var _renderPlanMob = render;
+  render = function(){
+    _renderPlanMob();
+    if(window.innerWidth <= 768){
+      var topNav = document.querySelector('.top-nav');
+      var bLock = document.getElementById('btnLockPlan');
+      if(topNav && bLock){
+        bLock.style.display = 'inline-block';
+        bLock.style.padding = '6px 9px';
+        topNav.appendChild(bLock);
+      }
+      document.querySelectorAll('.cel[data-f]').forEach(function(cel){
+        cel.ontouchstart = null;
+        cel.onclick = function(){
+          var f = this.getAttribute('data-f');
+          if(!_primerToqueMob || _primerToqueMob === f){
+            _primerToqueMob = f;
+            diaSel = f; diaFinSel = f;
+            render();
+          } else {
+            diaSel = _primerToqueMob < f ? _primerToqueMob : f;
+            diaFinSel = _primerToqueMob < f ? f : _primerToqueMob;
+            _primerToqueMob = null;
+            formAbierto = true;
+            render();
+            msg('Rango seleccionado: ' + diaSel + ' al ' + diaFinSel, true);
+          }
+        };
+      });
+    }
+  };
+  render();
+})();
 
 </script>
 </body>

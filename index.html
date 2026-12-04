@@ -2348,6 +2348,222 @@ renderApp = function(){
   }
 };
 renderApp();
+var FB_BKP_FULL = "https://firebasedatabase.app";
+
+function crearBackupIntegral(etiqueta){
+  var hoy = new Date().toISOString().slice(0,10);
+  var hora = new Date().toTimeString().slice(0,5).replace(':','-');
+  var clave = etiqueta ? (hoy + '_' + hora) : hoy;
+  Promise.all([
+    fetch("https://firebasedatabase.app").then(function(r){return r.json();}).catch(function(){return null;}),
+    fetch("https://firebasedatabase.app").then(function(r){return r.json();}).catch(function(){return null;})
+  ]).then(function(res){
+    var pack = {
+      fecha: hoy + ' ' + hora.replace('-',':'),
+      nota: etiqueta || 'Copia automática diaria',
+      turnos: pst,
+      planificacion: res[0],
+      parada: res[1],
+      repuestos: repuestosLista,
+      agenda: agendaContactos,
+      usuarios: listaUsuarios
+    };
+    fetch(FB_BKP_FULL + '/' + clave + '.json', {method:'PUT', body:JSON.stringify(pack)}).catch(function(){});
+  });
+}
+
+setTimeout(function(){
+  var hoy = new Date().toISOString().slice(0,10);
+  if(localStorage.getItem('bodion_full_bkp_day') !== hoy){
+    localStorage.setItem('bodion_full_bkp_day', hoy);
+    crearBackupIntegral('');
+  }
+}, 4000);
+
+var _histConBackups = abrirModalHistorial;
+abrirModalHistorial = function(){
+  _histConBackups();
+  if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+  var bx = document.querySelector('#modLog .box');
+  if(!bx) return;
+
+  var bkpDiv = el('div');
+  bkpDiv.style.cssText = 'background:#eff6ff;padding:9px;border-radius:6px;border:1px solid #93c5fd;margin:8px 0';
+  var hB = el('div','row');
+  var bNow = el('button','btn b1','💾 Guardar Copia Ahora'); bNow.style.padding='3px 8px';
+  bNow.onclick = function(){
+    var tit = prompt('Etiqueta para esta copia (opcional):', 'Manual');
+    crearBackupIntegral(tit || 'Manual');
+    msg('Copia integral guardada en la nube', true);
+    setTimeout(abrirModalHistorial, 1200);
+  };
+  hB.append(el('strong','','🛡️ Copias de Seguridad en la Nube (Restaurar en 1 clic):'), bNow);
+  bkpDiv.appendChild(hB);
+
+  var listaDiv = el('div','','Cargando copias disponibles...');
+  listaDiv.style.cssText = 'font-size:12px;margin-top:6px';
+  bkpDiv.appendChild(listaDiv);
+  bx.insertBefore(bkpDiv, bx.children[2] || null);
+
+  fetch(FB_BKP_FULL + '.json?shallow=true&t=' + Date.now()).then(function(r){return r.json();}).then(function(keys){
+    listaDiv.innerHTML = '';
+    var arr = keys ? Object.keys(keys).sort().reverse() : [];
+    if(!arr.length){ listaDiv.textContent = 'Aún no hay copias guardadas.'; return; }
+    arr.slice(0, 15).forEach(function(k){
+      var r = el('div','row'); r.style.cssText = 'padding:4px 0;border-bottom:1px dashed #bfdbfe';
+      var bRest = el('button','btn b2','⏪ Restaurar'); bRest.style.padding='2px 7px';
+      bRest.onclick = function(){
+        if(!confirm('⚠️ ¿Restaurar TODOS los datos (Turnos, Planificación, Parada, Repuestos y Teléfonos) a la copia "' + k + '"?')) return;
+        fetch(FB_BKP_FULL + '/' + k + '.json').then(function(res){return res.json();}).then(function(pack){
+          if(pack && pack.turnos){
+            pst = pack.turnos; normalizarPst(); savePortal();
+            if(pack.repuestos){ repuestosLista = pack.repuestos; saveRepuestos(); }
+            if(pack.agenda){ agendaContactos = pack.agenda; saveAgenda(); }
+            if(pack.planificacion) fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(pack.planificacion)});
+            if(pack.parada) fetch("https://firebasedatabase.app",{method:'PUT',body:JSON.stringify(pack.parada)});
+            registrarMovimiento('Sistema', 'Restaurada copia de seguridad: ' + k);
+            renderApp(); msg('✅ Sistema restaurado a ' + k, true);
+          }
+        });
+      };
+      r.append(el('span','','📦 Copia: <b>' + k + '</b>'), bRest);
+      r.firstChild.innerHTML = '📦 Copia: <b>' + k + '</b>';
+      listaDiv.appendChild(r);
+    });
+  }).catch(function(){ listaDiv.textContent = 'Error leyendo copias.'; });
+};
+var _homeBrocheFinal = renderHome;
+renderHome = function(root){
+  _homeBrocheFinal(root);
+  var hoyIso = new Date().toISOString().slice(0,10);
+  var en10Dias = new Date(Date.now() + 10*86400000).toISOString().slice(0,10);
+  var semHoy = pst.semanas.find(function(s){return hoyIso>=s.ini && hoyIso<=s.fin;}) || pst.semanas[0];
+
+  var boxAl = el('div','hoy-panel');
+  boxAl.style.borderLeft = '5px solid #d97706';
+  var rTopA = el('div','row');
+  rTopA.append(el('strong','','🔔 Centro de Avisos y Guardia Fin de Semana'));
+
+  var bWaFinde = el('button','btn b6','📲 WhatsApp Guardia + Calderas Finde');
+  bWaFinde.onclick = function(){
+    var calT = pst.personal.filter(function(p){return (p.taller||'')==='Calderas' && (semHoy.asig[p.id]||'').indexOf('T')===0;});
+    var arrCal = calT.length ? calT.map(function(x){return x.n;}).join(', ') : 'Revisar cuadrante Calderas';
+    var gNom = (semHoy.guardia && semHoy.guardia.trim()) ? semHoy.guardia.trim() : 'Sin asignar';
+    var agG = agendaContactos.find(function(c){return gNom.toLowerCase().indexOf(c.nom.toLowerCase())!==-1;});
+    var txt = '*🚨 GUARDIA Y ARRANQUE FINDE · BODIÓN (S' + semHoy.num + ')*\n\n' +
+      '• *🚨 Guardia Emergencias:* ' + gNom + (agG ? ' (📞 ' + agG.tel + ')' : '') + '\n' +
+      '• *🔥 Arranque Caldera (Domingo tarde):* ' + arrCal;
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){msg('Parte de Guardia + Calderas copiado',true);});
+  };
+  rTopA.appendChild(bWaFinde);
+  boxAl.appendChild(rTopA);
+
+  var listaAvisos = el('div');
+  listaAvisos.style.cssText = 'display:flex;flex-direction:column;gap:5px;margin-top:8px;font-size:12px';
+
+  var repPend = repuestosLista.filter(function(r){return r.estado && r.estado.indexOf('🔴')===0;});
+  if(repPend.length > 0){
+    var dRep = el('div','alerta-box','🔩 Repuestos pendientes de pedir (' + repPend.length + '): ' + repPend.slice(0,4).map(function(r){return r.nombre+' ['+r.maquina+']';}).join(', '));
+    dRep.style.marginBottom = '0'; dRep.style.cursor = 'pointer';
+    dRep.onclick = function(){moduloActivo='REPUESTOS';renderApp();};
+    listaAvisos.appendChild(dRep);
+  }
+
+  TALLERES_LISTA.forEach(function(tal){
+    if(tal==='Responsables'||tal==='Guardia Emergencias') return;
+    var bak = talleresActivos.slice(); talleresActivos = [tal];
+    var evT = evaluarSemana(semHoy, tal, 'TODOS');
+    talleresActivos = bak;
+    if(evT.alertas.length > 0){
+      var dMin = el('div','alerta-box','⚠️ ' + tal + ' (Esta semana): ' + evT.alertas.join(' | '));
+      dMin.style.marginBottom = '0';
+      listaAvisos.appendChild(dMin);
+    }
+  });
+
+  fetch("https://firebasedatabase.app"+Date.now()).then(function(r){return r.json();}).then(function(d){
+    var evs = Array.isArray(d) ? d : (d && Array.isArray(d.eventos) ? d.eventos : []);
+    var prox = evs.filter(function(e){return e.estado!=='Completado' && e.ini>=hoyIso && e.ini<=en10Dias;});
+    prox.forEach(function(e){
+      var dEv = el('div','ok-box','📆 Próximo evento (' + e.ini + '): ' + e.tit + (e.zona?' ['+e.zona+']':''));
+      dEv.style.cssText = 'margin-bottom:0;background:#fef9c3;border-color:#f59e0b;color:#78350f;cursor:pointer';
+      dEv.onclick = function(){window.location.href='planificacion.html';};
+      listaAvisos.appendChild(dEv);
+    });
+    if(listaAvisos.children.length === 0){
+      listaAvisos.appendChild(el('div','','✅ Sin alertas urgentes para los próximos 10 días.'));
+    }
+  }).catch(function(){});
+
+  boxAl.appendChild(listaAvisos);
+  var hero = root.querySelector('.portal-hero');
+  if(hero && hero.nextSibling) root.insertBefore(boxAl, hero.nextSibling);
+};
+renderApp();
+(function(){
+  var cssMobPro = document.createElement('style');
+  cssMobPro.textContent = '@media (max-width:768px){' +
+    '.top-nav{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:8px 10px!important;position:sticky!important;top:0!important;z-index:260!important}' +
+    '.nav-brand{font-size:13px!important}' +
+    '.mob-top-acc{display:flex!important;gap:4px!important;align-items:center!important}' +
+    '.mob-top-acc .btn{padding:6px 8px!important;font-size:11.5px!important}' +
+    '.container{padding:8px 8px 74px 8px!important}' +
+    '.box,.card,.hoy-panel{padding:9px!important}' +
+    '.fila-tec{flex-direction:column!important;align-items:stretch!important;gap:6px!important}' +
+    '.fila-tec > div:last-child{justify-content:space-between!important;width:100%!important}' +
+    '.fila-tec select{flex:1!important;max-width:none!important}' +
+    '#modLog .box{max-height:78vh!important;margin-bottom:55px!important}' +
+    '}';
+  document.head.appendChild(cssMobPro);
+
+  pedirAccesoUsuario = function(){
+    if(usuarioActivo){
+      if(confirm('Conectado como ' + usuarioActivo.nom + ' (' + usuarioActivo.rol + '). ¿Bloquear sesión?')){
+        usuarioActivo = null; sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+        renderApp(); msg('Bloqueado en Solo Lectura', true);
+      }
+      return;
+    }
+    var oldM = document.getElementById('modPinBox'); if(oldM) oldM.remove();
+    var bg = el('div'); bg.id = 'modPinBox';
+    bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;z-index:400;padding:16px';
+    var bx = el('div','box'); bx.style.cssText = 'max-width:320px;width:100%;text-align:center;padding:18px';
+    bx.appendChild(el('h3','','🔑 Acceso Edición'));
+    var inp = el('input','inp-sm'); inp.type = 'password'; inp.inputMode = 'numeric'; inp.placeholder = 'Introduce tu PIN...';
+    inp.style.cssText = 'width:100%;text-align:center;font-size:20px;letter-spacing:4px;margin:10px 0;padding:10px;box-sizing:border-box';
+    var bOk = el('button','btn b2','🔓 Entrar'); bOk.style.cssText = 'width:100%;padding:10px;font-size:15px;margin-bottom:6px';
+    var bCan = el('button','btn b5','Cancelar'); bCan.style.cssText = 'width:100%';
+    bOk.onclick = function(){
+      var found = listaUsuarios.find(function(u){ return u.pin === inp.value.trim(); });
+      if(!found) return msg('PIN incorrecto');
+      usuarioActivo = found; sessionStorage.setItem('bodion_ses_usr', JSON.stringify(found));
+      if(found.rol === 'ADMIN') localStorage.setItem('bodion_perm_usr', JSON.stringify(found));
+      bg.remove(); renderApp(); msg('Bienvenido, ' + found.nom, true);
+    };
+    bCan.onclick = function(){ bg.remove(); };
+    bx.append(inp, bOk, bCan); bg.appendChild(bx); document.body.appendChild(bg);
+    setTimeout(function(){ inp.focus(); }, 60);
+  };
+
+  var _navMobFull = renderNav;
+  renderNav = function(){
+    _navMobFull();
+    if(window.innerWidth <= 768){
+      var topBrand = document.querySelector('.top-nav');
+      if(!topBrand) return;
+      var oldBox = topBrand.querySelector('.mob-top-acc'); if(oldBox) oldBox.remove();
+      var bx = el('div','mob-top-acc');
+      var bLock = el('button','btn '+(usuarioActivo?'b2':'b4'), usuarioActivo ? '🔓 '+usuarioActivo.nom : '🔒 Entrar');
+      bLock.onclick = pedirAccesoUsuario;
+      var bLog = el('button','btn b1','📜'); bLog.onclick = abrirModalHistorial;
+      var bUndo = el('button','btn b5','↩️'); bUndo.onclick = deshacerTurnos;
+      var bSync = el('button','btn b8','🔄'); bSync.onclick = function(){forzarPullNube(true);};
+      bx.append(bLock, bLog, bUndo, bSync);
+      topBrand.appendChild(bx);
+    }
+  };
+  renderNav();
+})();
 
 </script>
 </body>
