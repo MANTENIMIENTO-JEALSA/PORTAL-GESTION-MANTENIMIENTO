@@ -2806,6 +2806,69 @@ renderTurnosAusencias = function(root){
   root.insertBefore(boxRes, root.children[1] || null);
 };
 renderApp();
+var _nubeListaIndex = false;
+var _ultimosBackupsAuto = [];
+
+var _saveBlindadoIndex = savePortal;
+savePortal = function(){
+  if(!_nubeListaIndex) return;
+  _saveBlindadoIndex();
+  if(usuarioActivo){
+    var snap = {
+      f: new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),
+      usr: usuarioActivo.nom,
+      pst: pst
+    };
+    _ultimosBackupsAuto.unshift(snap);
+    if(_ultimosBackupsAuto.length > 8) _ultimosBackupsAuto.length = 8;
+    fetch("https://firebasedatabase.app", {
+      method:'PUT', body:JSON.stringify(_ultimosBackupsAuto)
+    }).catch(function(){});
+  }
+};
+
+fetch("https://firebasedatabase.app?t="+Date.now())
+  .then(function(r){return r.json();})
+  .then(function(d){ if(Array.isArray(d)) _ultimosBackupsAuto = d; })
+  .catch(function(){});
+
+fetch(FB_TURNOS + '?t=' + Date.now(), {cache:'no-store'})
+  .then(function(r){ return r.json(); })
+  .then(function(d){
+    if(d && Array.isArray(d.semanas) && d.semanas.length > 0 && Array.isArray(d.personal) && d.personal.length > 0){
+      _fbTLast = JSON.stringify(d);
+      pst = d;
+      normalizarPst();
+      localStorage.setItem(KEY_PORTAL, _fbTLast);
+    }
+    _nubeListaIndex = true;
+    _fbTBlock = true;
+    renderApp();
+    _fbTBlock = false;
+  })
+  .catch(function(){ _nubeListaIndex = true; });
+var _histConSnaps = abrirModalHistorial;
+abrirModalHistorial = function(){
+  _histConSnaps();
+  if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+  var bx = document.querySelector('#modLog .box');
+  if(!bx || !_ultimosBackupsAuto.length) return;
+  var sDiv = el('div');
+  sDiv.style.cssText = 'background:#f0fdf4;padding:8px;border-radius:6px;border:1px solid #86efac;margin:8px 0;font-size:12px';
+  sDiv.appendChild(el('strong','','⏱️ Últimas 8 instantáneas automáticas (antes de cada cambio):'));
+  _ultimosBackupsAuto.forEach(function(sn, idx){
+    var r = el('div','row'); r.style.cssText = 'padding:3px 0;border-bottom:1px dashed #bbf7d0';
+    var bR = el('button','btn b2','⏪ Volver aquí'); bR.style.padding='2px 6px';
+    bR.onclick = function(){
+      if(!confirm('¿Restaurar turnos y vacaciones a la instantánea de ' + sn.f + ' (' + sn.usr + ')?')) return;
+      pst = sn.pst; normalizarPst(); savePortal(); renderApp();
+      msg('✅ Restaurado a ' + sn.f, true);
+    };
+    r.append(el('span','','#' + (idx+1) + ' · ' + sn.f + ' (' + sn.usr + ')'), bR);
+    sDiv.appendChild(r);
+  });
+  bx.insertBefore(sDiv, bx.children[2] || null);
+};
 
 </script>
 </body>

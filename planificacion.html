@@ -1106,6 +1106,29 @@ renderPanel();
   };
   render();
 })();
+(function(){
+  var _nubeListaPlan = false;
+  var _savePlanSafe = savePlan;
+  savePlan = function(){
+    if(!_nubeListaPlan) return;
+    _savePlanSafe();
+  };
+
+  fetch("https://firebasedatabase.app" + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d){
+        if(Array.isArray(d)) eventos = d;
+        else if(Array.isArray(d.eventos)){
+          eventos = d.eventos;
+          if(Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
+        }
+        render();
+      }
+      _nubeListaPlan = true;
+    })
+    .catch(function(){ _nubeListaPlan = true; });
+})();
 
 </script>
 </body>
