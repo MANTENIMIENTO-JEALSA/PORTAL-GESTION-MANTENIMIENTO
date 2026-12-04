@@ -4676,6 +4676,37 @@ setInterval(function(){
   forzarPullNube(false);
 })();
 </script>
+<script>
+(function(){
+  for(var i = 1; i < 9999; i++) clearInterval(i);
+  localStorage.removeItem(CLAVE_PORTAL);
+  localStorage.removeItem('bodion_espejo_blindado_v3');
+
+  var URL_T = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/turnos2027.json";
+  var _fReal = window.fetch;
+
+  pullTurnosFB = function(){};
+  forzarPullNube = function(avisar){
+    _fReal(URL_T + "?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(d && Array.isArray(d.semanas) && d.semanas.length === 52 && Array.isArray(d.personal) && d.personal.length >= 40){
+        pst = d; normalizarPst(); _fbTLast = JSON.stringify(d);
+        localStorage.setItem(CLAVE_PORTAL, _fbTLast);
+        _fbTBlock = true; renderApp(); _fbTBlock = false;
+        if(avisar) msg("Sincronizado (" + d.personal.length + " mecánicos)", true);
+      } else {
+        pst = initPortal(); normalizarPst();
+        var j = JSON.stringify(pst); _fbTLast = j;
+        localStorage.setItem(CLAVE_PORTAL, j);
+        _fReal(URL_T, {method:"PUT", body:j}).catch(function(){});
+        _fbTBlock = true; renderApp(); _fbTBlock = false;
+      }
+    }).catch(function(){});
+  };
+
+  forzarPullNube(false);
+  setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus')) forzarPullNube(false); }, 12000);
+})();
+</script>
 
 </body>
 </html>
