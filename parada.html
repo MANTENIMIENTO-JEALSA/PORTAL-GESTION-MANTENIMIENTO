@@ -1332,6 +1332,24 @@ draw();
   }, 400);
 })();
 </script>
+<script>
+(function(){
+  var DB = "https://firebasedatabase.app";
+  var _parNubeOk = false, _habiaPar = false, _origF = window.fetch;
+  window.fetch = function(url, opts){
+    var u = String(url || "");
+    if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
+      if(!_parNubeOk) return Promise.resolve(new Response("null"));
+      try{ var b = JSON.parse(opts.body); if(_habiaPar && (!b.z || b.z.length === 0)) return Promise.resolve(new Response("null")); }catch(e){}
+    }
+    return _origF(url, opts);
+  };
+  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d && Array.isArray(d.z) && d.z.length > 0){ _habiaPar = true; st = d; _fbLast = JSON.stringify(d); draw(); }
+    _parNubeOk = true;
+  }).catch(function(){ _parNubeOk = true; });
+})();
+</script>
 
 </body>
 </html>
