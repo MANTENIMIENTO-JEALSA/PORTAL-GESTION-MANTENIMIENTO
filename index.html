@@ -1112,6 +1112,10 @@ renderRepuestos = function(root){
   }
 };
 renderApp();
+if(window.location.search.indexOf('mod=TURNOS') !== -1){
+  moduloActivo = 'TURNOS';
+  renderApp();
+}
 
 </script>
 </body>

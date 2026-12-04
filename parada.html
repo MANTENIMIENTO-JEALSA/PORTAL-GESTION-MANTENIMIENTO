@@ -1368,6 +1368,37 @@ draw();
   }).catch(function(){ _parNubeOk = true; });
 })();
 </script>
+<script>
+(function(){
+  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var _parNubeLista = false, _habiaPar = false, _origF = window.fetch;
+
+  window.fetch = function(url, opts){
+    var u = String(url || "");
+    if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
+      if(!_parNubeLista) return Promise.resolve(new Response("null"));
+      var usr = null;
+      try{ usr = JSON.parse(sessionStorage.getItem("bodion_ses_usr") || localStorage.getItem("bodion_perm_usr") || "null"); }catch(e){}
+      if(!usr || usr.rol === "OPERARIO") return Promise.resolve(new Response("null"));
+      try{
+        var b = JSON.parse(opts.body);
+        if(_habiaPar && (!b.z || b.z.length === 0)) return Promise.resolve(new Response("null"));
+      }catch(e){}
+    }
+    return _origF(url, opts);
+  };
+
+  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d && Array.isArray(d.z) && d.z.length > 0){
+      _habiaPar = true;
+      st = d;
+      _fbLast = JSON.stringify(d);
+      if(typeof draw === "function") draw();
+    }
+    _parNubeLista = true;
+  }).catch(function(){ _parNubeLista = true; });
+})();
+</script>
 
 </body>
 </html>
