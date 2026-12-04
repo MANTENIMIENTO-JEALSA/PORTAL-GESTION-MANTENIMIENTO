@@ -1558,6 +1558,76 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  var _colVacOpen = false;
+  var _colVac = {
+    vBtn:'#4ade80', vBox:'#f4fbf7', vTxt:'#14532d',
+    lBtn:'#38bdf8', lBox:'#f2f9fd', lTxt:'#0c4a6e',
+    bBtn:'#f87171', bBox:'#fdf4f4', bTxt:'#7f1d1d'
+  };
+
+  fetch(DB_BASE + "colores_vac.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ if(d && d.vBtn){ Object.assign(_colVac, d); if(subVistaTurnos==='VAC') renderApp(); } })
+    .catch(function(){});
+
+  var _vacConSelectorColor = renderTurnos;
+  renderTurnos = function(root){
+    _vacConSelectorColor(root);
+    if(subVistaTurnos !== 'VAC') return;
+
+    var gridEl = root.querySelector('.grid');
+    if(gridEl){
+      var barCol = el('div','box no-p');
+      barCol.style.cssText = 'padding:7px 10px;margin-bottom:8px;border-left:4px solid #64748b';
+      var rTop = el('div','row');
+      var bCol = el('button','btn b5', _colVacOpen ? '🎨 Ocultar Colores ▲' : '🎨 Personalizar Colores Tarjetas');
+      bCol.style.cssText = 'padding:3px 9px;font-size:11px;background:#64748b';
+      bCol.onclick = function(){ _colVacOpen = !_colVacOpen; renderApp(); };
+      rTop.append(el('span','','🎨 Estética de botones y recuadros:'), bCol);
+      barCol.appendChild(rTop);
+
+      if(_colVacOpen){
+        var pC = el('div');
+        pC.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:11.5px;align-items:center';
+        [
+          {k:'vBtn', lbl:'Botón Vac.'},{k:'vBox', lbl:'Fondo Vac.'},{k:'vTxt', lbl:'Texto Vac.'},
+          {k:'lBtn', lbl:'Botón Lib.'},{k:'lBox', lbl:'Fondo Lib.'},{k:'lTxt', lbl:'Texto Lib.'},
+          {k:'bBtn', lbl:'Botón Baja'},{k:'bBox', lbl:'Fondo Baja'},{k:'bTxt', lbl:'Texto Baja'}
+        ].forEach(function(item){
+          var l = el('label'); l.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-weight:600';
+          var inp = el('input'); inp.type = 'color'; inp.value = _colVac[item.k];
+          inp.onchange = function(){
+            _colVac[item.k] = this.value;
+            fetch(DB_BASE + "colores_vac.json", {method:'PUT', body:JSON.stringify(_colVac)}).catch(function(){});
+            renderApp();
+          };
+          l.append(el('span','',item.lbl+':'), inp);
+          pC.appendChild(l);
+        });
+        barCol.appendChild(pC);
+      }
+      gridEl.parentNode.insertBefore(barCol, gridEl);
+    }
+
+    root.querySelectorAll('.grid .card').forEach(function(card){
+      var btns = card.querySelectorAll('div > button.btn');
+      if(btns.length >= 3){
+        if(btns[0].textContent.indexOf('Vacaciones') !== -1){ btns[0].style.background = _colVac.vBtn; btns[0].style.color = '#0f172a'; }
+        if(btns[1].textContent.indexOf('Libre') !== -1){ btns[1].style.background = _colVac.lBtn; btns[1].style.color = '#0f172a'; }
+        if(btns[2].textContent.indexOf('Baja') !== -1){ btns[2].style.background = _colVac.bBtn; btns[2].style.color = '#0f172a'; }
+      }
+      Array.from(card.children).forEach(function(sec){
+        var txt = sec.firstElementChild ? sec.firstElementChild.textContent : '';
+        if(txt.indexOf('Vacaciones') !== -1){ sec.style.background = _colVac.vBox; sec.style.borderColor = _colVac.vBtn; sec.style.color = _colVac.vTxt; }
+        else if(txt.indexOf('Días Libres') !== -1){ sec.style.background = _colVac.lBox; sec.style.borderColor = _colVac.lBtn; sec.style.color = _colVac.lTxt; }
+        else if(txt.indexOf('Bajas Médicas') !== -1){ sec.style.background = _colVac.bBox; sec.style.borderColor = _colVac.bBtn; sec.style.color = _colVac.bTxt; }
+      });
+    });
+  };
+  renderApp();
+})();
+
 
 </script>
 </body>
