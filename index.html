@@ -1666,20 +1666,38 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
     corregirFechas52Semanas();
   };
 
-  var _matLimpiaParcial = renderTurnos;
+ (function(){
+  var _matVisualParcial = renderTurnos;
   renderTurnos = function(root){
-    _matLimpiaParcial(root);
-    if(subVistaTurnos === 'MATRIZ'){
-      root.querySelectorAll('table.mat-t td').forEach(function(td){
-        if(td.textContent === 'PARCIAL'){
-          td.textContent = 'M*';
-          td.title = 'Semana con algún día suelto de vacaciones o libre';
-          td.style.background = '#fef9c3';
+    _matVisualParcial(root);
+    if(subVistaTurnos !== 'MATRIZ') return;
+
+    var vis = pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;});
+    var filas = root.querySelectorAll('table.mat-t tbody tr');
+
+    vis.forEach(function(p, pIdx){
+      var tr = filas[pIdx];
+      if(!tr) return;
+      pst.semanas.forEach(function(s, sIdx){
+        var td = tr.children[sIdx + 1];
+        if(!td) return;
+        var est = estadoPersonaEnSemana(p, s);
+        if(est.tipo === 'PARCIAL'){
+          var turnoBase = s.asig[p.id] || '';
+          var esVac = est.txt.indexOf('Vac') !== -1;
+          var colorPill = esVac ? '#16a34a' : '#0284c7';
+          var bgSuave = esVac ? '#dcfce7' : '#e0f2fe';
+          td.style.background = bgSuave;
+          td.style.border = '1.5px dashed ' + colorPill;
+          td.style.padding = '2px 3px';
+          td.title = p.n + ' · Turno ' + turnoBase + ' (' + est.txt + ')';
+          td.innerHTML = '<b>' + turnoBase + '</b> <span style="background:' + colorPill + ';color:#fff;border-radius:3px;padding:0 3px;font-size:9px;font-weight:800">' + est.dias + (esVac ? 'V' : 'L') + '</span>';
         }
       });
-    }
+    });
   };
   renderApp();
+})();
 })();
 
 </script>
