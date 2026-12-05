@@ -1712,6 +1712,105 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   renderApp();
 })();
 })();
+(function(){
+  var _calTallerOpen = false;
+  var _calTallerSel = 'Cierre';
+
+  var _vacConCalendarioTaller = renderTurnos;
+  renderTurnos = function(root){
+    _vacConCalendarioTaller(root);
+    if(subVistaTurnos !== 'VAC') return;
+
+    var barCol = root.children[3];
+    if(!barCol) return;
+
+    var boxCal = el('div','box no-p');
+    boxCal.style.cssText = 'padding:8px 11px;margin-bottom:8px;border-left:5px solid #0284c7;background:#fff';
+
+    var rHead = el('div','row');
+    var tit = el('strong','','📆 Calendario Anual Día a Día por Taller ' + (_calTallerOpen ? '▲' : '▼'));
+    tit.style.cursor = 'pointer';
+    tit.onclick = function(){ _calTallerOpen = !_calTallerOpen; renderApp(); };
+
+    var rRight = el('div');
+    rRight.style.cssText = 'display:flex;gap:6px;align-items:center';
+    var selT = el('select','inp-sm');
+    selT.appendChild(new Option('🌐 Todos los talleres', 'TODOS'));
+    TALLERES_LISTA.forEach(function(t){
+      if(t !== 'Guardia Emergencias'){
+        var o = new Option('🏭 ' + t, t);
+        if(_calTallerSel === t) o.selected = true;
+        selT.appendChild(o);
+      }
+    });
+    if(_calTallerSel === 'TODOS') selT.value = 'TODOS';
+    selT.onchange = function(e){ e.stopPropagation(); _calTallerSel = this.value; _calTallerOpen = true; renderApp(); };
+
+    rRight.appendChild(selT);
+    rHead.append(tit, rRight);
+    boxCal.appendChild(rHead);
+
+    if(_calTallerOpen){
+      var mesesN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var diasSem = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      var persT = pst.personal.filter(function(p){ return _calTallerSel === 'TODOS' || (p.taller||'Cierre') === _calTallerSel; });
+
+      var gridM = el('div');
+      gridM.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:9px;margin-top:10px';
+
+      mesesN.forEach(function(mn, mi){
+        var diasMes = new Date(2027, mi + 1, 0).getDate();
+        var cardM = el('div','hoy-box');
+        cardM.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:7px;max-height:260px;overflow-y:auto';
+        cardM.innerHTML = '<div style="font-weight:800;color:#0f172a;margin-bottom:5px;border-bottom:1px solid #cbd5e1;padding-bottom:3px">🗓️ ' + mn + ' 2027</div>';
+
+        var hayAlgo = false;
+        for(var d = 1; d <= diasMes; d++){
+          var fStr = '2027-' + String(mi+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+          var dt = new Date(2027, mi, d), ds = dt.getDay();
+          if(ds === 0 || ds === 6) continue;
+          if(pst.festivos.some(function(f){return f.f === fStr;})) continue;
+
+          var ausDia = [];
+          persT.forEach(function(p){
+            pst.ausencias.forEach(function(a){
+              if(a.pid === p.id && fStr >= a.ini && fStr <= a.fin){
+                ausDia.push({nom:p.n, tipo:a.tipo});
+              }
+            });
+            (p.bajas||[]).forEach(function(b){
+              if(fStr >= b.ini && fStr <= b.fin){
+                ausDia.push({nom:p.n, tipo:'BAJA'});
+              }
+            });
+          });
+
+          if(ausDia.length){
+            hayAlgo = true;
+            var filaD = el('div');
+            filaD.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 5px;margin-bottom:3px;border-radius:4px;background:#fff;border:1px solid #e2e8f0;font-size:11px';
+            var tags = ausDia.map(function(x){
+              var bg = x.tipo==='V' ? '#dcfce7;color:#166534' : (x.tipo==='L' ? '#e0f2fe;color:#075985' : '#fee2e2;color:#991b1b');
+              return '<span style="background:'+bg+';padding:1px 5px;border-radius:4px;font-weight:700">' + x.nom + ' (' + x.tipo + ')</span>';
+            }).join(' ');
+            filaD.innerHTML = '<strong style="white-space:nowrap;color:#334155">' + String(d).padStart(2,'0') + ' (' + diasSem[ds] + '):</strong><div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end">' + tags + '</div>';
+            cardM.appendChild(filaD);
+          }
+        }
+        if(!hayAlgo){
+          var vacio = el('div','','Sin ausencias en este mes');
+          vacio.style.cssText = 'font-size:11px;color:#94a3b8;font-style:italic;padding:4px 0';
+          cardM.appendChild(vacio);
+        }
+        gridM.appendChild(cardM);
+      });
+      boxCal.appendChild(gridM);
+    }
+
+    barCol.parentNode.insertBefore(boxCal, barCol);
+  };
+  renderApp();
+})();
 
 </script>
 </body>
