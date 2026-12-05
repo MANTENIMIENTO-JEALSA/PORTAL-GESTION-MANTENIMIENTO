@@ -1920,6 +1920,176 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  var _colCatOpen = false;
+  var CATS_DEF = {
+    'RESPONSABLE': {lbl:'👑 Responsable', ico:'👑', ord:0, bg:'#f3e8ff', br:'#a855f7'},
+    'ENCARGADO':   {lbl:'⭐ Encargado',   ico:'⭐', ord:1, bg:'#fefce8', br:'#eab308'},
+    'MECANICO':    {lbl:'🔧 Mecánico',    ico:'🔧', ord:2, bg:'#f8fafc', br:'#cbd5e1'},
+    'DUAL':        {lbl:'🎓 Dual',        ico:'🎓', ord:3, bg:'#e0f2fe', br:'#0284c7'},
+    'PRACTICAS':   {lbl:'📚 Prácticas',   ico:'📚', ord:4, bg:'#dcfce7', br:'#16a34a'},
+    'EXTERNO':     {lbl:'🏢 Externo',     ico:'🏢', ord:5, bg:'#fef9c3', br:'#d97706'}
+  };
+
+  fetch(DB_BASE + "colores_categorias.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && typeof d === 'object'){
+        Object.keys(d).forEach(function(k){ if(CATS_DEF[k]) CATS_DEF[k].bg = d[k]; });
+        if(moduloActivo === 'TURNOS') renderApp();
+      }
+    }).catch(function(){});
+
+  function getCatPersona(p){
+    if(p.cat && CATS_DEF[p.cat]) return p.cat;
+    if(p.rol === 'RESPONSABLE') return 'RESPONSABLE';
+    if(p.rol === 'ENCARGADO') return 'ENCARGADO';
+    if(p.tipo === 'EXT') return 'EXTERNO';
+    if(p.tipo === 'DUAL') return 'DUAL';
+    return 'MECANICO';
+  }
+
+  function aplicarCatPersona(p, catKey){
+    p.cat = catKey;
+    p.rol = (catKey === 'RESPONSABLE') ? 'RESPONSABLE' : (catKey === 'ENCARGADO' ? 'ENCARGADO' : 'OPERARIO');
+    p.tipo = (catKey === 'EXTERNO') ? 'EXT' : ((catKey === 'DUAL' || catKey === 'PRACTICAS') ? 'DUAL' : 'PROPIO');
+  }
+
+  var _evConCats = evaluarSemana;
+  evaluarSemana = function(sem, listaT, filtroTip){
+    var res = _evConCats(sem, listaT, filtroTip);
+    ['M','T','N','JP'].forEach(function(k){
+      res.efectivos[k].sort(function(a, b){
+        return CATS_DEF[getCatPersona(a.p)].ord - CATS_DEF[getCatPersona(b.p)].ord;
+      });
+    });
+    return res;
+  };
+
+  var _turnosConCats = renderTurnos;
+  renderTurnos = function(root){
+    _turnosConCats(root);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      root.querySelectorAll('.fila-tec strong').forEach(function(st){
+        var nomLimpio = st.textContent.replace(' [EXT]','').replace(' [DUAL]','').replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').trim();
+        var pObj = pst.personal.find(function(x){return x.n === nomLimpio;});
+        if(!pObj) return;
+        var ck = getCatPersona(pObj), info = CATS_DEF[ck];
+        st.textContent = info.ico + ' ' + pObj.n;
+        st.parentNode.style.background = info.bg;
+        st.parentNode.style.borderLeft = '4px solid ' + info.br;
+      });
+    } else if(subVistaTurnos === 'PLANTILLA'){
+      var barC = el('div','box no-p');
+      barC.style.cssText = 'padding:7px 10px;margin-bottom:8px;border-left:4px solid #eab308';
+      var rT = el('div','row');
+      var bCol = el('button','btn b5', _colCatOpen ? '🎨 Ocultar Colores ▲' : '🎨 Personalizar Colores Categorías');
+      bCol.style.cssText = 'padding:3px 9px;font-size:11px;background:#64748b';
+      bCol.onclick = function(){ _colCatOpen = !_colCatOpen; renderApp(); };
+      rT.append(el('span','','🎨 Colores por categoría profesional:'), bCol);
+      barC.appendChild(rT);
+
+      if(_colCatOpen){
+        var pC = el('div');
+        pC.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:11.5px;align-items:center';
+        Object.keys(CATS_DEF).forEach(function(k){
+          var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;font-weight:700';
+          var inp = el('input'); inp.type = 'color'; inp.value = CATS_DEF[k].bg;
+          inp.onchange = function(){
+            CATS_DEF[k].bg = this.value;
+            var saveObj = {}; Object.keys(CATS_DEF).forEach(function(x){ saveObj[x] = CATS_DEF[x].bg; });
+            fetch(DB_BASE + "colores_categorias.json", {method:'PUT', body:JSON.stringify(saveObj)}).catch(function(){});
+            renderApp();
+          };
+          lb.append(el('span','',CATS_DEF[k].lbl+':'), inp);
+          pC.appendChild(lb);
+        });
+        barC.appendChild(pC);
+      }
+      var gridP = root.querySelector('.grid');
+      if(gridP) gridP.parentNode.insertBefore(barC, gridP);
+
+      root.querySelectorAll('.grid .card').forEach(function(card){
+        var selAlta = card.querySelector('select');
+        if(selAlta && !selAlta.dataset.catsOk){
+          selAlta.dataset.catsOk = '1';
+          selAlta.innerHTML = '';
+          [['MECANICO','🔧 Mecánico'],['ENCARGADO','⭐ Encargado'],['RESPONSABLE','👑 Responsable'],['DUAL','🎓 Dual'],['PRACTICAS','📚 Prácticas'],['EXTERNO','🏢 Externo']].forEach(function(op){
+            selAlta.appendChild(new Option(op[1], op[0]));
+          });
+          var btnAlta = selAlta.nextElementSibling;
+          if(btnAlta){
+            btnAlta.onclick = function(){
+              var inpN = selAlta.previousElementSibling;
+              if(!inpN || !inpN.value.trim()) return;
+              var talNom = card.firstElementChild.textContent.replace(/^🏭\s*/,'').replace(/\s*\(\d+\)$/,'').trim();
+              pushUndoT();
+              var nid = 't' + Date.now();
+              var nuevo = {id:nid, n:inpN.value.trim(), taller:talNom, vacTot:22, libTot:10, bajas:[]};
+              aplicarCatPersona(nuevo, selAlta.value);
+              if(nuevo.tipo !== 'PROPIO'){ nuevo.vacTot = 0; nuevo.libTot = 0; }
+              pst.personal.push(nuevo);
+              pst.semanas.forEach(function(s){ s.asig[nid] = 'M'; });
+              guardarTurnosNube(); renderApp(); msg('Añadido a ' + talNom, true);
+            };
+          }
+        }
+
+        var filas = Array.from(card.querySelectorAll('.fila-tec'));
+        filas.sort(function(fA, fB){
+          var nA = fA.querySelector('strong').textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').trim();
+          var nB = fB.querySelector('strong').textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').trim();
+          var pA = pst.personal.find(function(x){return x.n === nA;});
+          var pB = pst.personal.find(function(x){return x.n === nB;});
+          return (pA ? CATS_DEF[getCatPersona(pA)].ord : 9) - (pB ? CATS_DEF[getCatPersona(pB)].ord : 9);
+        });
+
+        filas.forEach(function(f){
+          var st = f.querySelector('strong');
+          var nom = st.textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').trim();
+          var pObj = pst.personal.find(function(x){return x.n === nom;});
+          if(!pObj) return;
+          var ck = getCatPersona(pObj), info = CATS_DEF[ck];
+          st.textContent = info.ico + ' ' + pObj.n;
+          f.style.background = info.bg;
+          f.style.borderLeft = '4px solid ' + info.br;
+
+          var cDer = f.lastElementChild;
+          if(cDer && !cDer.querySelector('.sel-cat-p')){
+            var sCat = el('select','inp-sm sel-cat-p');
+            sCat.style.fontSize = '11px';
+            Object.keys(CATS_DEF).forEach(function(k){
+              var o = new Option(CATS_DEF[k].lbl, k);
+              if(k === ck) o.selected = true;
+              sCat.appendChild(o);
+            });
+            sCat.onchange = function(){
+              pushUndoT();
+              aplicarCatPersona(pObj, this.value);
+              guardarTurnosNube();
+              registrarMovimiento('Plantilla', pObj.n + ' → ' + CATS_DEF[this.value].lbl);
+              renderApp();
+              msg(pObj.n + ' actualizado', true);
+            };
+            cDer.insertBefore(sCat, cDer.firstChild);
+          }
+          card.appendChild(f);
+        });
+      });
+    } else if(subVistaTurnos === 'MATRIZ'){
+      root.querySelectorAll('table.mat-t td.nom-fijo').forEach(function(td){
+        var nom = td.textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').trim();
+        var pObj = pst.personal.find(function(x){return x.n === nom;});
+        if(!pObj) return;
+        var info = CATS_DEF[getCatPersona(pObj)];
+        td.textContent = info.ico + ' ' + pObj.n;
+        td.style.background = info.bg;
+      });
+    }
+  };
+  renderApp();
+})();
 
 </script>
 </body>
