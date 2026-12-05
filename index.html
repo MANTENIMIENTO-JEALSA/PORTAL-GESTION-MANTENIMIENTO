@@ -1796,8 +1796,7 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
           var ausDia = [];
           persT.forEach(function(p){
             pst.ausencias.forEach(function(a){
-              if(fStr >= a.ini && fStr <= a.fin){
-                if((a.tipo === 'V' && _calVerV) || (a.tipo === 'L' && _calVerL)) ausDia.push({nom:p.n, tipo:a.tipo});
+              fStr >= a.ini && fStr <= a.fin                if((a.tipo === 'V' && _calVerV) || (a.tipo === 'L' && _calVerL)) ausDia.push({nom:p.n, tipo:a.tipo});
               }
             });
             if(_calVerB){
