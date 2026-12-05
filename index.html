@@ -1794,9 +1794,10 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
           if(pst.festivos.some(function(f){return f.f === fStr;})) continue;
 
           var ausDia = [];
-          persT.forEach(function(p){
+                    persT.forEach(function(p){
             pst.ausencias.forEach(function(a){
-              fStr >= a.ini && fStr <= a.fin                if((a.tipo === 'V' && _calVerV) || (a.tipo === 'L' && _calVerL)) ausDia.push({nom:p.n, tipo:a.tipo});
+              if(a.pid === p.id && fStr >= a.ini && fStr <= a.fin){
+                if((a.tipo === 'V' && _calVerV) || (a.tipo === 'L' && _calVerL)) ausDia.push({nom:p.n, tipo:a.tipo});
               }
             });
             if(_calVerB){
