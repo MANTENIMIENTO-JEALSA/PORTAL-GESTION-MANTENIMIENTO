@@ -1811,6 +1811,46 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  fetch(DB_BASE + "turnos2027.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && Array.isArray(d.personal) && d.personal.length >= 40 && Array.isArray(d.semanas) && d.semanas.length === 52){
+        var hayDatos = (Array.isArray(d.ausencias) && d.ausencias.length > 0) || d.personal.some(function(p){return Array.isArray(p.bajas) && p.bajas.length > 0;}) || d.semanas.some(function(s){return s.guardia || s.nota;});
+        if(hayDatos){
+          pst = d;
+          normalizarPst();
+          _lastTurnosStr = JSON.stringify(d);
+          _nubeLista = true;
+          renderApp();
+          return;
+        }
+      }
+      fetch(DB_BASE + "boveda_indestructible.json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r2){ return r2.json(); })
+        .then(function(bov){
+          if(!bov || typeof bov !== "object") return;
+          var keys = Object.keys(bov).sort().reverse();
+          for(var i = 0; i < keys.length; i++){
+            var item = bov[keys[i]];
+            if(item && item.pst && Array.isArray(item.pst.personal) && item.pst.personal.length >= 40){
+              var pCand = item.pst;
+              var tieneAlgo = (Array.isArray(pCand.ausencias) && pCand.ausencias.length > 0) || pCand.personal.some(function(p){return Array.isArray(p.bajas) && p.bajas.length > 0;}) || pCand.semanas.some(function(s){return s.guardia || s.nota;});
+              if(tieneAlgo){
+                pst = pCand;
+                normalizarPst();
+                _lastTurnosStr = JSON.stringify(pst);
+                _nubeLista = true;
+                fetch(DB_BASE + "turnos2027.json", {method:"PUT", body:_lastTurnosStr}).catch(function(){});
+                renderApp();
+                msg("Datos recuperados automáticamente de la Bóveda", true);
+                break;
+              }
+            }
+          }
+        }).catch(function(){});
+    }).catch(function(){});
+})();
 
 </script>
 </body>
