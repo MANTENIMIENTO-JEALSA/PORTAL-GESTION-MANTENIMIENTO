@@ -1503,6 +1503,7 @@ draw();
 <script>
 (function(){
   var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var _cfgDiasOpen = false;
 
   function obtenerObjParada(){
     if(typeof st !== 'object' || !st) return null;
@@ -1527,6 +1528,18 @@ draw();
     return parObj.dias;
   }
 
+  function fmtES(iso){
+    if(!iso || iso.indexOf('-') === -1) return iso;
+    var p = iso.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  function refrescarParada(){
+    if(typeof save === 'function') save();
+    if(typeof draw === 'function') draw();
+    inyectarGestorDiasYPlan();
+  }
+
   function inyectarGestorDiasYPlan(){
     var parObj = obtenerObjParada();
     if(!parObj) return;
@@ -1536,43 +1549,24 @@ draw();
     if(!bar){
       bar = document.createElement('div');
       bar.id = 'paradaDiasCfgBar';
-      bar.style.cssText = 'background:#fff;border:2px solid #f59e0b;border-left:6px solid #d97706;border-radius:8px;padding:9px 12px;margin:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,0.08);z-index:50;position:relative';
+      bar.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:8px;padding:7px 12px;margin:6px 12px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06);z-index:50;position:relative';
       var topRef = document.querySelector('.top-bar, header, .box, .controls, .nav');
       if(topRef && topRef.nextSibling) topRef.parentNode.insertBefore(bar, topRef.nextSibling);
       else document.body.insertBefore(bar, document.body.firstChild);
     }
 
-    bar.innerHTML = '<strong>📆 Configurar Días de Parada:</strong>';
-    var iIni = document.createElement('input'); iIni.type = 'date'; iIni.value = '2027-08-09';
-    var iFin = document.createElement('input'); iFin.type = 'date'; iFin.value = '2027-08-15';
-    [iIni, iFin].forEach(function(inp){ inp.style.cssText = 'padding:4px 6px;border:1px solid #94a3b8;border-radius:5px;font-size:12px'; });
+    bar.innerHTML = '';
+    var rHead = document.createElement('div');
+    rHead.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
 
-    var bAddRango = document.createElement('button');
-    bAddRango.textContent = '+ Añadir Rango';
-    bAddRango.style.cssText = 'padding:5px 10px;background:#16a34a;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:12px';
-    bAddRango.onclick = function(){
-      if(!iIni.value || !iFin.value || iIni.value > iFin.value) return alert('Revisa las fechas');
-      var p1 = iIni.value.split('-'), d1 = new Date(+p1[0], +p1[1]-1, +p1[2]);
-      var p2 = iFin.value.split('-'), d2 = new Date(+p2[0], +p2[1]-1, +p2[2]);
-      var diasN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-      while(d1 <= d2){
-        var iso = d1.getFullYear() + '-' + String(d1.getMonth()+1).padStart(2,'0') + '-' + String(d1.getDate()).padStart(2,'0');
-        var lbl = diasN[d1.getDay()] + ' ' + String(d1.getDate()).padStart(2,'0') + '/' + String(d1.getMonth()+1).padStart(2,'0');
-        var ya = listaDias.some(function(x){ return (typeof x === 'string' ? x : (x.f || x.fecha || x.id)) === iso; });
-        if(!ya){
-          if(listaDias.length && typeof listaDias[0] === 'string') listaDias.push(iso);
-          else listaDias.push({id:iso, f:iso, lbl:lbl, lab:(d1.getDay()!==0 && d1.getDay()!==6)});
-        }
-        d1.setDate(d1.getDate()+1);
-      }
-      if(typeof save === 'function') save();
-      if(typeof draw === 'function') draw();
-      inyectarGestorDiasYPlan();
-    };
+    var tit = document.createElement('strong');
+    tit.textContent = '📆 Configurar Días de Parada (' + listaDias.length + ' días) ' + (_cfgDiasOpen ? '▲' : '▼');
+    tit.style.cssText = 'cursor:pointer;color:#0f172a;user-select:none';
+    tit.onclick = function(){ _cfgDiasOpen = !_cfgDiasOpen; inyectarGestorDiasYPlan(); };
 
     var bSendPlan = document.createElement('button');
     bSendPlan.textContent = '📅 Enviar a Planificación';
-    bSendPlan.style.cssText = 'padding:5px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:12px';
+    bSendPlan.style.cssText = 'padding:4px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
     bSendPlan.onclick = function(){
       if(!listaDias.length) return alert('Añade primero algún día a la parada');
       var getF = function(it){ return typeof it === 'string' ? it : (it.f || it.fecha || it.id); };
@@ -1583,36 +1577,82 @@ draw();
         evs.push({id:'ev'+Date.now(), titulo:'🔧 ' + nomP, ini:f1, fin:f2, color:'#f59e0b', paradaId:parObj.id || 'actual', desc:'Enlazada desde Paradas (' + listaDias.length + ' días)'});
         var payload = Array.isArray(d) ? evs : Object.assign(d || {}, {eventos:evs});
         fetch(DB + "planificacion2027.json", {method:'PUT', body:JSON.stringify(payload)}).then(function(){
-          alert('✅ Parada "' + nomP + '" enviada y enlazada con Planificación (' + f1 + ' → ' + f2 + ')');
+          alert('✅ Parada "' + nomP + '" enviada y enlazada con Planificación (' + fmtES(f1) + ' → ' + fmtES(f2) + ')');
         });
       });
     };
 
-    bar.append(document.createTextNode('Del: '), iIni, document.createTextNode(' al: '), iFin, bAddRango, bSendPlan);
+    rHead.append(tit, bSendPlan);
+    bar.appendChild(rHead);
+
+    if(!_cfgDiasOpen) return;
+
+    var bodyCfg = document.createElement('div');
+    bodyCfg.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+
+    var iIni = document.createElement('input'); iIni.type = 'date'; iIni.value = '2027-08-09';
+    var iFin = document.createElement('input'); iFin.type = 'date'; iFin.value = '2027-08-15';
+    [iIni, iFin].forEach(function(inp){ inp.style.cssText = 'padding:4px 6px;border:1px solid #94a3b8;border-radius:5px;font-size:12px'; });
+
+    var bAddRango = document.createElement('button');
+    bAddRango.textContent = '+ Añadir Rango';
+    bAddRango.style.cssText = 'padding:5px 10px;background:#16a34a;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
+    bAddRango.onclick = function(){
+      if(!iIni.value || !iFin.value || iIni.value > iFin.value) return alert('Revisa las fechas');
+      var p1 = iIni.value.split('-'), d1 = new Date(+p1[0], +p1[1]-1, +p1[2]);
+      var p2 = iFin.value.split('-'), d2 = new Date(+p2[0], +p2[1]-1, +p2[2]);
+      var diasN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      while(d1 <= d2){
+        var iso = d1.getFullYear() + '-' + String(d1.getMonth()+1).padStart(2,'0') + '-' + String(d1.getDate()).padStart(2,'0');
+        var lbl = diasN[d1.getDay()] + ' ' + String(d1.getDate()).padStart(2,'0') + '/' + String(d1.getMonth()+1).padStart(2,'0');
+        var ya = listaDias.some(function(x){ return (typeof x === 'string' ? x : (x.f || x.fecha || x.id)) === iso; });
+        if(!ya){
+          var esFinde = (d1.getDay() === 0 || d1.getDay() === 6);
+          if(listaDias.length && typeof listaDias[0] === 'string') listaDias.push(iso);
+          else listaDias.push({id:iso, f:iso, lbl:lbl, lab:!esFinde, h:esFinde?0:8});
+        }
+        d1.setDate(d1.getDate()+1);
+      }
+      listaDias.sort(function(a,b){ return (typeof a==='string'?a:(a.f||a.id||'')).localeCompare(typeof b==='string'?b:(b.f||b.id||'')); });
+      refrescarParada();
+    };
+
+    var bLimpiar = document.createElement('button');
+    bLimpiar.textContent = '🗑️ Limpiar Fechas Viejas';
+    bLimpiar.style.cssText = 'padding:5px 9px;background:#dc2626;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
+    bLimpiar.onclick = function(){
+      if(confirm('¿Dejar solo el primer día para empezar un rango limpio?')){
+        listaDias.splice(1);
+        refrescarParada();
+      }
+    };
+
+    bodyCfg.append(document.createTextNode('Del: '), iIni, document.createTextNode(' al: '), iFin, bAddRango, bLimpiar);
 
     var chipsWrap = document.createElement('div');
-    chipsWrap.style.cssText = 'width:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding-top:5px;border-top:1px dashed #e2e8f0';
+    chipsWrap.style.cssText = 'width:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px dashed #e2e8f0';
     listaDias.forEach(function(dia, idx){
       var ch = document.createElement('span');
       var isStr = typeof dia === 'string';
-      var esLab = isStr ? true : (dia.lab !== false);
-      var fTxt = isStr ? dia : (dia.lbl || dia.f || dia.fecha || dia.id);
+      var esLab = isStr ? true : (dia.lab !== false && dia.h !== 0);
+      var fTxt = isStr ? fmtES(dia) : (dia.lbl || fmtES(dia.f || dia.fecha || dia.id));
       ch.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700;background:' + (esLab ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#fee2e2;color:#991b1b;border:1px solid #fca5a5');
       var tLbl = document.createElement('span'); tLbl.textContent = fTxt + (esLab ? ' (Lab)' : ' (Fest)');
       tLbl.style.cursor = 'pointer';
-      tLbl.onclick = function(){ if(!isStr){ dia.lab = !esLab; if(typeof save === 'function') save(); if(typeof draw === 'function') draw(); inyectarGestorDiasYPlan(); } };
+      tLbl.onclick = function(){
+        if(!isStr){ dia.lab = !esLab; if(dia.h !== undefined) dia.h = dia.lab ? 8 : 0; refrescarParada(); }
+      };
       var bDel = document.createElement('button'); bDel.textContent = '×';
       bDel.style.cssText = 'background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;font-size:13px';
       bDel.onclick = function(){
         if(listaDias.length <= 1) return alert('Debe quedar al menos 1 día');
         listaDias.splice(idx, 1);
-        if(typeof save === 'function') save();
-        if(typeof draw === 'function') draw();
-        inyectarGestorDiasYPlan();
+        refrescarParada();
       };
       ch.append(tLbl, bDel); chipsWrap.appendChild(ch);
     });
-    bar.appendChild(chipsWrap);
+    bodyCfg.appendChild(chipsWrap);
+    bar.appendChild(bodyCfg);
   }
 
   var params = new URLSearchParams(window.location.search);
