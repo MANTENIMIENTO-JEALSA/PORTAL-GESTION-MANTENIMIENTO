@@ -1833,6 +1833,93 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  var _vacCompactoYAntisolape = renderTurnos;
+  renderTurnos = function(root){
+    _vacCompactoYAntisolape(root);
+    if(subVistaTurnos !== 'VAC') return;
+
+    var boxCal = root.children[3];
+    if(boxCal && boxCal.children.length > 1){
+      var gridM = boxCal.children[1];
+      gridM.innerHTML = '';
+      var mesesN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+      var diasSem = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      var selT = boxCal.querySelector('select');
+      var tFiltro = selT ? selT.value : ((talleresActivos && talleresActivos[0]) || 'Cierre');
+      var cks = boxCal.querySelectorAll('input[type="checkbox"]');
+      var verV = cks[0] ? cks[0].checked : true;
+      var verL = cks[1] ? cks[1].checked : true;
+      var verB = cks[2] ? cks[2].checked : false;
+      var persT = pst.personal.filter(function(p){ return tFiltro === 'TODOS' || (p.taller||'Cierre') === tFiltro; });
+
+      mesesN.forEach(function(mn, mi){
+        var ms = String(mi+1).padStart(2,'0');
+        var cardM = el('div','hoy-box');
+        cardM.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:7px;max-height:240px;overflow-y:auto';
+        cardM.innerHTML = '<div style="font-weight:800;color:#0f172a;margin-bottom:5px;border-bottom:1px solid #cbd5e1;padding-bottom:3px">🗓️ ' + mn + ' 2027</div>';
+        var filas = [];
+
+        persT.forEach(function(p){
+          pst.ausencias.forEach(function(a){
+            if(a.pid !== p.id) return;
+            if((a.tipo==='V' && !verV) || (a.tipo==='L' && !verL)) return;
+            if(a.ini.slice(5,7) !== ms && a.fin.slice(5,7) !== ms) return;
+            var sObj = pst.semanas.find(function(s){return a.ini<=s.fin && a.fin>=s.ini;});
+            var numS = sObj ? 'S'+sObj.num : '';
+            var d1 = a.ini.slice(8)+'/'+a.ini.slice(5,7), d2 = a.fin.slice(8)+'/'+a.fin.slice(5,7);
+            var fTxt = (a.ini === a.fin) ? (numS+' · '+d1+' ('+diasSem[new Date(a.ini).getDay()]+')') : (numS+' ('+d1+' → '+d2+')');
+            filas.push({ord:a.ini, fTxt:fTxt, nom:p.n, tipo:a.tipo});
+          });
+          if(verB){
+            (p.bajas||[]).forEach(function(b){
+              if(b.ini.slice(5,7) !== ms && b.fin.slice(5,7) !== ms) return;
+              var sObj = pst.semanas.find(function(s){return b.ini<=s.fin && b.fin>=s.ini;});
+              var numS = sObj ? 'S'+sObj.num : '';
+              filas.push({ord:b.ini, fTxt:numS+' ('+b.ini.slice(8)+'/'+b.ini.slice(5,7)+' → '+b.fin.slice(8)+'/'+b.fin.slice(5,7)+')', nom:p.n, tipo:'BAJA'});
+            });
+          }
+        });
+
+        filas.sort(function(x,y){ return x.ord.localeCompare(y.ord); });
+        if(!filas.length){
+          cardM.innerHTML += '<div style="font-size:11px;color:#94a3b8;font-style:italic;padding:3px 0">Sin registros en este mes</div>';
+        } else {
+          filas.forEach(function(fl){
+            var bg = fl.tipo==='V' ? '#dcfce7;color:#166534' : (fl.tipo==='L' ? '#e0f2fe;color:#075985' : '#fee2e2;color:#991b1b');
+            var r = el('div');
+            r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 6px;margin-bottom:3px;border-radius:4px;background:#fff;border:1px solid #e2e8f0;font-size:11px';
+            r.innerHTML = '<strong style="color:#334155;white-space:nowrap">' + fl.fTxt + ':</strong><span style="background:'+bg+';padding:1px 6px;border-radius:4px;font-weight:700">' + fl.nom + ' (' + fl.tipo + ')</span>';
+            cardM.appendChild(r);
+          });
+        }
+        gridM.appendChild(cardM);
+      });
+    }
+
+    root.querySelectorAll('.grid .card').forEach(function(card){
+      var btnSave = Array.from(card.querySelectorAll('button.btn')).find(function(b){return b.textContent.indexOf('💾 Guardar') !== -1;});
+      if(!btnSave || btnSave.dataset.antiSolape) return;
+      btnSave.dataset.antiSolape = '1';
+      var origSave = btnSave.onclick;
+      btnSave.onclick = function(){
+        var nom = card.querySelector('div[style*="font-weight:800"]').textContent.trim();
+        var pObj = pst.personal.find(function(x){return x.n === nom;});
+        var inps = card.querySelectorAll('input[type="date"]');
+        if(pObj && inps.length === 2){
+          var f1 = inps[0].value, f2 = inps[1].value;
+          var solape = pst.ausencias.find(function(a){return a.pid === pObj.id && f1 <= a.fin && f2 >= a.ini;});
+          if(solape){
+            alert('🚫 NO SE PUEDE GRABAR:\n' + pObj.n + ' ya tiene registrado (' + (solape.tipo==='V'?'Vacaciones':'Día Libre') + ') del ' + solape.ini + ' al ' + solape.fin + ' en esas fechas.');
+            return;
+          }
+        }
+        origSave();
+      };
+    });
+  };
+  renderApp();
+})();
 
 </script>
 </body>
