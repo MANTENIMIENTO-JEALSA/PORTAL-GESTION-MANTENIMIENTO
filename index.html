@@ -1714,26 +1714,49 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
 })();
 (function(){
   var _calTallerOpen = false;
-  var _calTallerSel = 'Cierre';
+  var _calTallerSel = '';
+  var _calVerV = true, _calVerL = true, _calVerB = false;
 
-  var _vacConCalendarioTaller = renderTurnos;
+  var _vacConCalendarioFiltros = renderTurnos;
   renderTurnos = function(root){
-    _vacConCalendarioTaller(root);
+    _vacConCalendarioFiltros(root);
     if(subVistaTurnos !== 'VAC') return;
 
     var barCol = root.children[3];
     if(!barCol) return;
 
+    var tallerActual = (talleresActivos && talleresActivos[0]) || 'Cierre';
+    if(!_calTallerSel || _calTallerSel !== tallerActual && !window._calFijoManual){
+      _calTallerSel = tallerActual;
+    }
+
     var boxCal = el('div','box no-p');
     boxCal.style.cssText = 'padding:8px 11px;margin-bottom:8px;border-left:5px solid #0284c7;background:#fff';
 
     var rHead = el('div','row');
-    var tit = el('strong','','📆 Calendario Anual Día a Día por Taller ' + (_calTallerOpen ? '▲' : '▼'));
+    var leftGrp = el('div');
+    leftGrp.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+
+    var tit = el('strong','','📆 Calendario Anual por Taller ' + (_calTallerOpen ? '▲' : '▼'));
     tit.style.cursor = 'pointer';
     tit.onclick = function(){ _calTallerOpen = !_calTallerOpen; renderApp(); };
+    leftGrp.appendChild(tit);
 
-    var rRight = el('div');
-    rRight.style.cssText = 'display:flex;gap:6px;align-items:center';
+    [
+      {lbl:'🏖️ Vacaciones', get:function(){return _calVerV;}, set:function(v){_calVerV=v;}},
+      {lbl:'📅 Días Libres', get:function(){return _calVerL;}, set:function(v){_calVerL=v;}},
+      {lbl:'🚫 Bajas', get:function(){return _calVerB;}, set:function(v){_calVerB=v;}}
+    ].forEach(function(flt){
+      var lb = el('label');
+      lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;cursor:pointer;background:#f1f5f9;padding:2px 7px;border-radius:12px;border:1px solid #cbd5e1';
+      var ck = el('input');
+      ck.type = 'checkbox';
+      ck.checked = flt.get();
+      ck.onchange = function(e){ e.stopPropagation(); flt.set(this.checked); _calTallerOpen = true; renderApp(); };
+      lb.append(ck, el('span','',flt.lbl));
+      leftGrp.appendChild(lb);
+    });
+
     var selT = el('select','inp-sm');
     selT.appendChild(new Option('🌐 Todos los talleres', 'TODOS'));
     TALLERES_LISTA.forEach(function(t){
@@ -1744,10 +1767,9 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
       }
     });
     if(_calTallerSel === 'TODOS') selT.value = 'TODOS';
-    selT.onchange = function(e){ e.stopPropagation(); _calTallerSel = this.value; _calTallerOpen = true; renderApp(); };
+    selT.onchange = function(e){ e.stopPropagation(); _calTallerSel = this.value; window._calFijoManual = true; _calTallerOpen = true; renderApp(); };
 
-    rRight.appendChild(selT);
-    rHead.append(tit, rRight);
+    rHead.append(leftGrp, selT);
     boxCal.appendChild(rHead);
 
     if(_calTallerOpen){
@@ -1774,15 +1796,15 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
           var ausDia = [];
           persT.forEach(function(p){
             pst.ausencias.forEach(function(a){
-              if(a.pid === p.id && fStr >= a.ini && fStr <= a.fin){
-                ausDia.push({nom:p.n, tipo:a.tipo});
+              if(fStr >= a.ini && fStr <= a.fin){
+                if((a.tipo === 'V' && _calVerV) || (a.tipo === 'L' && _calVerL)) ausDia.push({nom:p.n, tipo:a.tipo});
               }
             });
-            (p.bajas||[]).forEach(function(b){
-              if(fStr >= b.ini && fStr <= b.fin){
-                ausDia.push({nom:p.n, tipo:'BAJA'});
-              }
-            });
+            if(_calVerB){
+              (p.bajas||[]).forEach(function(b){
+                if(fStr >= b.ini && fStr <= b.fin) ausDia.push({nom:p.n, tipo:'BAJA'});
+              });
+            }
           });
 
           if(ausDia.length){
@@ -1798,7 +1820,7 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
           }
         }
         if(!hayAlgo){
-          var vacio = el('div','','Sin ausencias en este mes');
+          var vacio = el('div','','Sin registros seleccionados en este mes');
           vacio.style.cssText = 'font-size:11px;color:#94a3b8;font-style:italic;padding:4px 0';
           cardM.appendChild(vacio);
         }
@@ -1810,46 +1832,6 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
     barCol.parentNode.insertBefore(boxCal, barCol);
   };
   renderApp();
-})();
-(function(){
-  fetch(DB_BASE + "turnos2027.json?t=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if(d && Array.isArray(d.personal) && d.personal.length >= 40 && Array.isArray(d.semanas) && d.semanas.length === 52){
-        var hayDatos = (Array.isArray(d.ausencias) && d.ausencias.length > 0) || d.personal.some(function(p){return Array.isArray(p.bajas) && p.bajas.length > 0;}) || d.semanas.some(function(s){return s.guardia || s.nota;});
-        if(hayDatos){
-          pst = d;
-          normalizarPst();
-          _lastTurnosStr = JSON.stringify(d);
-          _nubeLista = true;
-          renderApp();
-          return;
-        }
-      }
-      fetch(DB_BASE + "boveda_indestructible.json?t=" + Date.now(), {cache:"no-store"})
-        .then(function(r2){ return r2.json(); })
-        .then(function(bov){
-          if(!bov || typeof bov !== "object") return;
-          var keys = Object.keys(bov).sort().reverse();
-          for(var i = 0; i < keys.length; i++){
-            var item = bov[keys[i]];
-            if(item && item.pst && Array.isArray(item.pst.personal) && item.pst.personal.length >= 40){
-              var pCand = item.pst;
-              var tieneAlgo = (Array.isArray(pCand.ausencias) && pCand.ausencias.length > 0) || pCand.personal.some(function(p){return Array.isArray(p.bajas) && p.bajas.length > 0;}) || pCand.semanas.some(function(s){return s.guardia || s.nota;});
-              if(tieneAlgo){
-                pst = pCand;
-                normalizarPst();
-                _lastTurnosStr = JSON.stringify(pst);
-                _nubeLista = true;
-                fetch(DB_BASE + "turnos2027.json", {method:"PUT", body:_lastTurnosStr}).catch(function(){});
-                renderApp();
-                msg("Datos recuperados automáticamente de la Bóveda", true);
-                break;
-              }
-            }
-          }
-        }).catch(function(){});
-    }).catch(function(){});
 })();
 
 </script>
