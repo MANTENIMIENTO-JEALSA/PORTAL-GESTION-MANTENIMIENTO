@@ -1399,6 +1399,107 @@ draw();
   }).catch(function(){ _parNubeLista = true; });
 })();
 </script>
+<script>
+(function(){
+  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+
+  var params = new URLSearchParams(window.location.search);
+  var pReq = params.get('parada');
+  if(pReq && typeof st === 'object' && Array.isArray(st.paradas)){
+    var idx = st.paradas.findIndex(function(x){ return x.id === pReq; });
+    if(idx >= 0){ st.paradaActiva = idx; if(typeof draw === 'function') draw(); }
+  }
+
+  function inyectarGestorDiasYPlan(){
+    if(typeof st !== 'object' || !st) return;
+    var parObj = (Array.isArray(st.paradas) && st.paradas[st.paradaActiva || 0]) ? st.paradas[st.paradaActiva || 0] : st;
+    if(!Array.isArray(parObj.dias)) return;
+
+    var bar = document.getElementById('paradaDiasCfgBar');
+    if(!bar){
+      bar = document.createElement('div');
+      bar.id = 'paradaDiasCfgBar';
+      bar.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:8px;padding:8px 12px;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06)';
+      var topRef = document.querySelector('.top-bar, header, .box, .controls') || document.body.firstElementChild;
+      if(topRef && topRef.nextSibling) topRef.parentNode.insertBefore(bar, topRef.nextSibling);
+      else document.body.insertBefore(bar, document.body.firstChild);
+    }
+
+    bar.innerHTML = '<strong>📆 Configurar Días de Parada:</strong>';
+    var iIni = document.createElement('input'); iIni.type = 'date'; iIni.value = '2027-08-09';
+    var iFin = document.createElement('input'); iFin.type = 'date'; iFin.value = '2027-08-15';
+    [iIni, iFin].forEach(function(inp){ inp.style.cssText = 'padding:4px 6px;border:1px solid #94a3b8;border-radius:5px;font-size:12px'; });
+
+    var bAddRango = document.createElement('button');
+    bAddRango.textContent = '+ Añadir Rango';
+    bAddRango.style.cssText = 'padding:5px 9px;background:#16a34a;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:12px';
+    bAddRango.onclick = function(){
+      if(!iIni.value || !iFin.value || iIni.value > iFin.value) return alert('Revisa las fechas');
+      var p1 = iIni.value.split('-'), d1 = new Date(+p1[0], +p1[1]-1, +p1[2]);
+      var p2 = iFin.value.split('-'), d2 = new Date(+p2[0], +p2[1]-1, +p2[2]);
+      var diasN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      while(d1 <= d2){
+        var iso = d1.getFullYear() + '-' + String(d1.getMonth()+1).padStart(2,'0') + '-' + String(d1.getDate()).padStart(2,'0');
+        var lbl = diasN[d1.getDay()] + ' ' + String(d1.getDate()).padStart(2,'0') + '/' + String(d1.getMonth()+1).padStart(2,'0');
+        var ya = parObj.dias.some(function(x){ return (x.f || x.fecha || x.id) === iso; });
+        if(!ya) parObj.dias.push({id:iso, f:iso, lbl:lbl, lab:(d1.getDay()!==0 && d1.getDay()!==6)});
+        d1.setDate(d1.getDate()+1);
+      }
+      parObj.dias.sort(function(a,b){ return (a.f||a.id||'').localeCompare(b.f||b.id||''); });
+      if(typeof save === 'function') save();
+      if(typeof draw === 'function') draw();
+    };
+
+    var bSendPlan = document.createElement('button');
+    bSendPlan.textContent = '📅 Enviar a Planificación';
+    bSendPlan.style.cssText = 'padding:5px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:12px';
+    bSendPlan.onclick = function(){
+      if(!parObj.dias.length) return alert('Añade primero algún día a la parada');
+      var f1 = parObj.dias[0].f || parObj.dias[0].id;
+      var f2 = parObj.dias[parObj.dias.length-1].f || parObj.dias[parObj.dias.length-1].id;
+      var nomP = parObj.nom || parObj.nombre || 'Parada Mantenimiento';
+      fetch(DB + "planificacion2027.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+        var evs = Array.isArray(d) ? d : ((d && Array.isArray(d.eventos)) ? d.eventos : []);
+        evs.push({id:'ev'+Date.now(), titulo:'🔧 ' + nomP, ini:f1, fin:f2, color:'#f59e0b', paradaId:parObj.id || 'actual', desc:'Enlazada desde Paradas (' + parObj.dias.length + ' días)'});
+        var payload = Array.isArray(d) ? evs : Object.assign(d || {}, {eventos:evs});
+        fetch(DB + "planificacion2027.json", {method:'PUT', body:JSON.stringify(payload)}).then(function(){
+          alert('✅ Parada "' + nomP + '" enviada y enlazada con Planificación (' + f1 + ' → ' + f2 + ')');
+        });
+      });
+    };
+
+    bar.append(document.createTextNode('Del: '), iIni, document.createTextNode(' al: '), iFin, bAddRango, bSendPlan);
+
+    var chipsWrap = document.createElement('div');
+    chipsWrap.style.cssText = 'width:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding-top:5px;border-top:1px dashed #e2e8f0';
+    parObj.dias.forEach(function(dia, idx){
+      var ch = document.createElement('span');
+      var esLab = dia.lab !== false;
+      ch.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700;background:' + (esLab ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#fee2e2;color:#991b1b;border:1px solid #fca5a5');
+      var tLbl = document.createElement('span'); tLbl.textContent = (dia.lbl || dia.f || dia.id) + (esLab ? ' (Lab)' : ' (Fest)');
+      tLbl.style.cursor = 'pointer'; tLbl.title = 'Pulsa para cambiar Laborable / Festivo';
+      tLbl.onclick = function(){ dia.lab = !esLab; if(typeof save === 'function') save(); if(typeof draw === 'function') draw(); };
+      var bDel = document.createElement('button'); bDel.textContent = '×';
+      bDel.style.cssText = 'background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;font-size:13px';
+      bDel.title = 'Quitar día';
+      bDel.onclick = function(){
+        if(parObj.dias.length <= 1) return alert('Debe quedar al menos 1 día');
+        parObj.dias.splice(idx, 1);
+        if(typeof save === 'function') save();
+        if(typeof draw === 'function') draw();
+      };
+      ch.append(tLbl, bDel); chipsWrap.appendChild(ch);
+    });
+    bar.appendChild(chipsWrap);
+  }
+
+  if(typeof window.draw === 'function'){
+    var _origDraw = window.draw;
+    window.draw = function(){ _origDraw(); inyectarGestorDiasYPlan(); };
+  }
+  setTimeout(inyectarGestorDiasYPlan, 400);
+})();
+</script>
 
 </body>
 </html>

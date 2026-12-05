@@ -1249,6 +1249,133 @@ renderPanel();
   }).catch(function(){ _planNubeLista = true; });
 })();
 </script>
+<style>
+@media (max-width:768px){
+  .wrap,.main-grid,.layout,.contenedor{display:flex!important;flex-direction:column!important;grid-template-columns:1fr!important;gap:10px!important;padding:8px!important}
+  .sidebar,.panel-der,.panel-izq{width:100%!important;max-width:100%!important;position:static!important}
+  table.cal-grid th,table.cal-grid td,.cal-table th,.cal-table td{padding:3px 2px!important;font-size:11px!important;height:auto!important;min-height:46px!important}
+  .ev-pill,.evento-item{font-size:9.5px!important;padding:2px 3px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  input,select,button{min-height:34px;font-size:13px!important}
+}
+.plan-mob-bar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff;padding:9px 12px;border-radius:9px;border:1px solid #cbd5e1;margin:8px 0;flex-wrap:wrap;box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+.ag-card{background:#fff;border:1px solid #cbd5e1;border-left:5px solid #0284c7;border-radius:8px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,0.05)}
+</style>
+<script>
+(function(){
+  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+  var _paradasCache = [], _vistaAgendaMob = (window.innerWidth <= 768);
+
+  fetch(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && Array.isArray(d.paradas)) _paradasCache = d.paradas;
+      else if(d && Array.isArray(d.z)) _paradasCache = [{id:'actual', nom: d.titulo || 'Parada Principal'}];
+      inyectarSelectorParadas();
+    }).catch(function(){});
+
+  function inyectarSelectorParadas(){
+    var forms = document.querySelectorAll('form, .box, .card, .modal, .panel');
+    forms.forEach(function(bx){
+      var inpTit = bx.querySelector('input[type="text"]');
+      var btnSave = Array.from(bx.querySelectorAll('button')).find(function(b){ return /guardar|añadir|crear/i.test(b.textContent); });
+      if(!inpTit || !btnSave || bx.querySelector('.sel-vinc-parada')) return;
+
+      var wrapP = document.createElement('div');
+      wrapP.style.cssText = 'margin:6px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px';
+      var lbl = document.createElement('span'); lbl.innerHTML = '<b>🔗 Vincular a Parada:</b>';
+      var sel = document.createElement('select'); sel.className = 'sel-vinc-parada';
+      sel.style.cssText = 'padding:5px 8px;border:1px solid #94a3b8;border-radius:6px;font-size:12px;background:#f8fafc';
+      sel.appendChild(new Option('— Sin vincular —', ''));
+      _paradasCache.forEach(function(p){ sel.appendChild(new Option('🔧 ' + (p.nom || p.nombre || p.id), p.id)); });
+      wrapP.append(lbl, sel);
+      btnSave.parentNode.insertBefore(wrapP, btnSave);
+
+      var oldClick = btnSave.onclick;
+      btnSave.onclick = function(e){
+        window._ultimoParadaIdSel = sel.value;
+        if(oldClick) oldClick.call(this, e);
+        setTimeout(function(){
+          if(window._ultimoParadaIdSel && Array.isArray(window.eventos) && window.eventos.length){
+            var ult = window.eventos[window.eventos.length - 1];
+            if(ult && !ult.paradaId) ult.paradaId = window._ultimoParadaIdSel;
+            if(typeof save === 'function') save();
+            window._ultimoParadaIdSel = '';
+            dibujarBarraYAgenda();
+          }
+        }, 120);
+      };
+    });
+  }
+
+  function dibujarBarraYAgenda(){
+    inyectarSelectorParadas();
+    var target = document.querySelector('.wrap, .contenedor, .main-grid, body');
+    if(!target) return;
+
+    var bar = document.getElementById('planAgendaToggleBar');
+    if(!bar){
+      bar = document.createElement('div'); bar.id = 'planAgendaToggleBar'; bar.className = 'plan-mob-bar';
+      var bCal = document.createElement('button'); bCal.textContent = '📅 Vista Calendario';
+      var bAg = document.createElement('button'); bAg.textContent = '📋 Vista Agenda (Móvil)';
+      [bCal, bAg].forEach(function(b){ b.style.cssText = 'padding:6px 12px;border:none;border-radius:6px;font-weight:700;cursor:pointer;font-size:12px'; });
+      bCal.onclick = function(){ _vistaAgendaMob = false; dibujarBarraYAgenda(); };
+      bAg.onclick = function(){ _vistaAgendaMob = true; dibujarBarraYAgenda(); };
+      bar.append(bCal, bAg);
+      var h1 = target.querySelector('h1, .top-bar, header');
+      if(h1 && h1.nextSibling) h1.parentNode.insertBefore(bar, h1.nextSibling);
+      else target.insertBefore(bar, target.firstChild);
+    }
+
+    var btns = bar.querySelectorAll('button');
+    btns[0].style.background = !_vistaAgendaMob ? '#0284c7' : '#e2e8f0'; btns[0].style.color = !_vistaAgendaMob ? '#fff' : '#1e293b';
+    btns[1].style.background = _vistaAgendaMob ? '#0284c7' : '#e2e8f0'; btns[1].style.color = _vistaAgendaMob ? '#fff' : '#1e293b';
+
+    var calWrap = document.querySelector('table');
+    var agWrap = document.getElementById('planAgendaListBox');
+    if(!agWrap){ agWrap = document.createElement('div'); agWrap.id = 'planAgendaListBox'; bar.parentNode.insertBefore(agWrap, bar.nextSibling); }
+
+    if(calWrap) calWrap.style.display = _vistaAgendaMob ? 'none' : '';
+    agWrap.style.display = _vistaAgendaMob ? 'block' : 'none';
+
+    if(_vistaAgendaMob){
+      agWrap.innerHTML = '';
+      var evs = Array.isArray(window.eventos) ? window.eventos.slice() : [];
+      evs.sort(function(a,b){ return (a.ini||a.fecha||'').localeCompare(b.ini||b.fecha||''); });
+      if(!evs.length){ agWrap.innerHTML = '<div class="ag-card">No hay eventos registrados todavía.</div>'; return; }
+      evs.forEach(function(ev){
+        var c = document.createElement('div'); c.className = 'ag-card';
+        var f1 = ev.ini || ev.fecha || '', f2 = ev.fin || f1;
+        var fEs = f1.split('-').reverse().join('/') + (f2 && f2!==f1 ? ' → ' + f2.split('-').reverse().join('/') : '');
+        c.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><strong>' + (ev.titulo||ev.nom||'Evento') + '</strong><span style="font-size:11px;background:#e0f2fe;color:#0369a1;padding:2px 7px;border-radius:10px;font-weight:700">' + fEs + '</span></div>' + (ev.desc ? '<div style="font-size:12px;color:#475569;margin-top:4px">' + ev.desc + '</div>' : '');
+        if(ev.paradaId || /parada/i.test(ev.titulo||ev.nom||'')){
+          var aPar = document.createElement('a');
+          aPar.href = 'parada.html' + (ev.paradaId ? '?parada=' + encodeURIComponent(ev.paradaId) : '');
+          aPar.textContent = '🔧 Abrir Trabajos de esta Parada →';
+          aPar.style.cssText = 'display:inline-block;margin-top:7px;padding:5px 10px;background:#d97706;color:#fff;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px';
+          c.appendChild(aPar);
+        }
+        agWrap.appendChild(c);
+      });
+    }
+
+    document.querySelectorAll('.ev-pill, .evento-item, [data-ev-id]').forEach(function(elEv){
+      var txt = elEv.textContent || '';
+      var evObj = Array.isArray(window.eventos) ? window.eventos.find(function(x){ return txt.indexOf(x.titulo||x.nom||'___') !== -1; }) : null;
+      if((evObj && evObj.paradaId) || /parada/i.test(txt)){
+        elEv.style.cursor = 'pointer';
+        elEv.title = 'Pulsa para abrir los trabajos de esta parada';
+        elEv.ondblclick = function(){ window.location.href = 'parada.html' + (evObj && evObj.paradaId ? '?parada=' + encodeURIComponent(evObj.paradaId) : ''); };
+      }
+    });
+  }
+
+  if(typeof window.render === 'function'){
+    var _origR = window.render;
+    window.render = function(){ _origR(); dibujarBarraYAgenda(); };
+  }
+  setTimeout(dibujarBarraYAgenda, 400);
+})();
+</script>
 
 </body>
 </html>
