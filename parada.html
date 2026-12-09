@@ -854,6 +854,12 @@ function pintarNavYCierre(){
   };
   if(vistaActual === 'CRONOGRAMA') renderSinPush();
 })();
+(function(){
+  var q = window.location.search;
+  if(q.indexOf('mod=REPUESTOS') !== -1){ moduloActivo = 'REPUESTOS'; renderApp(); }
+  else if(q.indexOf('mod=AGENDA') !== -1){ moduloActivo = 'AGENDA'; renderApp(); }
+  else if(q.indexOf('mod=HISTORIAL') !== -1){ moduloActivo = 'HOME'; renderApp(); setTimeout(abrirModalHistorial, 250); }
+})();
 
 </script>
 </body>

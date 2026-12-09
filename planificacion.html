@@ -1150,8 +1150,63 @@ renderPanel();
       render();
     }).catch(function(){ _planListoNube = true; });
 })();
+(function(){
+  var DB_U = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
+
+  function unificarNavPlan(){
+    var bDup = document.getElementById('planAgendaToggleBar');
+    if(bDup) bDup.remove();
+    var calT = document.querySelector('table');
+    if(calT) calT.style.display = '';
+
+    var nav = document.querySelector('.top-nav .nav-btns');
+    if(!nav) return;
+    nav.innerHTML = '';
+    var u = null;
+    try{ u = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
+    [
+      {lbl:'🏠 Inicio', href:'index.html?mod=HOME'},
+      {lbl:'📅 Turnos', href:'index.html?mod=TURNOS'},
+      {lbl:'📆 Planif.', href:'planificacion.html', act:true},
+      {lbl:'🔧 Paradas', href:'parada.html'},
+      {lbl:'🔩 Repuest.', href:'index.html?mod=REPUESTOS'},
+      {lbl:'📞 Teléf.', href:'index.html?mod=AGENDA'}
+    ].forEach(function(it){
+      var a = document.createElement('a'); a.className = 'nbtn' + (it.act ? ' act' : '');
+      a.href = it.href; a.textContent = it.lbl; nav.appendChild(a);
+    });
+    var bSync = el('button','nbtn','🔄 Sync'); bSync.onclick = function(){ pullAll(); msg('Sincronizado', true); };
+    var bUndo = el('button','nbtn','↩️ (' + (Array.isArray(historialUndo) ? historialUndo.length : 0) + ')'); bUndo.onclick = deshacerCambio;
+    var bLock = el('button','nbtn', u ? '🔓 ' + u.nom : '🔒 Solo Lectura');
+    bLock.style.background = u ? '#16a34a' : '#dc2626'; bLock.style.color = '#fff';
+    bLock.onclick = function(){
+      if(u){
+        if(confirm('Conectado como ' + u.nom + '. ¿Cerrar sesión?')){
+          sessionStorage.removeItem('bodion_ses_usr'); localStorage.removeItem('bodion_perm_usr');
+          unificarNavPlan(); render(); msg('Bloqueado en Solo Lectura', true);
+        }
+        return;
+      }
+      var pin = prompt('🔑 Introduce tu PIN:'); if(!pin) return;
+      fetch(DB_U + "usuarios_bodion.json?t=" + Date.now())
+        .then(function(r){ return r.json(); })
+        .then(function(ls){
+          var lista = (Array.isArray(ls) && ls.length) ? ls : [{nom:'Admin', pin:'2027', rol:'ADMIN'}];
+          var f = lista.find(function(x){ return x.pin === pin.trim() && !x.pausado; });
+          if(!f) return msg('PIN incorrecto');
+          sessionStorage.setItem('bodion_ses_usr', JSON.stringify(f));
+          unificarNavPlan(); render(); msg('Bienvenido, ' + f.nom, true);
+        }).catch(function(){ msg('Error comprobando PIN'); });
+    };
+    var bHist = el('a','nbtn','📜 Historial'); bHist.href = 'index.html?mod=HISTORIAL';
+    nav.append(bSync, bUndo, bLock, bHist);
+  }
+  unificarNavPlan();
+  var _rNavP = render;
+  render = function(){ _rNavP(); unificarNavPlan(); };
+})();
+
 </script>
 </body>
 </html>
-</body>
-</html>
+
