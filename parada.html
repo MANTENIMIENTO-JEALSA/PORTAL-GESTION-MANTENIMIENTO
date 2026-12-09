@@ -860,6 +860,61 @@ function pintarNavYCierre(){
   else if(q.indexOf('mod=AGENDA') !== -1){ moduloActivo = 'AGENDA'; renderApp(); }
   else if(q.indexOf('mod=HISTORIAL') !== -1){ moduloActivo = 'HOME'; renderApp(); setTimeout(abrirModalHistorial, 250); }
 })();
+(function(){
+  function normN(s){
+    return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function mapTalArea(t){
+    var s = normN(t);
+    if(s.indexOf('almac') !== -1) return 'ALMACEN';
+    if(s.indexOf('estuch') !== -1) return 'ESTUCHADO';
+    if(s.indexOf('lom') !== -1) return 'LOMERA';
+    if(s.indexOf('calder') !== -1 || s.indexOf('sumin') !== -1 || s.indexOf('resp') !== -1) return 'EXTERIORES';
+    return 'CIERRE';
+  }
+
+  fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(t){
+      if(!t || !Array.isArray(t.personal) || t.personal.length < 20) return;
+      var fIni = (st.d && st.d.length) ? st.d[0].f : '2026-12-18';
+      var fFin = (st.d && st.d.length) ? st.d[st.d.length - 1].f : '2027-01-07';
+      var ausList = Array.isArray(t.ausencias) ? t.ausencias : [];
+      var listaReal = [];
+
+      t.personal.forEach(function(tp){
+        var nT = normN(tp.n);
+        var ant = st.p.find(function(x){
+          var nP = normN(x.n);
+          return nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
+        });
+        var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFin && b.fin >= fIni; });
+        var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFin && a.fin >= fIni; });
+
+        listaReal.push({
+          id: ant ? ant.id : ('tp_' + tp.id),
+          n: tp.n,
+          area: mapTalArea(tp.taller),
+          ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
+          pOrd: ant ? (ant.pOrd || 0) : 0,
+          pExt: ant ? (ant.pExt || 0) : 0,
+          baja: !!(enBaja || enVac)
+        });
+      });
+
+      st.z.forEach(function(z){
+        if(!z.off) (z.asig || []).forEach(function(a){
+          if(!listaReal.some(function(x){ return x.id === a.id; })){
+            var viejo = st.p.find(function(x){ return x.id === a.id; });
+            if(viejo) listaReal.push(viejo);
+          }
+        });
+      });
+
+      st.p = listaReal;
+      renderSinPush();
+    }).catch(function(){});
+})();
 
 </script>
 </body>
