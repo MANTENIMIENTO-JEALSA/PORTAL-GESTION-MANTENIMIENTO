@@ -786,8 +786,76 @@ function pintarNavYCierre(){
   _fbPull(false);
   setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus,textarea:focus')) _fbPull(false); }, 8000);
 })();
+(function(){
+  var _renderConTarjetaOcup = renderSinPush;
+  renderSinPush = function(){
+    _renderConTarjetaOcup();
+    if(vistaActual !== 'CRONOGRAMA') return;
+    var wrap = document.querySelector('#zonas .crono-wrap');
+    var barF = wrap ? wrap.firstElementChild : null;
+    if(!wrap || !barF) return;
+
+    var sels = barF.querySelectorAll('select');
+    var tId = sels[0] ? sels[0].value : 'GENERAL';
+    var tecId = sels[1] ? sels[1].value : '';
+    var arObj = AREAS.find(function(a){ return a.id === tId; });
+    var totLab = st.d.filter(function(d){ return d.ok; }).length, maxHPorTec = totLab * 8;
+
+    var tecsTal = st.p.filter(function(p){ return !p.baja && (tId === 'GENERAL' || p.area === tId); });
+    var capTotal = tecsTal.length * maxHPorTec, asigTotal = 0;
+
+    var detalleTecs = tecsTal.map(function(p){
+      var hP = 0;
+      st.z.forEach(function(z){ if(!z.off) z.asig.forEach(function(a){ if(a.id === p.id) hP += horasAsignacion(a); }); });
+      asigTotal += hP;
+      return {p:p, h:hP, pct:(maxHPorTec > 0 ? Math.round((hP / maxHPorTec) * 100) : 0)};
+    });
+
+    var pctGlobal = capTotal > 0 ? Math.round((asigTotal / capTotal) * 100) : 0;
+    var libresH = Math.max(0, capTotal - asigTotal);
+
+    var boxTal = el('div','box');
+    boxTal.style.cssText = 'border-left:5px solid #0f766e;background:#f0fdfa;margin-bottom:10px';
+    boxTal.innerHTML = '<div class="row" style="margin-bottom:6px"><strong>🏭 Ocupación ' + (arObj ? arObj.label : 'General') + ' (' + tecsTal.length + ' técnicos)</strong><span class="hrs" style="background:#ccfbf1;color:#115e59;font-size:12px">Ocupación: ' + asigTotal + 'h / ' + capTotal + 'h (' + pctGlobal + '%) · Libres: ' + libresH + 'h</span></div>' +
+      '<div class="bar-bg" style="margin-bottom:8px"><div class="bar-fill" style="width:' + Math.min(100, pctGlobal) + '%;background:' + (pctGlobal > 90 ? '#dc2626' : (pctGlobal > 65 ? '#d97706' : '#0f766e')) + '"></div></div>';
+
+    var pillsWrap = el('div');
+    pillsWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px';
+    detalleTecs.sort(function(a,b){ return b.pct - a.pct; }).forEach(function(it){
+      var bg = it.pct === 0 ? '#dcfce7;color:#166534;border:1px solid #86efac' : (it.pct >= 100 ? '#fee2e2;color:#991b1b;border:1px solid #fca5a5' : '#fef3c7;color:#92400e;border:1px solid #fcd34d');
+      var sp = el('span','', (it.pct===0?'🟢 ':it.pct>=100?'🔴 ':'🟡 ') + it.p.n + ': ' + it.h + 'h (' + it.pct + '%)');
+      sp.style.cssText = 'padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;background:' + bg;
+      sp.onclick = function(){ if(sels[1]){ sels[1].value = (sels[1].value === it.p.id) ? '' : it.p.id; sels[1].onchange(); } };
+      pillsWrap.appendChild(sp);
+    });
+    boxTal.appendChild(pillsWrap);
+    wrap.insertBefore(boxTal, barF.nextSibling);
+
+    if(tecId){
+      var pSel = st.p.find(function(x){ return x.id === tecId; });
+      if(pSel){
+        var boxInd = el('div','box');
+        boxInd.style.cssText = 'border-left:5px solid #0284c7;background:#f0f9ff;margin-bottom:10px';
+        var asigs = [], hTot = 0;
+        st.z.forEach(function(z){ if(!z.off) z.asig.forEach(function(a){ if(a.id === pSel.id){ var h = horasAsignacion(a); hTot += h; asigs.push({z:z.n, ini:a.ini, fin:a.fin, h:h}); } }); });
+        var pctI = maxHPorTec > 0 ? Math.round((hTot / maxHPorTec) * 100) : 0;
+        var rTop = el('div','row');
+        var bP = el('button','btn b1','🖨️ Imprimir Parte Individual'); bP.onclick = function(){ imprimirParteTecnico(pSel); };
+        rTop.append(el('strong','','👤 Ficha Ocupación: ' + pSel.n + ' · ' + hTot + 'h / ' + maxHPorTec + 'h (' + pctI + '%)'), bP);
+        boxInd.appendChild(rTop);
+        if(!asigs.length) boxInd.appendChild(el('div','','🟢 Libre durante toda la parada'));
+        asigs.forEach(function(it){
+          var r = el('div','','📌 ' + it.z + ' (' + fmtES(it.ini) + ' → ' + fmtES(it.fin) + ' · ' + it.h + 'h)');
+          r.style.cssText = 'font-size:12px;margin-top:4px'; boxInd.appendChild(r);
+        });
+        wrap.insertBefore(boxInd, boxTal.nextSibling);
+      }
+    }
+  };
+  if(vistaActual === 'CRONOGRAMA') renderSinPush();
+})();
+
 </script>
 </body>
 </html>
-</body>
-</html>
+
