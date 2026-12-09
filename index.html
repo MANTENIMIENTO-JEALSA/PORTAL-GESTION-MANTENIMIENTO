@@ -2090,6 +2090,34 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderApp();
 })();
+(function(){
+  fetch(DB_BASE + "boveda_indestructible.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(bov){
+      if(!bov || typeof bov !== "object") return;
+      var keys = Object.keys(bov).sort().reverse();
+      var mejor = null, maxScore = -1;
+      keys.forEach(function(k){
+        var it = bov[k];
+        if(it && it.pst && Array.isArray(it.pst.personal) && it.pst.personal.length >= 40){
+          var nPers = it.pst.personal.length;
+          var nAus = Array.isArray(it.pst.ausencias) ? it.pst.ausencias.length : 0;
+          var nBaj = it.pst.personal.reduce(function(acc,p){ return acc + (Array.isArray(p.bajas)?p.bajas.length:0); }, 0);
+          var score = (nPers * 10) + nAus + nBaj;
+          if(score > maxScore){ maxScore = score; mejor = it.pst; }
+        }
+      });
+      if(mejor && mejor.personal.length > pst.personal.length){
+        pst = mejor;
+        normalizarPst();
+        _lastTurnosStr = JSON.stringify(pst);
+        _nubeLista = true;
+        fetch(DB_BASE + "turnos2027.json", {method:"PUT", body:_lastTurnosStr}).catch(function(){});
+        renderApp();
+        msg("✅ Recuperados " + pst.personal.length + " operarios y datos de la Bóveda", true);
+      }
+    }).catch(function(){});
+})();
 
 </script>
 </body>

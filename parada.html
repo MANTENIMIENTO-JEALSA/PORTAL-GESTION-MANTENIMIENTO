@@ -784,6 +784,20 @@ function pintarNavYCierre(){
         aplicarAusenciasTurnos();
       }
     }).catch(function(){});
+  fetch(DB_BASE + "cuadrante.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && Array.isArray(d.z) && d.z.length > 0){
+        _habiaZonas = true;
+        normalizarDatos(d);
+        st = d;
+        _fbHash = JSON.stringify(d);
+        renderSinPush();
+        aplicarAusenciasTurnos();
+      }
+    }).catch(function(){});
+})();
+
 </script>
 </body>
 </html>
