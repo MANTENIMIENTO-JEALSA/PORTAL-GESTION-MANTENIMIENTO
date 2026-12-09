@@ -2140,6 +2140,67 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
     }
   };
 })();
+(function(){
+  var _syncParadaPlantilla = false;
+  function normNom(s){
+    return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function mapAreaATaller(area){
+    var s = normNom(area);
+    if(s.indexOf('almac') !== -1) return 'Almacén';
+    if(s.indexOf('estuch') !== -1) return 'Estuchado';
+    if(s.indexOf('lom') !== -1) return 'Lomera';
+    if(s.indexOf('frigo') !== -1) return 'Frigo Espiñeira';
+    if(s.indexOf('ext') !== -1) return 'Servicios Auxiliares';
+    return 'Cierre';
+  }
+
+  var _syncConExtraParada = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConExtraParada(av);
+    if(_syncParadaPlantilla || !_nubeLista || !pst || !Array.isArray(pst.personal)) return;
+    _syncParadaPlantilla = true;
+
+    fetch(DB_BASE + "cuadrante.json?t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(c){
+        if(!c || !Array.isArray(c.p)) return;
+        var huboNuevos = false;
+        c.p.forEach(function(pp, idx){
+          var nP = normNom(pp.n);
+          if(!nP || nP.indexOf('?') !== -1) return;
+          var yaEsta = pst.personal.some(function(tp){
+            var nT = normNom(tp.n);
+            return nT === nP || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
+          });
+          if(!yaEsta){
+            var nid = 'imp_' + Date.now() + '_' + idx;
+            var esExt = !!pp.ext || /mecal|isberoal|ironor|hispania|glaucor|mcg|engranor|boinersa/.test(nP);
+            pst.personal.push({
+              id: nid,
+              n: pp.n.trim(),
+              taller: mapAreaATaller(pp.area),
+              cat: esExt ? 'EXTERNO' : 'MECANICO',
+              rol: 'OPERARIO',
+              tipo: esExt ? 'EXT' : 'PROPIO',
+              ciclo: esExt ? 'VACIO' : 'MTN',
+              off: 0,
+              vacTot: esExt ? 0 : 22,
+              libTot: esExt ? 0 : 10,
+              bajas: []
+            });
+            pst.semanas.forEach(function(s){ s.asig[nid] = esExt ? '' : 'M'; });
+            huboNuevos = true;
+          }
+        });
+        if(huboNuevos){
+          renderApp();
+          if(usuarioActivo && usuarioActivo.rol !== 'OPERARIO') guardarTurnosNube();
+          msg('👥 Operarios de Parada añadidos a Plantilla por Talleres', true);
+        }
+      }).catch(function(){});
+  };
+})();
 
 </script>
 </body>

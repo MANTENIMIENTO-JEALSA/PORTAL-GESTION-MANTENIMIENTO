@@ -199,18 +199,22 @@ function aplicarPlantillaUnicaDesdeTurnos(){
   var fIni = (st.d && st.d.length) ? st.d[0].f : '2026-12-18';
   var fFin = (st.d && st.d.length) ? st.d[st.d.length - 1].f : '2027-01-07';
   var ausList = Array.isArray(_turnosRawCache.ausencias) ? _turnosRawCache.ausencias : [];
-  var nuevaP = [];
+  var nuevaP = [], mapIdsViejos = {};
 
   _turnosRawCache.personal.forEach(function(tp){
     var nT = normTxt(tp.n);
-    var ant = st.p.find(function(x){
+    var idReal = 'tp_' + tp.id;
+    st.p.forEach(function(x){
       var nP = normTxt(x.n);
-      return nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
+      if(nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1)){
+        mapIdsViejos[x.id] = idReal;
+      }
     });
+    var ant = st.p.find(function(x){ return mapIdsViejos[x.id] === idReal; });
     var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFin && b.fin >= fIni; });
     var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFin && a.fin >= fIni; });
     nuevaP.push({
-      id: ant ? ant.id : ('tp_' + tp.id),
+      id: idReal,
       n: tp.n,
       area: mapAreaUnificada(tp.taller),
       ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
@@ -221,16 +225,13 @@ function aplicarPlantillaUnicaDesdeTurnos(){
   });
 
   st.z.forEach(function(z){
-    if(!z.off) (z.asig || []).forEach(function(a){
-      if(!nuevaP.some(function(x){ return x.id === a.id; })){
-        var viejo = st.p.find(function(x){ return x.id === a.id; });
-        if(viejo) nuevaP.push(viejo);
-      }
+    (z.asig || []).forEach(function(a){
+      if(mapIdsViejos[a.id]) a.id = mapIdsViejos[a.id];
     });
   });
+
   st.p = nuevaP;
 }
-
 function _fbPull(avisar){
   Promise.all([
     fetch(FB_URL + '?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return null; }),
