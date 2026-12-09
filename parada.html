@@ -3,11 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cuadrante Paradas - Bodión</title>
+<title>Paradas de Mantenimiento · Bodión</title>
 <style>
-body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:12px;color:#1e293b}
-.box{background:#fff;padding:12px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px}
-.pool-sticky{position:sticky;top:48px;z-index:50;border:2px solid #0284c7;box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
+.top-nav{background:#0f172a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:200;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+.nav-brand{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+.nav-btns{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.nbtn{padding:6px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;background:#1e293b;color:#cbd5e1;text-decoration:none}
+.nbtn:hover,.nbtn.act{background:#0284c7;color:#fff}
+.container{padding:12px;max-width:1540px;margin:0 auto}
+.box{background:#fff;padding:11px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:10px}
 .row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
 .btn{padding:6px 10px;border:none;border-radius:5px;cursor:pointer;font-weight:700;font-size:12px;color:#fff}
 .b1{background:#1e3a8a}.b2{background:#16a34a}.b3{background:#0f766e}.b4{background:#dc2626}.b5{background:#64748b}.b6{background:#d97706}.b7{background:#7c3aed}.b8{background:#0284c7}
@@ -18,33 +23,23 @@ body{font-family:'Segoe UI',sans-serif;background:#f1f5f9;margin:12px;color:#1e2
 .tab-esp.active{background:#0f766e;border-color:#0f766e}
 .tab-warn.active{background:#d97706;border-color:#d97706}
 .tab-cost.active{background:#7c3aed;border-color:#7c3aed}
-.dias{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.dia{padding:4px 7px;border-radius:5px;border:1px solid #cbd5e1;background:#dcfce7;color:#166534;font-size:11px;font-weight:700;cursor:pointer}
-.dia.off{background:#fee2e2;color:#991b1b;text-decoration:line-through;opacity:.7}
-.pool{display:flex;flex-wrap:wrap;gap:5px;padding:8px;background:#e0f2fe;border-radius:6px;border:2px dashed #38bdf8;margin-top:8px;max-height:115px;overflow-y:auto}
-.chip{background:#0284c7;color:#fff;padding:4px 9px;border-radius:14px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;cursor:grab}
-.chip.oc{background:#334155}
-.chip-tag{background:rgba(255,255,255,0.22);padding:1px 5px;border-radius:8px;font-size:10px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
 .card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px}
 .card.off{opacity:.55;background:#fef2f2;border-color:#fca5a5}
-.card.highlight{border:2px solid #0f766e;box-shadow:0 0 0 3px rgba(15,118,110,0.2)}
-.card.warn-card{border-left:5px solid #d97706}
 .area-sel{padding:4px 6px;border-radius:5px;border:1px solid #cbd5e1;background:#f1f5f9;font-size:11px;font-weight:700;color:#1e3a8a;cursor:pointer}
 .fechas{display:flex;gap:5px;align-items:center;flex-wrap:wrap;background:#f8fafc;padding:6px;border-radius:5px;font-size:11.5px}
 .hrs{background:#dbeafe;color:#1e40af;padding:2px 7px;border-radius:4px;font-weight:700;margin-left:auto}
 .cost-badge{background:#ede9fe;color:#5b21b6;padding:3px 8px;border-radius:4px;font-weight:700;font-size:12px}
-.drop{min-height:32px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:5px;padding:6px;display:flex;flex-direction:column;gap:5px}
+.drop{min-height:30px;background:#f1f5f9;border:1px dashed #94a3b8;border-radius:5px;padding:6px;display:flex;flex-direction:column;gap:5px}
 .asig-row{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#334155;color:#fff;padding:5px 7px;border-radius:6px;font-size:11px;flex-wrap:wrap}
 .asig-row.ext-row{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-left:5px solid #d97706}
-.asig-row input[type="date"]{padding:2px 3px;border-radius:4px;border:none;font-size:10.5px;font-family:inherit}
+.asig-row input[type="date"]{padding:2px 3px;border-radius:4px;border:none;font-size:10.5px}
 .ext-inp{width:38px;padding:2px 3px;border-radius:4px;border:none;font-size:11px;font-weight:700;text-align:center;background:#fef3c7;color:#92400e}
 .tramo-btn{background:#0284c7;color:#fff;border:none;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:700;cursor:pointer}
-.tec-item{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 8px;border-radius:6px;font-size:12px;gap:6px}
 .bar-bg{width:100%;height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
 .bar-fill{height:100%;background:#0f766e}
 .crono-wrap{overflow-x:auto;background:#fff;padding:10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.1);grid-column:1 / -1}
-table.crono{border-collapse:collapse;width:100%;font-size:11px;min-width:1300px}
+table.crono{border-collapse:collapse;width:100%;font-size:11px;min-width:1200px}
 table.crono th,table.crono td{border:1px solid #cbd5e1;padding:3px 4px;text-align:center}
 table.crono th{background:#1e3a8a;color:#fff;font-weight:700}
 table.crono th.fest{background:#991b1b}
@@ -52,11 +47,6 @@ table.crono td.nom-col{text-align:left;font-weight:700;background:#f8fafc;white-
 table.crono td.cel-fest{background:#fee2e2;color:#b91c1c;font-size:9px}
 table.crono td.cel-libre{background:#f0fdf4;color:#16a34a}
 table.crono td.cel-ocup{background:#0284c7;color:#fff;font-weight:600;font-size:9.5px;line-height:1.15;max-width:85px;word-wrap:break-word}
-.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;grid-column:1 / -1;margin-bottom:8px}
-.kpi-box{background:#fff;padding:10px;border-radius:8px;border:1px solid #cbd5e1;display:flex;flex-direction:column;gap:5px;font-size:12px}
-.tarifa-inp{width:62px;padding:3px 5px;border:1px solid #cbd5e1;border-radius:4px;font-size:11.5px;text-align:right;font-weight:700}
-.coste-det{background:#faf5ff;border:1px solid #ddd6fe;border-radius:6px;padding:8px;margin-top:4px;display:flex;flex-direction:column;gap:6px;cursor:default}
-.extra-cost-row{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e9d5ff;padding:4px 7px;border-radius:4px;font-size:11.5px}
 ul{list-style:none;padding:0;margin:0}
 li{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:3px 5px;background:#f8fafc;margin-bottom:3px;border-radius:4px;gap:4px}
 li.ok span{text-decoration:line-through;color:#94a3b8}
@@ -67,166 +57,117 @@ li.ext-item{background:#fef9c3;border-left:4px solid #d97706}
 .nota-toggle{background:#f8fafc;border:1px solid #cbd5e1;color:#475569;padding:4px 8px;border-radius:5px;font-size:11px;font-weight:700;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center}
 .nota-toggle.con-texto{background:#fef3c7;border-color:#f59e0b;color:#92400e}
 .nota-zona{width:100%;box-sizing:border-box;border:1px solid #f59e0b;border-radius:5px;padding:6px 8px;font-size:11.5px;font-family:inherit;background:#fffbeb;color:#1e293b;resize:vertical;min-height:52px;margin-top:4px}
-#msg{display:none;position:fixed;top:15px;right:15px;background:#991b1b;color:#fff;padding:10px 14px;border-radius:6px;z-index:300;max-width:340px;font-size:12.5px}
-#parteArea{display:none;background:#fff;padding:20px;border-radius:8px;max-width:800px;margin:0 auto}
-.parte-head{border-bottom:2px solid #1e3a8a;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start}
-.parte-zona{border:1px solid #94a3b8;border-radius:6px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid}
-.parte-zona-tit{background:#f1f5f9;padding:6px 8px;border-radius:4px;font-weight:700;display:flex;justify-content:space-between;margin-bottom:8px;border-bottom:1px solid #cbd5e1}
-.parte-tarea{display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px dashed #cbd5e1;font-size:13px}
-.parte-box{width:15px;height:15px;border:2px solid #1e293b;display:inline-block;flex-shrink:0;text-align:center;line-height:14px;font-weight:700}
-.parte-firma{margin-top:16px;border:1px solid #94a3b8;border-radius:6px;padding:12px;min-height:280px;font-size:12.5px;color:#1e293b;display:flex;flex-direction:column;justify-content:space-between}
-.linea-escribir{border-bottom:1px dotted #94a3b8;height:26px;margin-top:4px}
-.top-nav{background:#0f172a;color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:-12px -12px 10px -12px;position:sticky;top:0;z-index:200;box-shadow:0 2px 6px rgba(0,0,0,0.2)}
+#msg{position:fixed;bottom:14px;right:14px;background:#16a34a;color:#fff;padding:9px 14px;border-radius:6px;font-weight:700;display:none;z-index:999}
 .mob-bar{display:none}
 @media (max-width:768px){
-  body{margin:6px;padding-bottom:74px}
-  .top-nav{margin:-6px -6px 8px -6px;padding:8px 10px}
-  .top-nav .nav-links{display:none!important}
+  .container{padding:6px 6px 74px 6px!important}
+  .nav-btns{display:none!important}
   .mob-bar{position:fixed;bottom:0;left:0;right:0;background:#0f172a;display:flex;justify-content:space-around;padding:5px 2px;z-index:250;box-shadow:0 -2px 8px rgba(0,0,0,0.25)}
   .mob-btn{background:none;border:none;color:#cbd5e1;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;border-radius:6px;flex:1;text-decoration:none}
   .mob-btn.act{background:#0284c7;color:#fff}
-  .mob-btn span.ico{font-size:16px}
   .grid{grid-template-columns:1fr!important}
   .card.zona-plegada > *:not(:first-child){display:none!important}
-  .asig-row,.tec-item{flex-direction:column!important;align-items:stretch!important;gap:5px!important}
   input,select,textarea,.area-sel{font-size:16px!important;min-height:36px}
-  .btn{padding:8px 10px;font-size:13px}
 }
-@media print{
-  body{background:#fff;margin:0}
-  body.modo-parte #appMain{display:none!important}
-  body.modo-parte #parteArea{display:block!important;padding:0;max-width:100%;min-height:96vh}
-  body.modo-crono #cabeceraPrincipal,body.modo-crono #bloqueSuperiorPlegable,body.modo-crono #tabsBar,body.modo-crono #barraBusqueda{display:none!important}
-  body.modo-crono .crono-wrap{box-shadow:none;padding:0;overflow:visible}
-  body.modo-crono table.crono{min-width:100%;font-size:9px}
-  body.modo-costes #cabeceraPrincipal,body.modo-costes #bloqueSuperiorPlegable,body.modo-costes #tabsBar,body.modo-costes #barraBusqueda,body.modo-costes #bloqueTarifas{display:none!important}
-  body.modo-costes .coste-det{display:flex!important}
-  body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #cabeceraPrincipal,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #bloqueSuperiorPlegable,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #tabsBar,body:not(.modo-parte):not(.modo-crono):not(.modo-costes) #barraBusqueda{display:none!important}
-  .no-p{display:none!important}.grid{display:block}.card{page-break-inside:avoid;margin-bottom:10px;border:1px solid #94a3b8}.card.off{display:none}.asig-row{background:#f1f5f9;color:#000;border:1px solid #94a3b8}.pool-sticky{position:static;border:none}
-}
+@media print{.no-p,.top-nav,.tabs,.mob-bar{display:none!important}body{background:#fff}}
 </style>
 </head>
 <body>
 <div id="msg"></div>
 <input type="file" id="fileInput" accept=".json" style="display:none">
-<div id="parteArea"></div>
-<div class="top-nav no-p" id="topNavParada"></div>
-<div id="appMain">
+<div class="top-nav no-p" id="topNavBar">
+  <div class="nav-brand">🏭 MANTENIMIENTO BODIÓN</div>
+  <div class="nav-btns" id="topNavBtns"></div>
+</div>
+<div class="container" id="appMain">
   <div class="box row no-p" id="barCampanas" style="border-left:5px solid #0284c7"></div>
   <div class="box row" id="cabeceraPrincipal">
-    <div><strong id="titParada" style="font-size:17px;color:#1e3a8a">📋 Cuadrante Parada Navidad - Bodión</strong><div id="res" style="font-size:12px;font-weight:700;margin-top:3px;color:#475569"></div></div>
+    <div>
+      <strong id="titParada" style="font-size:17px;color:#1e3a8a">📋 Cuadrante Parada Bodión</strong>
+      <div id="res" style="font-size:12px;font-weight:700;margin-top:3px;color:#475569"></div>
+    </div>
     <div class="no-p" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="btn b5" id="btnUndoP">↩ Deshacer (0)</button>
-      <button type="button" class="btn b8" id="btnToggleTop">👁️ Ocultar Cal./Téc.</button>
-      <div class="btn-group"><button type="button" class="btn b6" id="btnSaveFile">💾 Guardar</button><button type="button" class="btn b6" id="btnLoadFile">📂 Cargar</button></div>
-      <div class="btn-group"><button type="button" class="btn b2" id="btnAddZ">+ Zona</button><button type="button" class="btn b3" id="btnCsv">📊 Excel</button><button type="button" class="btn b1" id="btnPrint">🖨️ PDF Zonas</button></div>
+      <div class="btn-group">
+        <button type="button" class="btn b6" id="btnSaveFile">💾 Backup</button>
+        <button type="button" class="btn b6" id="btnLoadFile">📂 Cargar</button>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn b2" id="btnAddZ">+ Zona</button>
+        <button type="button" class="btn b3" id="btnCsv">📊 Excel</button>
+        <button type="button" class="btn b1" onclick="window.print()">🖨️ PDF</button>
+      </div>
     </div>
   </div>
   <div class="box no-p" id="barDiasCfg" style="border-left:5px solid #d97706"></div>
-  <div id="bloqueSuperiorPlegable">
-    <div class="box" id="boxCalendario"><strong>📅 Días de la Parada · Clic = Laborable (8h) / Festivo (0h):</strong><div class="dias" id="cal"></div></div>
-    <div class="box" id="panelTecnicos">
-      <div class="row">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>👷 Técnicos (🟢 Libre | 🟡 Asignado)</strong><select id="filtroPoolArea" class="area-sel no-p"></select><label class="no-p" style="font-size:11.5px;cursor:pointer;background:#e0f2fe;padding:3px 7px;border-radius:5px;color:#0369a1;font-weight:700"><input type="checkbox" id="chkFijarPool"> 📌 Fijar</label></div>
-        <div class="no-p" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center"><input id="inP" placeholder="Nuevo técnico..." style="padding:4px;width:120px"><select id="inPArea" class="area-sel"></select><label style="font-size:11px;font-weight:700;cursor:pointer"><input type="checkbox" id="inPContrata"> Ext</label><button type="button" class="btn b2" id="btnAddP">+</button></div>
-      </div>
-      <div class="pool" id="pool"></div>
-    </div>
-  </div>
   <div class="tabs no-p" id="tabsBar"></div>
-  <div class="no-p" id="barraBusqueda" style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input id="bus" placeholder="🔍 Filtrar zona, tarea, repuesto o técnico..." style="padding:6px;width:250px;border:1px solid #cbd5e1;border-radius:5px"><label id="lblOcultar" style="font-size:12px;cursor:pointer;font-weight:600"><input type="checkbox" id="chkOcultar"> Ocultar anuladas</label></div>
+  <div class="no-p" id="barraBusqueda" style="margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <input id="bus" placeholder="🔍 Filtrar zona, tarea, repuesto o técnico..." style="padding:6px;width:250px;border:1px solid #cbd5e1;border-radius:5px">
+    <label id="lblOcultar" style="font-size:12px;cursor:pointer;font-weight:600"><input type="checkbox" id="chkOcultar"> Ocultar anuladas</label>
+  </div>
   <div class="grid" id="zonas"></div>
 </div>
-<div class="mob-bar no-p" id="mobBarParada"></div>
+<div class="mob-bar no-p" id="mobBar"></div>
 <script>
 var DB_BASE = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1." + "firebasedatabase.app/";
-
 var FB_URL = DB_BASE + "cuadrante.json";
 var FB_IDX = DB_BASE + "paradas_lista_v1.json";
+var FB_TURNOS = DB_BASE + "turnos2027.json";
 var FB_USERS = DB_BASE + "usuarios_bodion.json";
 var FB_LOG = DB_BASE + "historial_bodion.json";
-var CLAVE_AUTO = "bodion_parada_limpio_v18";
 
 var AREAS = [
   {id:'GENERAL', label:'🌐 General', short:'Gral'},
-  {id:'ALMACEN', label:'📦 Almacén', short:'Almacén'},
-  {id:'ESTUCHADO', label:'🎁 Estuchado', short:'Estuchado'},
-  {id:'ALMACEN_ROBOTIZADO', label:'🤖 Alm. Robotizado', short:'Alm. Rob.'},
+  {id:'ALMACEN', label:'📦 Almacén (y Estuchado)', short:'Almacén'},
   {id:'CIERRE', label:'🥫 Cierre', short:'Cierre'},
   {id:'LOMERA', label:'🐟 Lomera', short:'Lomera'},
   {id:'EXTERIORES', label:'🏗️ Exteriores', short:'Ext'},
   {id:'FRIGO', label:'❄️ Frigo', short:'Frigo'}
 ];
 
-var vistaActual = 'GENERAL', tecSeleccionado = '', diaResumen = '2026-12-21';
-var zonasCosteAbiertas = {}, notasAbiertas = {}, zonasDiaAbiertas = {};
-var panelSuperiorOculto = false, soloPendientesParada = false, todasPlegadasMob = false;
-var _cfgDiasOpen = false, _fbHash = '', _fbCargado = false, _habiaZonas = false, undoP = [];
-
+var vistaActual = 'GENERAL', diaResumen = '2026-12-21', _cronoTaller = 'GENERAL', _cronoTec = '';
+var notasAbiertas = {}, soloPendientesParada = false, todasPlegadasMob = false, _cfgDiasOpen = false;
+var _fbHash = '', _fbCargado = false, _habiaZonas = false, undoP = [];
 var listaUsuarios = [{id:'u1', nom:'Admin', pin:'2027', rol:'ADMIN'}];
 var usuarioActivo = null;
 try{ usuarioActivo = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
 
-var D_I = [
-  {f:'2026-12-18',l:'18 Dic V',c:'18V',ok:1},{f:'2026-12-19',l:'19 Dic S',c:'19S',ok:0},{f:'2026-12-20',l:'20 Dic D',c:'20D',ok:0},
-  {f:'2026-12-21',l:'21 Dic L',c:'21L',ok:1},{f:'2026-12-22',l:'22 Dic M',c:'22M',ok:1},{f:'2026-12-23',l:'23 Dic X',c:'23X',ok:1},
-  {f:'2026-12-24',l:'24 Dic J',c:'24J',ok:0},{f:'2026-12-25',l:'25 Dic Nav',c:'25Nav',ok:0},{f:'2026-12-26',l:'26 Dic S',c:'26S',ok:0},
-  {f:'2026-12-27',l:'27 Dic D',c:'27D',ok:0},{f:'2026-12-28',l:'28 Dic L',c:'28L',ok:1},{f:'2026-12-29',l:'29 Dic M',c:'29M',ok:1},
-  {f:'2026-12-30',l:'30 Dic X',c:'30X',ok:1},{f:'2026-12-31',l:'31 Dic J',c:'31J',ok:0},{f:'2027-01-01',l:'01 Ene Año',c:'01Año',ok:0},
-  {f:'2027-01-02',l:'02 Ene S',c:'02S',ok:0},{f:'2027-01-03',l:'03 Ene D',c:'03D',ok:0},{f:'2027-01-04',l:'04 Ene L',c:'04L',ok:1},
-  {f:'2027-01-05',l:'05 Ene M',c:'05M',ok:1},{f:'2027-01-06',l:'06 Ene Rey',c:'06Rey',ok:0},{f:'2027-01-07',l:'07 Ene J',c:'07J',ok:1}
-];
-var P_I = [
-  {n:'Dani',area:'CIERRE',ext:0},{n:'Victor',area:'CIERRE',ext:0},{n:'Alex',area:'CIERRE',ext:0},{n:'Pepe Creo',area:'LOMERA',ext:0},
-  {n:'Jose Luis',area:'EXTERIORES',ext:0},{n:'Valentin',area:'LOMERA',ext:0},{n:'Rubén',area:'CIERRE',ext:0},{n:'Esteban',area:'CIERRE',ext:0},
-  {n:'JAEN',area:'CIERRE',ext:0},{n:'Carlos',area:'EXTERIORES',ext:0},{n:'Antonio',area:'EXTERIORES',ext:0},{n:'Benjamín',area:'EXTERIORES',ext:0},
-  {n:'Julián Trillo',area:'CIERRE',ext:0},{n:'David',area:'CIERRE',ext:0},{n:'Manolo MARIANO',area:'CIERRE',ext:0},{n:'Fran',area:'CIERRE',ext:0},
-  {n:'Crecho',area:'CIERRE',ext:0},{n:'trillo',area:'CIERRE',ext:0},{n:'Rubén (Herfraga)',area:'CIERRE',ext:0},{n:'Toño',area:'LOMERA',ext:0},
-  {n:'Naranxo',area:'CIERRE',ext:0},{n:'Engrasador',area:'ALMACEN',ext:0},{n:'Pepe Miranda',area:'ALMACEN',ext:0},{n:'Carlos Sanchez',area:'ALMACEN',ext:0},
-  {n:'Roberto Cornado',area:'ALMACEN',ext:0},{n:'Dani Mariño',area:'ALMACEN',ext:0},{n:'Carlos Silva',area:'ALMACEN',ext:0},{n:'Dani Romero',area:'ALMACEN',ext:0},
-  {n:'Mario',area:'ALMACEN',ext:0},{n:'Antonio Boinersa',area:'ALMACEN',ext:0},{n:'Mecal.1',area:'CIERRE',ext:1},{n:'Mecal.2',area:'CIERRE',ext:1},
-  {n:'Mecal.3',area:'CIERRE',ext:1},{n:'Mecal.Roberto',area:'CIERRE',ext:1},{n:'Isberoal.Sergio',area:'EXTERIORES',ext:1},{n:'Isberoal.Tano',area:'EXTERIORES',ext:1},
-  {n:'IRONOR.1',area:'ALMACEN',ext:1},{n:'Hispania.1',area:'CIERRE',ext:1},{n:'Hispania.2',area:'CIERRE',ext:1},{n:'Hispania.Bruno',area:'ALMACEN',ext:1},{n:'Glaucor.1',area:'CIERRE',ext:1}
-];
+var st = {
+  d: [{f:'2026-12-21',l:'21 Dic L',c:'21L',ok:1}],
+  p: [],
+  z: []
+};
 
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
-function msg(m,ok){var e=document.getElementById('msg');e.style.background=ok?'#16a34a':'#991b1b';e.textContent=(ok?'✅ ':'⚠️ ')+m;e.style.display='block';setTimeout(function(){e.style.display='none';},3500);}
+function msg(m,ok){var e=document.getElementById('msg');e.style.background=ok?'#16a34a':'#dc2626';e.textContent=(ok?'✅ ':'⚠️ ')+m;e.style.display='block';setTimeout(function(){e.style.display='none';},3500);}
 function fmtES(iso){if(!iso||iso.indexOf('-')===-1)return iso||'';var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0];}
-function esContrata(p){if(p.ext)return true;var s=(p.n||'').toLowerCase();return /mecal|isberoal|ironor|hispania|glaucor|mcg|engranor/.test(s);}
-function nombreEmpresa(p){var s=p.n||'';return s.indexOf('.')!==-1?s.split('.').shift().trim():s;}
-function nombreCortoZona(n){var s=(n||'').trim(),i=s.indexOf('. ');return (i>0&&i<=3)?s.substring(i+2).trim():s;}
 function esFinDeSemana(f){if(!f)return false;var p=f.split('-');if(p.length!==3)return false;var d=new Date(+p[0],+p[1]-1,+p[2]).getDay();return d===0||d===6;}
+function normTxt(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
+function nombreCortoZona(n){var s=(n||'').trim(),i=s.indexOf('. ');return (i>0&&i<=3)?s.substring(i+2).trim():s;}
 
-function initParadaVacia(){
-  return {
-    d: JSON.parse(JSON.stringify(D_I)),
-    p: P_I.map(function(x,i){return {id:'p'+i,n:x.n,area:x.area,ext:!!x.ext,pOrd:0,pExt:0,baja:false};}),
-    z: [{id:'z0',n:'1. General Parada',area:'CIERRE',ini:'2026-12-21',fin:'2026-12-30',off:false,nota:'',cExtra:[],asig:[],t:[]}]
-  };
+function mapAreaUnificada(raw){
+  var s = normTxt(raw);
+  if(s.indexOf('almac') !== -1 || s.indexOf('estuch') !== -1) return 'ALMACEN';
+  if(s.indexOf('lom') !== -1) return 'LOMERA';
+  if(s.indexOf('frigo') !== -1) return 'FRIGO';
+  if(s.indexOf('calder') !== -1 || s.indexOf('sumin') !== -1 || s.indexOf('resp') !== -1 || s.indexOf('aux') !== -1 || s.indexOf('ext') !== -1) return 'EXTERIORES';
+  return 'CIERRE';
 }
-
-var st = initParadaVacia();
-try{ var g = localStorage.getItem(CLAVE_AUTO); if(g){ var parsed = JSON.parse(g); if(parsed && Array.isArray(parsed.z) && parsed.z.length) st = parsed; } }catch(e){}
 
 function normalizarDatos(obj){
   if(!obj || typeof obj !== 'object') return;
-  if(!Array.isArray(obj.d)) obj.d = JSON.parse(JSON.stringify(D_I));
+  if(!Array.isArray(obj.d) || !obj.d.length) obj.d = [{f:'2026-12-21',l:'21 Dic L',c:'21L',ok:1}];
   if(!Array.isArray(obj.p)) obj.p = [];
   if(!Array.isArray(obj.z)) obj.z = [];
   obj.z.forEach(function(z,zi){
     if(!Array.isArray(z.asig)) z.asig = [];
     if(!Array.isArray(z.t)) z.t = [];
     if(!Array.isArray(z.cExtra)) z.cExtra = [];
-    if(!z.area) z.area = 'CIERRE';
+    z.area = mapAreaUnificada(z.area || 'CIERRE');
     if(z.nota === undefined) z.nota = '';
     z.asig.forEach(function(a,ai){ if(!a.aid) a.aid = 'a'+zi+'_'+ai+'_'+Date.now(); if(a.hExt===undefined) a.hExt=0; });
     z.t.forEach(function(t){ if(t.mat===undefined) t.mat=false; if(t.ext===undefined) t.ext=false; });
   });
-  obj.p.forEach(function(p){ if(!p.area) p.area='CIERRE'; if(p.ext===undefined) p.ext=esContrata(p); if(p.pOrd===undefined) p.pOrd=0; if(p.pExt===undefined) p.pExt=0; if(p.baja===undefined) p.baja=false; });
 }
-normalizarDatos(st);
-function autoSave(){ try{ localStorage.setItem(CLAVE_AUTO, JSON.stringify(st)); }catch(e){} }
-
 function logParada(txt){
   var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
   var f = new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -240,30 +181,76 @@ function logParada(txt){
 }
 
 function _fbPush(){
-  if(!_fbCargado || !usuarioActivo || usuarioActivo.rol === 'OPERARIO') return;
+  if(!_fbCargado){ msg('⏳ Esperando conexión inicial con Firebase...'); return; }
+  if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Pulsa "Solo Lectura" e introduce tu PIN para guardar'); return; }
   if(_habiaZonas && (!st.z || st.z.length === 0)) return;
   var body = JSON.stringify(st);
   if(body === _fbHash) return;
   _fbHash = body;
-  fetch(FB_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:body}).catch(function(){});
+  fetch(FB_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:body})
+    .then(function(r){ if(r.ok) msg('☁️ Guardado en la nube', true); else msg('⚠️ Error al guardar en Firebase'); })
+    .catch(function(){ msg('⚠️ Sin conexión con Firebase'); });
   logParada('Actualización en ' + vistaActual);
 }
 
-function _fbPull(avisar){
-  fetch(FB_URL + '?t=' + Date.now(), {cache:'no-store'})
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if(d && Array.isArray(d.z) && d.z.length > 0 && Array.isArray(d.d)){
-        _habiaZonas = true;
-        normalizarDatos(d);
-        var h = JSON.stringify(d);
-        if(h !== _fbHash){ _fbHash = h; st = d; renderSinPush(); }
+var _turnosRawCache = null;
+function aplicarPlantillaUnicaDesdeTurnos(){
+  if(!_turnosRawCache || !Array.isArray(_turnosRawCache.personal) || _turnosRawCache.personal.length < 20) return;
+  var fIni = (st.d && st.d.length) ? st.d[0].f : '2026-12-18';
+  var fFin = (st.d && st.d.length) ? st.d[st.d.length - 1].f : '2027-01-07';
+  var ausList = Array.isArray(_turnosRawCache.ausencias) ? _turnosRawCache.ausencias : [];
+  var nuevaP = [];
+
+  _turnosRawCache.personal.forEach(function(tp){
+    var nT = normTxt(tp.n);
+    var ant = st.p.find(function(x){
+      var nP = normTxt(x.n);
+      return nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
+    });
+    var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFin && b.fin >= fIni; });
+    var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFin && a.fin >= fIni; });
+    nuevaP.push({
+      id: ant ? ant.id : ('tp_' + tp.id),
+      n: tp.n,
+      area: mapAreaUnificada(tp.taller),
+      ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
+      pOrd: ant ? (ant.pOrd || 0) : 0,
+      pExt: ant ? (ant.pExt || 0) : 0,
+      baja: !!(enBaja || enVac)
+    });
+  });
+
+  st.z.forEach(function(z){
+    if(!z.off) (z.asig || []).forEach(function(a){
+      if(!nuevaP.some(function(x){ return x.id === a.id; })){
+        var viejo = st.p.find(function(x){ return x.id === a.id; });
+        if(viejo) nuevaP.push(viejo);
       }
-      _fbCargado = true;
-      if(avisar) msg('Datos sincronizados', true);
-    }).catch(function(){ _fbCargado = true; });
+    });
+  });
+  st.p = nuevaP;
 }
 
+function _fbPull(avisar){
+  Promise.all([
+    fetch(FB_URL + '?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return null; }),
+    fetch(FB_TURNOS + '?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.json(); }).catch(function(){ return null; })
+  ]).then(function(res){
+    if(res[0] && Array.isArray(res[0].z) && res[0].z.length > 0){
+      _habiaZonas = true;
+      normalizarDatos(res[0]);
+      var h = JSON.stringify(res[0]);
+      if(h !== _fbHash){ _fbHash = h; st = res[0]; }
+    }
+    if(res[1] && Array.isArray(res[1].personal)){
+      _turnosRawCache = res[1];
+    }
+    aplicarPlantillaUnicaDesdeTurnos();
+    _fbCargado = true;
+    renderSinPush();
+    if(avisar) msg('Datos sincronizados', true);
+  });
+}
 var campañas = [{id:'navidad_2026', nombre:'🎄 Parada Navidad 2026 (Original)', ruta:'cuadrante.json'}];
 try{ var cLoc = JSON.parse(localStorage.getItem('bodion_camp_paradas')); if(Array.isArray(cLoc) && cLoc.length) campañas = cLoc; }catch(e){}
 var campActiva = campañas[0].id;
@@ -273,10 +260,9 @@ function cambiarCampaña(id){
   campActiva = c.id;
   var ruta = (c.ruta || ('paradas_camp/' + c.id + '.json')).replace(/^\/+/, '');
   FB_URL = DB_BASE + ruta;
-  CLAVE_AUTO = 'bodion_parada_' + c.id;
   _fbHash = ''; _fbCargado = false; _habiaZonas = false; undoP = [];
-  document.getElementById('btnUndoP').textContent = '↩ Deshacer (0)';
   document.getElementById('titParada').textContent = '📋 ' + c.nombre;
+  renderNav();
   _fbPull(false);
   pintarBarraCampanas();
 }
@@ -291,11 +277,11 @@ function pintarBarraCampanas(){
 
   var bNew = el('button','btn b2','+ Nueva Parada (Clonar)');
   bNew.onclick = function(){
-    if(!usuarioActivo || usuarioActivo.rol==='OPERARIO') return msg('Necesitas PIN de Editor/Admin');
+    if(!usuarioActivo || usuarioActivo.rol==='OPERARIO') return msg('🔒 Introduce tu PIN para crear una parada');
     var nom = prompt('Nombre de la nueva parada (ej. Parada Verano 2027):'); if(!nom || !nom.trim()) return;
     var ini = prompt('Fecha de inicio (AAAA-MM-DD):','2027-08-09'); if(!ini) return;
     var nDias = parseInt(prompt('¿Cuántos días dura la parada?:','7'),10) || 7;
-    var copiarT = confirm('¿Arrastrar también la lista de trabajos PAR de la parada actual (limpios)?');
+    var copiarT = confirm('¿Arrastrar también la lista de trabajos de la parada actual (limpios)?');
     var p = ini.split('-'), d0 = new Date(+p[0],+p[1]-1,+p[2]);
     var diasSem = ['D','L','M','X','J','V','S'], meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'], nuevosD = [];
     for(var i=0;i<nDias;i++){
@@ -365,6 +351,7 @@ function pintarGestorDias(){
       d1.setDate(d1.getDate()+1);
     }
     st.d.sort(function(a,b){return a.f.localeCompare(b.f);});
+    aplicarPlantillaUnicaDesdeTurnos();
     draw();
   };
   var bCl = el('button','btn b4','🗑️ Limpiar Fechas Viejas');
@@ -389,14 +376,14 @@ function desgloseHorasAsig(a){
   return{ord:ord,ext:ext};
 }
 function calcularCosteZona(z){
-  var totalMO=0,totalExtra=0,hOrdTot=0,hExtTot=0,items=[];if(z.off)return{total:0,totalMO:0,totalExtra:0,hOrd:0,hExt:0,items:[],extras:[]};
+  var totalMO=0,totalExtra=0;if(z.off)return{total:0,totalMO:0,totalExtra:0};
   z.asig.forEach(function(a){
     var p=st.p.find(function(x){return x.id==a.id;});if(!p)return;
-    var dh=desgloseHorasAsig(a),pOrd=parseFloat(p.pOrd)||0,pExt=parseFloat(p.pExt)||0,sub=(dh.ord*pOrd)+(dh.ext*pExt);
-    hOrdTot+=dh.ord;hExtTot+=dh.ext;totalMO+=sub;items.push({p:p,ini:a.ini,fin:a.fin,hOrd:dh.ord,hExt:dh.ext,pOrd:pOrd,pExt:pExt,sub:sub});
+    var dh=desgloseHorasAsig(a),pOrd=parseFloat(p.pOrd)||0,pExt=parseFloat(p.pExt)||0;
+    totalMO+=(dh.ord*pOrd)+(dh.ext*pExt);
   });
   (z.cExtra||[]).forEach(function(ce){totalExtra+=(parseFloat(ce.imp)||0);});
-  return{total:totalMO+totalExtra,totalMO:totalMO,totalExtra:totalExtra,hOrd:hOrdTot,hExt:hExtTot,items:items,extras:z.cExtra||[]};
+  return{total:totalMO+totalExtra,totalMO:totalMO,totalExtra:totalExtra};
 }
 function sol(idP,iniP,finP,aidIgnorar){
   if(!iniP||!finP)return null;var found=null;
@@ -416,59 +403,16 @@ function asignarTecnico(z,idP){
   if(z.ini&&z.fin&&!rango.ini)return msg(sol(idP,z.ini,z.fin,null)||'Técnico ocupado');
   z.asig.push({aid:'a'+Date.now()+'_'+Math.floor(Math.random()*999),id:idP,ini:rango.ini,fin:rango.fin,hExt:0});draw();
 }
-function abrirModoImpresion(tituloVista){
-  var pa=document.getElementById('parteArea'),barraCerrar=el('div','no-p');
-  barraCerrar.style.cssText='display:flex;justify-content:space-between;background:#e0f2fe;padding:10px 14px;border-radius:6px;margin-bottom:16px';
-  barraCerrar.appendChild(el('strong','',tituloVista));
-  var btnsP=el('div');btnsP.style.cssText='display:flex;gap:8px';
-  var bImprimir=el('button','btn b1','🖨️ Imprimir / PDF');bImprimir.onclick=function(){window.print();};
-  var bVolver=el('button','btn b4','✕ Volver');bVolver.onclick=function(){document.body.classList.remove('modo-parte');pa.style.display='none';document.getElementById('appMain').style.display='block';};
-  btnsP.append(bImprimir,bVolver);barraCerrar.appendChild(btnsP);pa.insertBefore(barraCerrar,pa.firstChild);
-  document.getElementById('appMain').style.display='none';pa.style.display='block';document.body.classList.add('modo-parte');window.scrollTo(0,0);setTimeout(function(){window.print();},250);
-}
 
-function imprimirParteTecnico(p){
-  var areaObj=AREAS.find(function(x){return x.id==p.area;}),tareasTec=[],horasTot=0;
-  st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id){var h=horasAsignacion(a);horasTot+=h;tareasTec.push({z:z,a:a,h:h});}});});
-  tareasTec.sort(function(x,y){return(x.a.ini||'').localeCompare(y.a.ini||'');});
-  var pa=document.getElementById('parteArea');pa.innerHTML='';
-  var head=el('div','parte-head'),hLeft=el('div'),tit=el('h2','','PARTE DE TRABAJO · PARADA BODIÓN');tit.style.cssText='margin:0 0 4px 0;font-size:18px;color:#1e3a8a';hLeft.appendChild(tit);
-  hLeft.appendChild(el('div','','Operario: '+p.n+(areaObj?' ('+areaObj.label+')':'')+(esContrata(p)?' · Contrata':'')));head.appendChild(hLeft);
-  var hRight=el('div');hRight.style.cssText='text-align:right;font-size:12.5px';hRight.appendChild(el('strong','','Horas: '+horasTot+'h'));hRight.appendChild(el('div','','Emisión: '+new Date().toLocaleDateString('es-ES')));head.appendChild(hRight);pa.appendChild(head);
-  tareasTec.forEach(function(item){
-    var boxZ=el('div','parte-zona'),zTit=el('div','parte-zona-tit');zTit.appendChild(el('span','',item.z.n));
-    zTit.appendChild(el('span','','📅 '+fmtES(item.a.ini)+' → '+fmtES(item.a.fin)+' ('+item.h+'h)'));boxZ.appendChild(zTit);
-    if(item.z.nota){var nDiv=el('div','','📝 '+item.z.nota);nDiv.style.cssText='font-size:12px;background:#fffbeb;padding:4px 6px;margin-bottom:6px';boxZ.appendChild(nDiv);}
-    item.z.t.forEach(function(t){var rowT=el('div','parte-tarea');rowT.appendChild(el('span','parte-box',t.ok?'✓':''));rowT.appendChild(el('span','',t.txt+(t.mat?' [⚠️ MATERIAL]':'')));boxZ.appendChild(rowT);});
-    pa.appendChild(boxZ);
-  });
-  var firma=el('div','parte-firma'),fTop=el('div');fTop.appendChild(el('strong','','🔩 Repuestos usados / Observaciones:'));for(var li=0;li<8;li++)fTop.appendChild(el('div','linea-escribir'));firma.appendChild(fTop);
-  firma.appendChild(el('div','','Firma operario / Conformidad: ________________________________________'));pa.appendChild(firma);
-  abrirModoImpresion('Parte de Trabajo: '+p.n);
-}
-
-function imprimirFichaZona(z){
-  var areaObj=AREAS.find(function(x){return x.id==z.area;}),dlZona=z.off?0:dLab(z.ini,z.fin),hrsZona=0;if(!z.off)z.asig.forEach(function(a){hrsZona+=horasAsignacion(a);});
-  var pa=document.getElementById('parteArea');pa.innerHTML='';
-  var head=el('div','parte-head'),hLeft=el('div'),tit=el('h2','','ORDEN DE TRABAJO ZONA · BODIÓN');tit.style.cssText='margin:0 0 4px 0;font-size:18px;color:#1e3a8a';hLeft.appendChild(tit);
-  hLeft.appendChild(el('strong','',z.n+(areaObj?' · '+areaObj.label:'')));head.appendChild(hLeft);
-  var hRight=el('div');hRight.style.cssText='text-align:right;font-size:12.5px';hRight.appendChild(el('strong','',fmtES(z.ini)+' → '+fmtES(z.fin)));hRight.appendChild(el('div','','Horas: '+hrsZona+'h ('+dlZona+'d)'));head.appendChild(hRight);pa.appendChild(head);
-  var boxTar=el('div','parte-zona');boxTar.appendChild(el('div','parte-zona-tit','📋 Trabajos a Ejecutar'));
-  z.t.forEach(function(t){var rowT=el('div','parte-tarea');rowT.appendChild(el('span','parte-box',t.ok?'✓':''));rowT.appendChild(el('span','',t.txt));boxTar.appendChild(rowT);});pa.appendChild(boxTar);
-  var firma=el('div','parte-firma'),fTop=el('div');fTop.appendChild(el('strong','','🔩 Repuestos / Anotaciones:'));for(var li=0;li<8;li++)fTop.appendChild(el('div','linea-escribir'));firma.appendChild(fTop);pa.appendChild(firma);
-  abrirModoImpresion('Ficha de Zona: '+z.n);
-}
-
-function renderTarjetaZona(z,q,marcarAlerta){
+function renderTarjetaZona(z,q){
   var dlZona=z.off?0:dLab(z.ini,z.fin),hrsZona=0;if(!z.off)z.asig.forEach(function(a){hrsZona+=horasAsignacion(a);});
   var np=z.asig.map(function(a){var f=st.p.find(function(p){return p.id==a.id;});return f?f.n:'';}).join('');
   var nt=z.t.map(function(x){return x.txt;}).join('');
   if(q&&(z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q)===-1)return null;
-  var card=el('div','card'+(z.off?' off':'')+(marcarAlerta?' warn-card':'')+(todasPlegadasMob?' zona-plegada':'')),head=el('div','row');
+  var card=el('div','card'+(z.off?' off':'')+(todasPlegadasMob?' zona-plegada':'')),head=el('div','row');
   head.onclick=function(ev){if(window.innerWidth<=768 && !/BUTTON|SELECT|INPUT/.test(ev.target.tagName)) card.classList.toggle('zona-plegada');};
   head.appendChild(el('strong','',z.n+(z.off?' (ANULADA)':'')));
   var controls=el('div','no-p');controls.style.cssText='display:flex;gap:4px;align-items:center';
-  var btnPrintZ=el('button','btn b1','🖨️');btnPrintZ.type='button';btnPrintZ.onclick=function(){imprimirFichaZona(z);};controls.appendChild(btnPrintZ);
   var selArea=el('select','area-sel');AREAS.filter(function(ar){return ar.id!=='GENERAL';}).forEach(function(ar){var opA=el('option','',ar.short);opA.value=ar.id;if(z.area===ar.id)opA.selected=true;selArea.appendChild(opA);});
   selArea.onchange=function(){z.area=this.value;draw();};controls.appendChild(selArea);
   var btnAnular=el('button','btn '+(z.off?'b2':'b4'),z.off?'Activar':'Anular');btnAnular.type='button';btnAnular.onclick=function(){z.off=!z.off;if(z.off)z.asig=[];draw();};controls.appendChild(btnAnular);
@@ -478,6 +422,7 @@ function renderTarjetaZona(z,q,marcarAlerta){
     controls.appendChild(btnDelZ);
   }
   head.appendChild(controls);card.appendChild(head);
+
   var minD=st.d.length?st.d[0].f:'2026-12-18',maxD=st.d.length?st.d[st.d.length-1].f:'2027-01-07';
   var fBox=el('div','fechas');fBox.appendChild(document.createTextNode('Ini:'));
   var inI=el('input');inI.type='date';inI.min=minD;inI.max=maxD;inI.value=z.ini;
@@ -486,13 +431,13 @@ function renderTarjetaZona(z,q,marcarAlerta){
   inF.onchange=function(){var o=z.fin;z.fin=this.value;z.asig.forEach(function(a){if(!a.fin||a.fin==o)a.fin=z.fin;});draw();};
   fBox.append(inI,document.createTextNode(' Fin:'),inF,el('span','hrs','⏱️ '+hrsZona+'h ('+dlZona+'d)'));card.appendChild(fBox);
 
-  var drop=el('div','drop');drop.ondragover=function(e){e.preventDefault();};drop.ondrop=function(e){e.preventDefault();asignarTecnico(z,e.dataTransfer.getData('id'));};
-  if(z.asig.length===0){var sm=el('small','','Arrastra técnico o elige abajo...');sm.style.color='#94a3b8';drop.appendChild(sm);}
+  var drop=el('div','drop');
+  if(z.asig.length===0){var sm=el('small','','Elige técnico abajo...');sm.style.color='#94a3b8';drop.appendChild(sm);}
   else z.asig.forEach(function(a){
     var p=st.p.find(function(x){return x.id==a.id;});if(!p)return;
-    var esExt=esContrata(p),rowA=el('div','asig-row'+(esExt?' ext-row':'')),hP=horasAsignacion(a),leftA=el('div');leftA.style.cssText='display:flex;align-items:center;gap:4px';
-    var nomClick=el('strong','',(esExt?'🏢 ':'')+p.n+(esExt?' [EXT]':'')+' ('+hP+'h)');nomClick.style.cursor='pointer';nomClick.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=p.id;draw();};leftA.appendChild(nomClick);
-    var btnTramo=el('button','tramo-btn no-p','+Tramo');btnTramo.type='button';btnTramo.onclick=function(){asignarTecnico(z,p.id);};leftA.appendChild(btnTramo);rowA.appendChild(leftA);
+    var esExt=!!p.ext,rowA=el('div','asig-row'+(esExt?' ext-row':'')),hP=horasAsignacion(a),leftA=el('div');leftA.style.cssText='display:flex;align-items:center;gap:4px';
+    var nomClick=el('strong','',(esExt?'🏢 ':'')+p.n+(esExt?' [EXT]':'')+' ('+hP+'h)');
+    var btnTramo=el('button','tramo-btn no-p','+Tramo');btnTramo.type='button';btnTramo.onclick=function(){asignarTecnico(z,p.id);};leftA.append(nomClick,btnTramo);rowA.appendChild(leftA);
     var fechasP=el('div');fechasP.style.cssText='display:flex;align-items:center;gap:3px;flex-wrap:wrap';
     var pIni=el('input');pIni.type='date';pIni.value=a.ini;pIni.onchange=function(){var old=a.ini;a.ini=this.value;var err=sol(a.id,a.ini,a.fin,a.aid);if(err){a.ini=old;draw();return msg(err);}draw();};
     var pFin=el('input');pFin.type='date';pFin.value=a.fin;pFin.onchange=function(){var old=a.fin;a.fin=this.value;var err=sol(a.id,a.ini,a.fin,a.aid);if(err){a.fin=old;draw();return msg(err);}draw();};
@@ -502,8 +447,8 @@ function renderTarjetaZona(z,q,marcarAlerta){
   });
   card.appendChild(drop);
 
-  var sel=el('select','no-p');sel.appendChild(el('option','','+ Asignar técnico...'));
-  st.p.forEach(function(p){if(p.baja)return;var arT=AREAS.find(function(x){return x.id==p.area;});var op=el('option','',p.n+(arT?' ['+arT.short+']':'')+(esContrata(p)?' (Ext)':''));op.value=p.id;sel.appendChild(op);});
+  var sel=el('select','no-p');sel.appendChild(el('option','','+ Asignar técnico (desde Plantilla)...'));
+  st.p.forEach(function(p){if(p.baja)return;var arT=AREAS.find(function(x){return x.id==p.area;});var op=el('option','',p.n+(arT?' ['+arT.short+']':'')+(p.ext?' (Ext)':''));op.value=p.id;sel.appendChild(op);});
   sel.onchange=function(){if(this.value){asignarTecnico(z,this.value);this.value='';}};card.appendChild(sel);
 
   var ul=el('ul');z.t.forEach(function(t){
@@ -531,61 +476,28 @@ function draw(){
   var snap = JSON.stringify(st);
   if(_fbCargado && (!undoP.length || undoP[undoP.length-1]!==snap)){
     undoP.push(snap); if(undoP.length>20) undoP.shift();
-    document.getElementById('btnUndoP').textContent = '↩ Deshacer ('+undoP.length+')';
   }
+  renderNav();
   renderSinPush();
   _fbPush();
 }
 
 function renderSinPush(){
-  autoSave();
   pintarGestorDias();
-  document.body.classList.remove('modo-crono','modo-costes');
-  if(vistaActual==='CRONOGRAMA') document.body.classList.add('modo-crono');
-  else if(vistaActual==='COSTES') document.body.classList.add('modo-costes');
-
-  var blqSup=document.getElementById('bloqueSuperiorPlegable'),btnTop=document.getElementById('btnToggleTop');
-  blqSup.style.display=panelSuperiorOculto?'none':'block';
-  btnTop.textContent=panelSuperiorOculto?'👁️ Mostrar Cal./Téc.':'👁️ Ocultar Cal./Téc.';
-  var panelTec=document.getElementById('panelTecnicos');
-  if(document.getElementById('chkFijarPool').checked) panelTec.classList.add('pool-sticky'); else panelTec.classList.remove('pool-sticky');
-
-  var cal=document.getElementById('cal'); cal.innerHTML=''; var totalDiasLab=0;
-  st.d.forEach(function(x){if(x.ok)totalDiasLab++;var b=el('button','dia'+(x.ok?'':' off'),x.l);b.type='button';b.onclick=function(){x.ok=x.ok?0:1;draw();};cal.appendChild(b);});
-
-  var oc={}; st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){oc[a.id]=1;});});
-  var filtroAreaP=document.getElementById('filtroPoolArea').value, pool=document.getElementById('pool'); pool.innerHTML='';
-  st.p.forEach(function(x){
-    if(x.baja) return;
-    if(filtroAreaP!=='GENERAL' && x.area!==filtroAreaP) return;
-    var arObj=AREAS.find(function(a){return a.id==x.area;}), c=el('div','chip'+(oc[x.id]?' oc':'')); c.draggable=true; c.ondragstart=function(e){e.dataTransfer.setData('id',x.id);};
-    var spanNom=el('span','',(oc[x.id]?'🟡 ':'🟢 ')+x.n); spanNom.style.cursor='pointer';
-    spanNom.onclick=function(){vistaActual='TECNICOS';tecSeleccionado=x.id;draw();};
-    c.appendChild(spanNom); if(arObj) c.appendChild(el('span','chip-tag',arObj.short)); if(esContrata(x)) c.appendChild(el('span','chip-tag','Ext'));
-    if(usuarioActivo && usuarioActivo.rol==='ADMIN'){
-      var del=el('b','no-p',' ×'); del.style.cursor='pointer';
-      del.onclick=function(){if(confirm('¿Eliminar a '+x.n+'?')){st.p=st.p.filter(function(p){return p.id!=x.id;});st.z.forEach(function(z){z.asig=z.asig.filter(function(a){return a.id!=x.id;});});draw();}};
-      c.appendChild(del);
-    }
-    pool.appendChild(c);
-  });
-
-  var contratasCount=st.p.filter(esContrata).length, tabsBar=document.getElementById('tabsBar'); tabsBar.innerHTML='';
+  var tabsBar=document.getElementById('tabsBar'); tabsBar.innerHTML='';
   AREAS.forEach(function(ar){
     var cnt=st.z.filter(function(z){return ar.id==='GENERAL'?true:z.area===ar.id;}).length;
     var tb=el('button','tab-btn'+(vistaActual===ar.id?' active':''),ar.label+' ('+cnt+')'); tb.type='button';
-    tb.onclick=function(){vistaActual=ar.id;tecSeleccionado='';renderSinPush();};
+    tb.onclick=function(){vistaActual=ar.id;renderSinPush();};
     tabsBar.appendChild(tb);
   });
   [
-    {id:'TECNICOS', lbl:'👷 Técnicos ('+st.p.length+')', cls:'tab-esp'},
     {id:'CRONOGRAMA', lbl:'📅 Cronograma', cls:'tab-esp'},
     {id:'PENDIENTES', lbl:'📆 Resumen Diario', cls:'tab-warn'},
-    {id:'CONTRATAS', lbl:'🏢 Contratas ('+contratasCount+')', cls:'tab-esp'},
     {id:'COSTES', lbl:'💰 Costes', cls:'tab-cost'}
   ].forEach(function(t){
     var tb=el('button','tab-btn '+t.cls+(vistaActual===t.id?' active':''),t.lbl); tb.type='button';
-    tb.onclick=function(){vistaActual=t.id;tecSeleccionado='';renderSinPush();};
+    tb.onclick=function(){vistaActual=t.id;renderSinPush();};
     tabsBar.appendChild(tb);
   });
 
@@ -597,30 +509,69 @@ function renderSinPush(){
 
   if(vistaActual==='COSTES'){
     var cG=0, cMO=0, cEx=0; st.z.forEach(function(z){var cz=calcularCosteZona(z);cG+=cz.total;cMO+=cz.totalMO;cEx+=cz.totalExtra;});
-    var topC=el('div','kpi-grid'), bxT=el('div','kpi-box'); bxT.style.borderLeft='5px solid #7c3aed';
-    bxT.innerHTML='<strong>💰 Coste Total Parada</strong><div style="font-size:20px;font-weight:800;color:#5b21b6">'+cG.toFixed(2)+' €</div><div>MO: '+cMO.toFixed(2)+' € · Presup: '+cEx.toFixed(2)+' €</div>';
-    topC.appendChild(bxT); cont.appendChild(topC);
-    st.z.forEach(function(z){
-      if(z.off) return; var cz=calcularCosteZona(z), cardZ=el('div','card'), headZ=el('div','row'); headZ.style.cursor='pointer';
-      headZ.append(el('strong','',z.n), el('span','cost-badge',cz.total.toFixed(2)+' €'));
-      headZ.onclick=function(){zonasCosteAbiertas[z.id]=!zonasCosteAbiertas[z.id];renderSinPush();};
-      cardZ.appendChild(headZ); cont.appendChild(cardZ);
-    });
+    var topC=el('div','box'); topC.style.cssText='grid-column:1 / -1;border-left:5px solid #7c3aed';
+    topC.innerHTML='<strong>💰 Coste Total Parada: <span style="color:#5b21b6;font-size:17px">'+cG.toFixed(2)+' €</span></strong> · MO: '+cMO.toFixed(2)+' € · Presupuestos: '+cEx.toFixed(2)+' €';
+    cont.appendChild(topC);
+    st.z.forEach(function(z){ if(!z.off){ var cz=calcularCosteZona(z), cZ=el('div','card'), r=el('div','row'); r.append(el('strong','',z.n),el('span','cost-badge',cz.total.toFixed(2)+' €')); cZ.appendChild(r); cont.appendChild(cZ); } });
   } else if(vistaActual==='CRONOGRAMA'){
-    var wrap=el('div','crono-wrap'), tbl=el('table','crono'), thead=el('thead'), trH=el('tr');
-    trH.appendChild(el('th','','Técnico')); st.d.forEach(function(d){trH.appendChild(el('th',d.ok?'':'fest',d.c||d.l));}); trH.appendChild(el('th','','Horas'));
+    var wrap=el('div','crono-wrap'), barF=el('div','no-p');
+    barF.style.cssText='display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px';
+    var sTal=el('select','area-sel');
+    AREAS.forEach(function(ar){var o=el('option','',ar.id==='GENERAL'?'🏭 Todos los talleres':ar.label);o.value=ar.id;if(_cronoTaller===ar.id)o.selected=true;sTal.appendChild(o);});
+    sTal.onchange=function(){_cronoTaller=this.value;_cronoTec='';renderSinPush();};
+    var sTec=el('select','area-sel'); sTec.appendChild(el('option','','👷 Todos los técnicos del taller...'));
+    st.p.filter(function(p){return !p.baja&&(_cronoTaller==='GENERAL'||p.area===_cronoTaller);}).forEach(function(p){var o=el('option','',p.n);o.value=p.id;if(_cronoTec===p.id)o.selected=true;sTec.appendChild(o);});
+    sTec.onchange=function(){_cronoTec=this.value;renderSinPush();};
+    barF.append(el('strong','','🔍 Filtrar Cronograma:'), sTal, sTec); wrap.appendChild(barF);
+
+    var totLab=st.d.filter(function(d){return d.ok;}).length, maxHPorTec=totLab*8;
+    var arObj=AREAS.find(function(a){return a.id===_cronoTaller;});
+    var tecsTal=st.p.filter(function(p){return !p.baja&&(_cronoTaller==='GENERAL'||p.area===_cronoTaller);});
+    var capTotal=tecsTal.length*maxHPorTec, asigTotal=0;
+    var detTecs=tecsTal.map(function(p){
+      var hP=0; st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id===p.id)hP+=horasAsignacion(a);});});
+      asigTotal+=hP; return {p:p,h:hP,pct:(maxHPorTec>0?Math.round((hP/maxHPorTec)*100):0)};
+    });
+    var pctGlobal=capTotal>0?Math.round((asigTotal/capTotal)*100):0, libresH=Math.max(0,capTotal-asigTotal);
+    var boxTal=el('div','box'); boxTal.style.cssText='border-left:5px solid #0f766e;background:#f0fdfa;margin-bottom:10px';
+    boxTal.innerHTML='<div class="row" style="margin-bottom:6px"><strong>🏭 Ocupación '+(arObj?arObj.label:'General')+' ('+tecsTal.length+' técnicos)</strong><span class="hrs" style="background:#ccfbf1;color:#115e59">Ocupación: '+asigTotal+'h / '+capTotal+'h ('+pctGlobal+'%) · Libres: '+libresH+'h</span></div><div class="bar-bg" style="margin-bottom:8px"><div class="bar-fill" style="width:'+Math.min(100,pctGlobal)+'%;background:'+(pctGlobal>90?'#dc2626':(pctGlobal>65?'#d97706':'#0f766e'))+'"></div></div>';
+    var pillsW=el('div'); pillsW.style.cssText='display:flex;flex-wrap:wrap;gap:5px';
+    detTecs.sort(function(a,b){return b.pct-a.pct;}).forEach(function(it){
+      var bg=it.pct===0?'#dcfce7;color:#166534;border:1px solid #86efac':(it.pct>=100?'#fee2e2;color:#991b1b;border:1px solid #fca5a5':'#fef3c7;color:#92400e;border:1px solid #fcd34d');
+      var sp=el('span','',(it.pct===0?'🟢 ':it.pct>=100?'🔴 ':'🟡 ')+it.p.n+': '+it.h+'h ('+it.pct+'%)');
+      sp.style.cssText='padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;background:'+bg;
+      sp.onclick=function(){_cronoTec=(_cronoTec===it.p.id)?'':it.p.id;renderSinPush();};
+      pillsW.appendChild(sp);
+    });
+    boxTal.appendChild(pillsW); wrap.appendChild(boxTal);
+
+    if(_cronoTec){
+      var pSel=st.p.find(function(x){return x.id===_cronoTec;});
+      if(pSel){
+        var boxInd=el('div','box'); boxInd.style.cssText='border-left:5px solid #0284c7;background:#f0f9ff;margin-bottom:10px';
+        var asigs=[], hTot=0; st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id===pSel.id){var h=horasAsignacion(a);hTot+=h;asigs.push({z:z.n,ini:a.ini,fin:a.fin,h:h});}});});
+        boxInd.appendChild(el('strong','','👤 Ficha Ocupación: '+pSel.n+' · '+hTot+'h / '+maxHPorTec+'h ('+(maxHPorTec>0?Math.round((hTot/maxHPorTec)*100):0)+'%)'));
+        if(!asigs.length) boxInd.appendChild(el('div','','🟢 Libre durante toda la parada'));
+        asigs.forEach(function(it){var r=el('div','','📌 '+it.z+' ('+fmtES(it.ini)+' → '+fmtES(it.fin)+' · '+it.h+'h)');r.style.fontSize='12px';boxInd.appendChild(r);});
+        wrap.appendChild(boxInd);
+      }
+    }
+
+    var tbl=el('table','crono'), thead=el('thead'), trH=el('tr');
+    trH.appendChild(el('th','','Técnico')); st.d.forEach(function(d){trH.appendChild(el('th',d.ok?'':'fest',d.c||d.l));}); trH.appendChild(el('th','','Horas / %'));
     thead.appendChild(trH); tbl.appendChild(thead);
     var tbody=el('tbody');
     st.p.forEach(function(p){
-      if(p.baja || (filtroAreaP!=='GENERAL'&&p.area!==filtroAreaP) || (q&&p.n.toLowerCase().indexOf(q)===-1)) return;
-      var tr=el('tr'); tr.appendChild(el('td','nom-col',p.n+(esContrata(p)?' 🏢':''))); var hP=0;
+      if(p.baja || (_cronoTaller!=='GENERAL'&&p.area!==_cronoTaller) || (_cronoTec&&p.id!==_cronoTec) || (q&&p.n.toLowerCase().indexOf(q)===-1)) return;
+      var tr=el('tr'); tr.appendChild(el('td','nom-col',p.n+(p.ext?' 🏢':''))); var hP=0;
       st.d.forEach(function(d){
         var zD=null; st.z.forEach(function(z){if(!z.off)z.asig.forEach(function(a){if(a.id==p.id&&a.ini&&a.fin&&d.f>=a.ini&&d.f<=a.fin)zD=z;});});
         if(!d.ok) tr.appendChild(el('td','cel-fest',zD?'Fest':'—'));
         else if(zD){ hP+=8; tr.appendChild(el('td','cel-ocup',nombreCortoZona(zD.n))); }
         else tr.appendChild(el('td','cel-libre','·'));
       });
-      tr.appendChild(el('td','',hP+'h')); tbody.appendChild(tr);
+      var pct=maxHPorTec>0?Math.round((hP/maxHPorTec)*100):0;
+      tr.appendChild(el('td','',hP+'h ('+pct+'%)')); tbody.appendChild(tr);
     });
     tbl.appendChild(tbody); wrap.appendChild(tbl); cont.appendChild(wrap);
   } else if(vistaActual==='PENDIENTES'){
@@ -632,26 +583,9 @@ function renderSinPush(){
     var bNx=el('button','btn b8','▶'); bNx.onclick=function(){diaResumen=st.d[Math.min(st.d.length-1,idxD+1)].f;renderSinPush();};
     navM.append(bPr, el('strong','',dObj.l.toUpperCase()), bNx); wrapD.appendChild(navM); cont.appendChild(wrapD);
     st.z.forEach(function(z){
-      if(z.off || (filtroAreaP!=='GENERAL'&&z.area!==filtroAreaP)) return;
+      if(z.off) return;
       var asigH=z.asig.filter(function(a){return a.ini&&a.fin&&dObj.f>=a.ini&&dObj.f<=a.fin;});
-      if((z.ini&&z.fin&&dObj.f>=z.ini&&dObj.f<=z.fin) || asigH.length){ var c=renderTarjetaZona(z,q,false); if(c)cont.appendChild(c); }
-    });
-  } else if(vistaActual==='CONTRATAS'){
-    var emps={}; st.p.filter(esContrata).forEach(function(p){var e=nombreEmpresa(p);if(!emps[e])emps[e]=[];emps[e].push(p);});
-    Object.keys(emps).forEach(function(k){
-      var c=el('div','card'); c.appendChild(el('strong','','🏢 '+k+' ('+emps[k].length+')'));
-      emps[k].forEach(function(op){ c.appendChild(el('div','tec-item',op.n)); });
-      cont.appendChild(c);
-    });
-  } else if(vistaActual==='TECNICOS'){
-    st.p.forEach(function(p){
-      if((filtroAreaP!=='GENERAL'&&p.area!==filtroAreaP) || (q&&p.n.toLowerCase().indexOf(q)===-1)) return;
-      var c=el('div','card'+(p.baja?' off':'')), h=el('div','row');
-      h.appendChild(el('strong','',(p.baja?'🚫 ':'🟢 ')+p.n));
-      var ctr=el('div','no-p'); ctr.style.cssText='display:flex;gap:4px';
-      var bP=el('button','btn b1','🖨️ Parte'); bP.onclick=function(){imprimirParteTecnico(p);};
-      var bB=el('button','btn '+(p.baja?'b2':'b4'),p.baja?'Activar':'Baja'); bB.onclick=function(){p.baja=!p.baja;draw();};
-      ctr.append(bP,bB); h.appendChild(ctr); c.appendChild(h); cont.appendChild(c);
+      if((z.ini&&z.fin&&dObj.f>=z.ini&&dObj.f<=z.fin) || asigH.length){ var c=renderTarjetaZona(z,q); if(c)cont.appendChild(c); }
     });
   } else {
     var barProg=el('div','box no-p'); barProg.style.cssText='grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 12px';
@@ -668,454 +602,75 @@ function renderSinPush(){
       if(vistaActual!=='GENERAL'&&z.area!==vistaActual) return;
       if(!z.off){actVista++;z.asig.forEach(function(a){hrsVista+=horasAsignacion(a);});}
       if(ocultarAnuladas&&z.off) return;
-      var c=renderTarjetaZona(z,q,false); if(c)cont.appendChild(c);
+      var c=renderTarjetaZona(z,q); if(c)cont.appendChild(c);
     });
   }
 
-  var lib=st.p.filter(function(x){return !x.baja&&!oc[x.id];}).length;
-  document.getElementById('res').textContent='Total: '+act+'/'+st.z.length+' activas ('+tH+'h) | Libres: '+lib+'/'+st.p.length+(esVistaZonas&&vistaActual!=='GENERAL'?' | Vista: '+actVista+' ('+hrsVista+'h)':'');
+  var lib=st.p.filter(function(x){return !x.baja&&!st.z.some(function(z){return !z.off&&z.asig.some(function(a){return a.id===x.id;});});}).length;
+  document.getElementById('res').textContent='Total: '+act+'/'+st.z.length+' activas ('+tH+'h) | Libres: '+lib+'/'+st.p.filter(function(x){return !x.baja;}).length+(esVistaZonas&&vistaActual!=='GENERAL'?' | Vista: '+actVista+' ('+hrsVista+'h)':'');
 }
-function pintarNavYCierre(){
-  var topNav=document.getElementById('topNavParada'); topNav.innerHTML='';
-  topNav.appendChild(el('strong','','🏭 MANTENIMIENTO BODIÓN'));
-  var links=el('div','nav-links'); links.style.cssText='display:flex;gap:5px;flex-wrap:wrap;align-items:center';
-  [
-    {lbl:'🏠 Inicio',href:'index.html?mod=HOME'},{lbl:'📅 Turnos 2027',href:'index.html?mod=TURNOS'},
-    {lbl:'📆 Planificación',href:'planificacion.html'},{lbl:'🔧 Paradas',href:'parada.html',act:true},
-    {lbl:'🔩 Repuestos',href:'index.html?mod=REPUESTOS'},{lbl:'📞 Teléfonos',href:'index.html?mod=AGENDA'}
-  ].forEach(function(it){
-    var a=document.createElement('a'); a.textContent=it.lbl; a.href=it.href;
-    a.style.cssText='padding:5px 10px;border-radius:6px;font-weight:700;font-size:12px;text-decoration:none;background:'+(it.act?'#0284c7;color:#fff':'#1e293b;color:#cbd5e1');
-    links.appendChild(a);
+
+function renderNav(){
+  var nav=document.getElementById('topNavBtns'), mBar=document.getElementById('mobBar');
+  nav.innerHTML=''; mBar.innerHTML='';
+  var items=[
+    {id:'HOME',ico:'🏠',lbl:'Inicio',href:'index.html?mod=HOME'},
+    {id:'TURNOS',ico:'📅',lbl:'Turnos',href:'index.html?mod=TURNOS'},
+    {id:'PLANIFICACION',ico:'📆',lbl:'Planif.',href:'planificacion.html'},
+    {id:'PARADA',ico:'🔧',lbl:'Paradas',href:'parada.html',act:true},
+    {id:'REPUESTOS',ico:'🔩',lbl:'Repuest.',href:'index.html?mod=REPUESTOS'},
+    {id:'AGENDA',ico:'📞',lbl:'Teléf.',href:'index.html?mod=AGENDA'}
+  ];
+  items.forEach(function(it){
+    var a=document.createElement('a'); a.className='nbtn'+(it.act?' act':''); a.href=it.href; a.textContent=it.ico+' '+it.lbl; nav.appendChild(a);
+    var ma=document.createElement('a'); ma.className='mob-btn'+(it.act?' act':''); ma.href=it.href;
+    ma.innerHTML='<span style="font-size:15px">'+it.ico+'</span><span>'+it.lbl+'</span>'; mBar.appendChild(ma);
   });
-  var bLock=el('button','btn '+(usuarioActivo?'b2':'b4'),usuarioActivo?'🔓 '+usuarioActivo.nom:'🔒 Solo Lectura');
+  var bSync=el('button','nbtn','🔄 Sync'); bSync.onclick=function(){_fbPull(true);};
+  var bUndo=el('button','nbtn','↩️ ('+undoP.length+')'); bUndo.onclick=function(){
+    if(!undoP.length) return msg('Nada que deshacer');
+    st=JSON.parse(undoP.pop()); renderNav(); renderSinPush(); _fbPush(); msg('Cambio deshecho',true);
+  };
+  var bLock=el('button','nbtn',usuarioActivo?'🔓 '+usuarioActivo.nom:'🔒 Solo Lectura');
+  bLock.style.background=usuarioActivo?'#16a34a':'#dc2626'; bLock.style.color='#fff';
   bLock.onclick=function(){
-    if(usuarioActivo){ if(confirm('¿Bloquear sesión?')){usuarioActivo=null;sessionStorage.removeItem('bodion_ses_usr');localStorage.removeItem('bodion_perm_usr');pintarNavYCierre();renderSinPush();} return; }
+    if(usuarioActivo){ if(confirm('¿Cerrar sesión?')){usuarioActivo=null;sessionStorage.removeItem('bodion_ses_usr');localStorage.removeItem('bodion_perm_usr');renderNav();renderSinPush();} return; }
     var pin=prompt('🔑 Introduce tu PIN:'); if(!pin) return;
     var f=listaUsuarios.find(function(u){return u.pin===pin.trim();}); if(!f) return msg('PIN incorrecto');
-    usuarioActivo=f; sessionStorage.setItem('bodion_ses_usr',JSON.stringify(f)); pintarNavYCierre(); renderSinPush(); msg('Bienvenido, '+f.nom,true);
+    usuarioActivo=f; sessionStorage.setItem('bodion_ses_usr',JSON.stringify(f)); renderNav(); renderSinPush(); msg('Bienvenido, '+f.nom,true);
   };
-  topNav.append(links, bLock);
-
-  var mBar=document.getElementById('mobBarParada'); mBar.innerHTML='';
-  [
-    {ico:'🏠',lbl:'Inicio',href:'index.html?mod=HOME'},{ico:'📅',lbl:'Turnos',href:'index.html?mod=TURNOS'},
-    {ico:'📆',lbl:'Planif.',href:'planificacion.html'},{ico:'🔧',lbl:'Paradas',href:'parada.html',act:true},
-    {ico:'🔩',lbl:'Repuest.',href:'index.html?mod=REPUESTOS'},{ico:'📞',lbl:'Teléf.',href:'index.html?mod=AGENDA'}
-  ].forEach(function(it){
-    var a=document.createElement('a'); a.className='mob-btn'+(it.act?' act':''); a.href=it.href;
-    a.innerHTML='<span class="ico">'+it.ico+'</span><span>'+it.lbl+'</span>'; mBar.appendChild(a);
-  });
+  var bHist=el('a','nbtn','📜 Historial'); bHist.href='index.html?mod=HISTORIAL';
+  nav.append(bSync,bUndo,bLock,bHist);
 }
 
 (function(){
-  var fSel=document.getElementById('filtroPoolArea'),aSel=document.getElementById('inPArea');
-  AREAS.forEach(function(ar){
-    var o1=el('option','',ar.id==='GENERAL'?'Todos':ar.label);o1.value=ar.id;fSel.appendChild(o1);
-    if(ar.id!=='GENERAL'){var o2=el('option','',ar.label);o2.value=ar.id;aSel.appendChild(o2);}
-  });
   var barBus=document.getElementById('barraBusqueda');
   var bPend=el('button','btn b5','⏳ Solo pendientes'); bPend.onclick=function(){soloPendientesParada=!soloPendientesParada;this.className='btn '+(soloPendientesParada?'b6':'b5');renderSinPush();};
   var bPleg=el('button','btn b5','➖ Plegar zonas'); bPleg.onclick=function(){todasPlegadasMob=!todasPlegadasMob;renderSinPush();};
   barBus.append(bPend, bPleg);
 
-  document.getElementById('btnUndoP').onclick=function(){if(!undoP.length)return msg('Nada que deshacer');st=JSON.parse(undoP.pop());this.textContent='↩ Deshacer ('+undoP.length+')';renderSinPush();_fbPush();};
-  document.getElementById('btnToggleTop').onclick=function(){panelSuperiorOculto=!panelSuperiorOculto;renderSinPush();};
-  document.getElementById('chkFijarPool').onchange=renderSinPush; document.getElementById('filtroPoolArea').onchange=renderSinPush;
   document.getElementById('bus').onkeyup=renderSinPush; document.getElementById('chkOcultar').onchange=renderSinPush;
-  document.getElementById('btnPrint').onclick=function(){window.print();};
   document.getElementById('btnAddZ').onclick=function(){var n=prompt('Nombre zona:');if(n){var dA=(AREAS.some(function(a){return a.id===vistaActual;})&&vistaActual!=='GENERAL')?vistaActual:'CIERRE';st.z.push({id:'z'+Date.now(),n:n,area:dA,ini:st.d[0]?st.d[0].f:'2026-12-21',fin:st.d[st.d.length-1]?st.d[st.d.length-1].f:'2026-12-30',off:false,nota:'',cExtra:[],asig:[],t:[]});draw();}};
-  document.getElementById('btnAddP').onclick=function(){var i=document.getElementById('inP'),ar=document.getElementById('inPArea').value,isE=document.getElementById('inPContrata').checked;if(i.value.trim()){st.p.push({id:'p'+Date.now(),n:i.value.trim(),area:ar,ext:isE,pOrd:0,pExt:0,baja:false});i.value='';draw();}};
   document.getElementById('btnSaveFile').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'}));a.download='parada_bodion.json';a.click();};
   document.getElementById('btnLoadFile').onclick=function(){document.getElementById('fileInput').click();};
-  document.getElementById('fileInput').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(d&&Array.isArray(d.z)){normalizarDatos(d);st=d;draw();msg('Cargado',true);}}catch(err){msg('Error');}};r.readAsText(f);};
+  document.getElementById('fileInput').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(d&&Array.isArray(d.z)){normalizarDatos(d);aplicarPlantillaUnicaDesdeTurnos();st=d;draw();msg('Cargado',true);}}catch(err){msg('Error');}};r.readAsText(f);};
   document.getElementById('btnCsv').onclick=function(){var c='Area;Zona;Estado;Inicio;Fin;Horas;Tecnicos;Trabajo;Hecho\n';st.z.forEach(function(z){var det=z.asig.map(function(a){var f=st.p.find(function(p){return p.id==a.id;});return f?f.n:'';}).join(' | ');(z.t.length?z.t:[{txt:'',ok:false}]).forEach(function(t){c+='"'+z.area+'";"'+z.n+'";"'+(z.off?'ANULADA':'Activa')+'";"'+z.ini+'";"'+z.fin+'";"'+horasAsignacion({ini:z.ini,fin:z.fin})+'";"'+det+'";"'+t.txt+'";"'+(t.ok?'SI':'NO')+'"\n';});});var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+c],{type:'text/csv;charset=utf-8;'}));a.download='Parada_Bodion.csv';a.click();};
 
-      var _cronoTaller = 'GENERAL', _cronoTec = '';
-  var pTecBox = document.getElementById('panelTecnicos'); if(pTecBox) pTecBox.style.display = 'none';
+  fetch(FB_USERS+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length)listaUsuarios=d;}).catch(function(){});
+  fetch(FB_IDX+'?t='+Date.now()).then(function(r){return r.json();}).then(function(ix){
+    if(Array.isArray(ix)&&ix.length){
+      campañas=ix; pintarBarraCampanas();
+      var pReq=new URLSearchParams(window.location.search).get('parada');
+      if(pReq && campañas.some(function(x){return x.id===pReq;})) cambiarCampaña(pReq);
+    }
+  }).catch(function(){});
 
-  _fbPush = function(){
-    if(!_fbCargado){ msg('⏳ Sincronizando nube, espera 1 segundo...'); return; }
-    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Pulsa "Solo Lectura" e introduce tu PIN para guardar'); return; }
-    if(_habiaZonas && (!st.z || st.z.length === 0)) return;
-    var body = JSON.stringify(st);
-    if(body === _fbHash) return;
-    _fbHash = body;
-    fetch(FB_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:body})
-      .then(function(r){ if(r.ok) msg('☁️ Parada guardada en la nube', true); else msg('⚠️ Error guardando parada'); })
-      .catch(function(){ msg('⚠️ Sin conexión con Firebase'); });
-    logParada('Actualización en ' + vistaActual);
-  };
-
-  var _renderBlindado = renderSinPush;
-  renderSinPush = function(){
-    _renderBlindado();
-    var boxP = document.getElementById('panelTecnicos'); if(boxP) boxP.style.display = 'none';
-    document.querySelectorAll('#tabsBar .tab-btn').forEach(function(b){
-      if(b.textContent.indexOf('👷 Técnicos') === 0) b.style.display = 'none';
-    });
-    if(vistaActual !== 'CRONOGRAMA') return;
-    var wrap = document.querySelector('#zonas .crono-wrap'); if(!wrap) return;
-
-    var barF = el('div','no-p');
-    barF.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;font-size:12px';
-    var sTal = el('select','area-sel');
-    AREAS.forEach(function(ar){ var o = el('option','', ar.id==='GENERAL'?'🏭 Todos los talleres':ar.label); o.value=ar.id; if(_cronoTaller===ar.id)o.selected=true; sTal.appendChild(o); });
-    sTal.onchange = function(){ _cronoTaller = this.value; _cronoTec = ''; renderSinPush(); };
-    var sTec = el('select','area-sel'); sTec.appendChild(el('option','','👷 Todos los técnicos del taller...'));
-    st.p.filter(function(p){ return !p.baja && (_cronoTaller==='GENERAL' || p.area===_cronoTaller); })
-        .forEach(function(p){ var o = el('option','', p.n); o.value=p.id; if(_cronoTec===p.id)o.selected=true; sTec.appendChild(o); });
-    sTec.onchange = function(){ _cronoTec = this.value; renderSinPush(); };
-    barF.append(el('strong','','🔍 Filtrar Cronograma:'), sTal, sTec);
-    wrap.insertBefore(barF, wrap.firstChild);
-
-    var totLab = st.d.filter(function(d){ return d.ok; }).length, maxHPorTec = totLab * 8;
-    var filas = Array.from(wrap.querySelectorAll('tbody tr')), q = document.getElementById('bus').value.toLowerCase();
-    var persVis = st.p.filter(function(p){ return !p.baja && (!q || p.n.toLowerCase().indexOf(q)!==-1); });
-    filas.forEach(function(tr, idx){
-      var p = persVis[idx]; if(!p) return;
-      tr.style.display = ((_cronoTaller==='GENERAL'||p.area===_cronoTaller) && (!_cronoTec||p.id===_cronoTec)) ? '' : 'none';
-      var tdH = tr.lastElementChild;
-      if(tdH){ var hrs = parseFloat(tdH.textContent)||0, pct = maxHPorTec>0?Math.round((hrs/maxHPorTec)*100):0; tdH.innerHTML = '<b>'+hrs+'h</b> <span style="font-size:10px;color:#475569">('+pct+'%)</span>'; }
-    });
-  };
-
-  pintarNavYCierre();
+  renderNav();
   pintarBarraCampanas();
   renderSinPush();
   _fbPull(false);
-  setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus,textarea:focus')) _fbPull(false); }, 8000);
+  setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus,textarea:focus')) _fbPull(false); }, 10000);
 })();
-(function(){
-  var _renderConTarjetaOcup = renderSinPush;
-  renderSinPush = function(){
-    _renderConTarjetaOcup();
-    if(vistaActual !== 'CRONOGRAMA') return;
-    var wrap = document.querySelector('#zonas .crono-wrap');
-    var barF = wrap ? wrap.firstElementChild : null;
-    if(!wrap || !barF) return;
-
-    var sels = barF.querySelectorAll('select');
-    var tId = sels[0] ? sels[0].value : 'GENERAL';
-    var tecId = sels[1] ? sels[1].value : '';
-    var arObj = AREAS.find(function(a){ return a.id === tId; });
-    var totLab = st.d.filter(function(d){ return d.ok; }).length, maxHPorTec = totLab * 8;
-
-    var tecsTal = st.p.filter(function(p){ return !p.baja && (tId === 'GENERAL' || p.area === tId); });
-    var capTotal = tecsTal.length * maxHPorTec, asigTotal = 0;
-
-    var detalleTecs = tecsTal.map(function(p){
-      var hP = 0;
-      st.z.forEach(function(z){ if(!z.off) z.asig.forEach(function(a){ if(a.id === p.id) hP += horasAsignacion(a); }); });
-      asigTotal += hP;
-      return {p:p, h:hP, pct:(maxHPorTec > 0 ? Math.round((hP / maxHPorTec) * 100) : 0)};
-    });
-
-    var pctGlobal = capTotal > 0 ? Math.round((asigTotal / capTotal) * 100) : 0;
-    var libresH = Math.max(0, capTotal - asigTotal);
-
-    var boxTal = el('div','box');
-    boxTal.style.cssText = 'border-left:5px solid #0f766e;background:#f0fdfa;margin-bottom:10px';
-    boxTal.innerHTML = '<div class="row" style="margin-bottom:6px"><strong>🏭 Ocupación ' + (arObj ? arObj.label : 'General') + ' (' + tecsTal.length + ' técnicos)</strong><span class="hrs" style="background:#ccfbf1;color:#115e59;font-size:12px">Ocupación: ' + asigTotal + 'h / ' + capTotal + 'h (' + pctGlobal + '%) · Libres: ' + libresH + 'h</span></div>' +
-      '<div class="bar-bg" style="margin-bottom:8px"><div class="bar-fill" style="width:' + Math.min(100, pctGlobal) + '%;background:' + (pctGlobal > 90 ? '#dc2626' : (pctGlobal > 65 ? '#d97706' : '#0f766e')) + '"></div></div>';
-
-    var pillsWrap = el('div');
-    pillsWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px';
-    detalleTecs.sort(function(a,b){ return b.pct - a.pct; }).forEach(function(it){
-      var bg = it.pct === 0 ? '#dcfce7;color:#166534;border:1px solid #86efac' : (it.pct >= 100 ? '#fee2e2;color:#991b1b;border:1px solid #fca5a5' : '#fef3c7;color:#92400e;border:1px solid #fcd34d');
-      var sp = el('span','', (it.pct===0?'🟢 ':it.pct>=100?'🔴 ':'🟡 ') + it.p.n + ': ' + it.h + 'h (' + it.pct + '%)');
-      sp.style.cssText = 'padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;background:' + bg;
-      sp.onclick = function(){ if(sels[1]){ sels[1].value = (sels[1].value === it.p.id) ? '' : it.p.id; sels[1].onchange(); } };
-      pillsWrap.appendChild(sp);
-    });
-    boxTal.appendChild(pillsWrap);
-    wrap.insertBefore(boxTal, barF.nextSibling);
-
-    if(tecId){
-      var pSel = st.p.find(function(x){ return x.id === tecId; });
-      if(pSel){
-        var boxInd = el('div','box');
-        boxInd.style.cssText = 'border-left:5px solid #0284c7;background:#f0f9ff;margin-bottom:10px';
-        var asigs = [], hTot = 0;
-        st.z.forEach(function(z){ if(!z.off) z.asig.forEach(function(a){ if(a.id === pSel.id){ var h = horasAsignacion(a); hTot += h; asigs.push({z:z.n, ini:a.ini, fin:a.fin, h:h}); } }); });
-        var pctI = maxHPorTec > 0 ? Math.round((hTot / maxHPorTec) * 100) : 0;
-        var rTop = el('div','row');
-        var bP = el('button','btn b1','🖨️ Imprimir Parte Individual'); bP.onclick = function(){ imprimirParteTecnico(pSel); };
-        rTop.append(el('strong','','👤 Ficha Ocupación: ' + pSel.n + ' · ' + hTot + 'h / ' + maxHPorTec + 'h (' + pctI + '%)'), bP);
-        boxInd.appendChild(rTop);
-        if(!asigs.length) boxInd.appendChild(el('div','','🟢 Libre durante toda la parada'));
-        asigs.forEach(function(it){
-          var r = el('div','','📌 ' + it.z + ' (' + fmtES(it.ini) + ' → ' + fmtES(it.fin) + ' · ' + it.h + 'h)');
-          r.style.cssText = 'font-size:12px;margin-top:4px'; boxInd.appendChild(r);
-        });
-        wrap.insertBefore(boxInd, boxTal.nextSibling);
-      }
-    }
-  };
-  if(vistaActual === 'CRONOGRAMA') renderSinPush();
-})();
-(function(){
-  var q = window.location.search;
-  if(q.indexOf('mod=REPUESTOS') !== -1){ moduloActivo = 'REPUESTOS'; renderApp(); }
-  else if(q.indexOf('mod=AGENDA') !== -1){ moduloActivo = 'AGENDA'; renderApp(); }
-  else if(q.indexOf('mod=HISTORIAL') !== -1){ moduloActivo = 'HOME'; renderApp(); setTimeout(abrirModalHistorial, 250); }
-})();
-(function(){
-  function normN(s){
-    return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
-  }
-  function mapTalArea(t){
-    var s = normN(t);
-    if(s.indexOf('almac') !== -1) return 'ALMACEN';
-    if(s.indexOf('estuch') !== -1) return 'ESTUCHADO';
-    if(s.indexOf('lom') !== -1) return 'LOMERA';
-    if(s.indexOf('calder') !== -1 || s.indexOf('sumin') !== -1 || s.indexOf('resp') !== -1) return 'EXTERIORES';
-    return 'CIERRE';
-  }
-
-  fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
-    .then(function(r){ return r.json(); })
-    .then(function(t){
-      if(!t || !Array.isArray(t.personal) || t.personal.length < 20) return;
-      var fIni = (st.d && st.d.length) ? st.d[0].f : '2026-12-18';
-      var fFin = (st.d && st.d.length) ? st.d[st.d.length - 1].f : '2027-01-07';
-      var ausList = Array.isArray(t.ausencias) ? t.ausencias : [];
-      var listaReal = [];
-
-      t.personal.forEach(function(tp){
-        var nT = normN(tp.n);
-        var ant = st.p.find(function(x){
-          var nP = normN(x.n);
-          return nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
-        });
-        var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFin && b.fin >= fIni; });
-        var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFin && a.fin >= fIni; });
-
-        listaReal.push({
-          id: ant ? ant.id : ('tp_' + tp.id),
-          n: tp.n,
-          area: mapTalArea(tp.taller),
-          ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
-          pOrd: ant ? (ant.pOrd || 0) : 0,
-          pExt: ant ? (ant.pExt || 0) : 0,
-          baja: !!(enBaja || enVac)
-        });
-      });
-
-      st.z.forEach(function(z){
-        if(!z.off) (z.asig || []).forEach(function(a){
-          if(!listaReal.some(function(x){ return x.id === a.id; })){
-            var viejo = st.p.find(function(x){ return x.id === a.id; });
-            if(viejo) listaReal.push(viejo);
-          }
-        });
-      });
-
-      st.p = listaReal;
-      renderSinPush();
-    }).catch(function(){});
-})();
-(function(){
-  var EXCEL_ALMACEN_DATA = [
-    {z:'Estuchadora E1', area:'ESTUCHADO', t:[
-      {txt:'Desmontar cintas modulares desde salida pesa hasta estuchadora para limpieza y revisión (Alex, Dani, Victor)', ok:true, ext:false},
-      {txt:'Desmontar y revisar rodamientos cintas entrada estuchadora, reductora, motor y rodillos reenvío (Alex, Dani, Victor)', ok:true, ext:false},
-      {txt:'Cambiar cinta subida azul y cambiar rodamientos (Alex, Dani, Victor)', ok:true, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Jose Luis, Victor)', ok:false, ext:false},
-      {txt:'Quitar cadena estuchadora para limpieza y revisar empujadores (Alex, Dani, Victor)', ok:true, ext:false},
-      {txt:'Cambiar rodamientos cintas acompañamiento laterales (Alex, Dani, Victor)', ok:true, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Jose Luis, Victor)', ok:false, ext:false},
-      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Alex, Dani, Victor)', ok:true, ext:false}
-    ]},
-    {z:'Paletizado Box 1', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
-    ]},
-    {z:'Formadora Box 1', area:'ESTUCHADO', t:[
-      {txt:'Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Revisar cilindros neumáticos (Dani, Carlos Silva)', ok:true, ext:false}
-    ]},
-    {z:'Estuchadora E2', area:'ESTUCHADO', t:[
-      {txt:'Desmontar cintas modulares desde salida pesa hasta estuchadora para limpieza y revisión (Dani, Victor)', ok:true, ext:false},
-      {txt:'Desmontar y revisar rodamientos cintas entrada estuchadora, revisar reductora (Dani, Victor)', ok:true, ext:false},
-      {txt:'[PUENTE] Cambiar cinta subida azul y cambiar rodamientos (Dani Romero, Victor)', ok:false, ext:false},
-      {txt:'[PUENTE] Cambiar rodamientos y seguidores apilador (Alex, Dani Mariño)', ok:false, ext:false},
-      {txt:'Quitar cadena estuchadora para limpieza y revisar empujadores (Dani, Victor)', ok:true, ext:false},
-      {txt:'Cambiar rodamientos cintas acompañamiento laterales (Dani, Victor)', ok:true, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Roberto Cornado)', ok:false, ext:false},
-      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Dani, Victor)', ok:true, ext:false}
-    ]},
-    {z:'Paletizado Box 2', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
-    ]},
-    {z:'Formadora Box 2', area:'ESTUCHADO', t:[
-      {txt:'[PUENTE] Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Mario, Carlos Silva)', ok:false, ext:false},
-      {txt:'[PUENTE] Revisar cilindros neumáticos (Mario, Carlos Silva)', ok:false, ext:false}
-    ]},
-    {z:'Estuchadora E3', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Desmontar cintas modulares desde salida pesa hasta estuchadora (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Desmontar y revisar rodamientos cintas entrada, reductora, motor y rodillos (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'Cambiar cinta subida azul y cambiar rodamientos (Dani, Victor)', ok:true, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Quitar cadena estuchadora para limpieza y revisar empujadores (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas acompañamiento laterales (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Alex, Dani Romero)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Alex, Dani Romero)', ok:false, ext:false}
-    ]},
-    {z:'Paletizado Box 3', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
-    ]},
-    {z:'Formadora Box 3', area:'ESTUCHADO', t:[
-      {txt:'[PUENTE] Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Mario, Carlos Silva)', ok:false, ext:false},
-      {txt:'[PUENTE] Revisar cilindros neumáticos (Mario, Carlos Silva)', ok:false, ext:false}
-    ]},
-    {z:'Estuchadora E4', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Desmontar cintas modulares desde salida pesa hasta estuchadora (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Desmontar y revisar rodamientos cintas entrada, reductora, motor y rodillos (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar cinta subida azul y cambiar rodamientos (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Quitar cadena estuchadora para limpieza y revisar empujadores (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas acompañamiento laterales (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Dani, Carlos Silva)', ok:true, ext:false}
-    ]}
-    ,{z:'Encajonadora 4', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar cintas modulares entrada, reductora y motor tracción (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cintas de lona del rodillo imantado y cambiar rodamientos (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cadena de tracción y engrasar (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'Mantenimiento robot FANUC empresa externa', ok:true, ext:true}
-    ]},
-    {z:'Robot Paletizado', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar rodillos de tracción (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar apilador palet (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'Mantenimiento robot ABB empresa externa', ok:true, ext:true}
-    ]},
-    {z:'Etiquetadora', area:'ESTUCHADO', t:[
-      {txt:'[NAVIDADES] Revisar portabotes y engrasar (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar charnela (Pepe Creo, Mario)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar encoladores y engrasar (Pepe Creo, Mario)', ok:false, ext:false}
-    ]},
-    {z:'Secador Línea Latón', area:'ESTUCHADO', t:[
-      {txt:'Cambiar rodamientos tracción cintas (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Revisar turbina secador (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Quitar cuchilla secado para limpiar y revisar (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Cambiar correa tracción turbina (Pepe Creo, Jose Luis)', ok:true, ext:false}
-    ]},
-    {z:'Apilador Tapas Latón', area:'ESTUCHADO', t:[
-      {txt:'Cambiar rodamientos tracción cintas (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Revisar cintas de lona transportes y cambiar si fuera necesario (Pepe Creo, Jose Luis)', ok:true, ext:false}
-    ]},
-    {z:'Robot Latón', area:'ESTUCHADO', t:[
-      {txt:'Desmontar cinta modular para limpieza, revisado piñones tracción y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Revisar apilador paletas y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Revisar transportes paleta y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Revisar envolvedor, engrasar, revisar pinza soldadura y cambiar rodillo vulcanizante plástico (Pepe Creo, Jose Luis)', ok:true, ext:false},
-      {txt:'Mantenimiento robot MOTOMAN empresa externa', ok:false, ext:true}
-    ]},
-    {z:'Secador Línea E22', area:'ESTUCHADO', t:[
-      {txt:'Cambiar rodamientos tracción cintas (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Revisar turbina secador (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Quitar cuchilla secado para limpiar y revisar (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Cambiar correa tracción turbina (Dani, Carlos Silva)', ok:true, ext:false}
-    ]},
-    {z:'Etiquetadora E22', area:'ESTUCHADO', t:[
-      {txt:'Limpiar portabotes y cambiar rodamientos (Alex, Victor)', ok:true, ext:false},
-      {txt:'Revisar cinta, tracción y engrasar (Alex, Victor)', ok:true, ext:false},
-      {txt:'Revisar y cambiar rodamientos y correas encolador rodillo (Alex, Victor)', ok:true, ext:false},
-      {txt:'Revisar y cambiar rodamientos y correas encolador laminador (Alex, Victor)', ok:true, ext:false}
-    ]},
-    {z:'Secador Línea E23', area:'ESTUCHADO', t:[
-      {txt:'Cambiar rodamientos tracción cintas (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Revisar turbina secador (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Quitar cuchilla secado para limpiar y revisar (Dani, Carlos Silva)', ok:true, ext:false},
-      {txt:'Cambiar correa tracción turbina (Dani, Carlos Silva)', ok:true, ext:false}
-    ]},
-    {z:'Etiquetadora E23', area:'ESTUCHADO', t:[
-      {txt:'Limpiar portabotes y cambiar rodamientos (Valentin, Dani)', ok:true, ext:false},
-      {txt:'Revisar cinta, tracción y engrasar (Valentin, Dani)', ok:true, ext:false},
-      {txt:'Revisar y cambiar rodamientos y correas encolador rodillo', ok:false, ext:false},
-      {txt:'Revisar y cambiar rodamientos y correas encolador laminador (Valentin, Dani)', ok:true, ext:false}
-    ]},
-    {z:'Apilador Esquerda E23', area:'ESTUCHADO', t:[
-      {txt:'Revisar y cambiar cinta entrada apilador, rodamientos y limpieza (Dani, Victor)', ok:true, ext:false},
-      {txt:'Revisar y cambiar cinta salida apilador, rodamientos y limpieza (Dani, Victor)', ok:true, ext:false},
-      {txt:'Engrase general y limpieza (Dani, Victor)', ok:true, ext:false}
-    ]},
-    {z:'Despaletizado Manual 1 Latón', area:'ALMACEN', t:[
-      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar y cambiar rodamientos cintas transporte latón y reenvío (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
-    ]},
-    {z:'Despaletizado Manual 2 E22', area:'ALMACEN', t:[
-      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
-    ]},
-    {z:'Despaletizado Manual 3 E23', area:'ALMACEN', t:[
-      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)', ok:true, ext:true},
-      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
-    ]},
-    {z:'Almacén · Pista Rodillos', area:'ALMACEN', t:[
-      {txt:'Pista rodillos palet a P.T (fines de semana antes de la parada · Mecal)', ok:false, ext:true}
-    ]},
-    {z:'Fábrica · Actuaciones Parada', area:'CIERRE', t:[
-      {txt:'[NAVIDADES] Instalación eléctrica L1 cierre (Carlos, Dani, Antonio, 2 Hispania)', ok:false, ext:true},
-      {txt:'[NAVIDADES] Instalación cuadro engrase L2 (Mecal Roberto)', ok:false, ext:true},
-      {txt:'[NAVIDADES] Glaucor L3 cierre (Glaucor)', ok:false, ext:true},
-      {txt:'[NAVIDADES] Cambio empacadora Hermasa L4', ok:false, ext:false},
-      {txt:'[NAVIDADES] Cambiar cable Inshida (Pepe Miranda)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Comaco alinear palet (Julian)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Comaco reductora y eje desplazamiento cabezal (Julian)', ok:false, ext:false},
-      {txt:'[NAVIDADES] Revisar cableado catenarias cabeza imanes paletizados/despaletizados Inemur (2 Hispania Bruno)', ok:false, ext:true},
-      {txt:'[NAVIDADES] Instalar brazos pantallas empacadoras Herfraga y tapar hueco pantalla con Ironor', ok:false, ext:true}
-    ]}
-  ];
-
-  var barCamp = document.getElementById('barCampanas');
-  if(barCamp && !document.getElementById('btnImpExcelAlm')){
-    var bImp = el('button','btn b7','📥 Importar Excel Almacén/Estuchado');
-    bImp.id = 'btnImpExcelAlm';
-    bImp.onclick = function(){
-      if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return msg('🔒 Introduce tu PIN para importar');
-      if(!confirm('¿Añadir los trabajos del Excel de Almacén/Estuchado a esta parada?\n• No borrará nada que ya tengas.\n• Los marcados como SI entrarán tachados y las contratas en amarillo [EXT].')) return;
-      var fIni = st.d[0] ? st.d[0].f : '2026-12-21', fFin = st.d[st.d.length-1] ? st.d[st.d.length-1].f : '2026-12-30';
-      var nuevasZ = 0, nuevasT = 0;
-      EXCEL_ALMACEN_DATA.forEach(function(item, idx){
-        var zObj = st.z.find(function(x){ return x.n.toLowerCase().indexOf(item.z.toLowerCase()) !== -1; });
-        if(!zObj){
-          zObj = {id:'z_ex_'+Date.now()+'_'+idx, n:item.z, area:item.area, ini:fIni, fin:fFin, off:false, nota:'', cExtra:[], asig:[], t:[]};
-          st.z.push(zObj);
-          nuevasZ++;
-        }
-        item.t.forEach(function(tk, tIdx){
-          if(!zObj.t.some(function(y){ return y.txt.toLowerCase() === tk.txt.toLowerCase(); })){
-            zObj.t.push({id:'t_ex_'+Date.now()+'_'+idx+'_'+tIdx, txt:tk.txt, ok:!!tk.ok, mat:false, ext:!!tk.ext});
-            nuevasT++;
-          }
-        });
-      });
-      draw();
-      msg('✅ Importadas ' + nuevasZ + ' máquinas y ' + nuevasT + ' tareas nuevas', true);
-    };
-    barCamp.appendChild(bImp);
-  }
-})();
-
 </script>
 </body>
 </html>
