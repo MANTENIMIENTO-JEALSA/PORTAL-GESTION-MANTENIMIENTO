@@ -745,6 +745,23 @@ function pintarNavYCierre(){
   _fbPull(false);
   setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus,textarea:focus')) _fbPull(false); }, 8000);
 })();
+  fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(t){
+      if(!t || !Array.isArray(t.personal) || !Array.isArray(st.d) || !st.d.length) return;
+      var fIniP = st.d[0].f, fFinP = st.d[st.d.length - 1].f;
+      var cambioBaja = false;
+      t.personal.forEach(function(tp){
+        var tieneBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFinP && b.fin >= fIniP; });
+        var pPar = st.p.find(function(x){ return x.n.toLowerCase().trim() === tp.n.toLowerCase().trim(); });
+        if(pPar && tieneBaja && !pPar.baja){
+          pPar.baja = true;
+          cambioBaja = true;
+        }
+      });
+      if(cambioBaja) renderSinPush();
+    }).catch(function(){});
+
 </script>
 </body>
 </html>
