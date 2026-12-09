@@ -1258,125 +1258,18 @@ draw();
   draw();
 })();
 (function(){
-  var _nubeListaPlan = false;
-  var _savePlanSafe = savePlan;
-  savePlan = function(){
-    if(!_nubeListaPlan) return;
-    _savePlanSafe();
-  };
-
-  fetch("https://firebasedatabase.app" + Date.now(), {cache:'no-store'})
-    .then(function(r){ return r.json(); })
-    .then(function(d){
-      if(d){
-        if(Array.isArray(d)) eventos = d;
-        else if(Array.isArray(d.eventos)){
-          eventos = d.eventos;
-          if(Array.isArray(d.categorias) && d.categorias.length) categorias = d.categorias;
-        }
-        render();
-      }
-      _nubeListaPlan = true;
-    })
-    .catch(function(){ _nubeListaPlan = true; });
-})();
-(function(){
-  var _pushParOp = _fbPush;
+   var _pushParOp = _fbPush;
   _fbPush = function(){
     var u = null;
     try{ u = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); }catch(e){}
     if(!u || u.rol === 'OPERARIO') return;
     _pushParOp();
   };
-})();
-
-</script>
-<style>
-@media (max-width:768px){
-  .card.zona-plegada > *:not(:first-child){display:none!important}
-  .card > div:first-child{cursor:pointer}
-}
-</style>
-<script>
-(function(){
-  if(window.innerWidth > 768) return;
-  var todasPlegadas = false;
-
-  setInterval(function(){
-    var barBus = document.getElementById('barraBusqueda');
-    if(barBus && !document.getElementById('btnPlegarTodasMob')){
-      var bPl = el('button','btn b5 no-p','➖ Plegar zonas');
-      bPl.id = 'btnPlegarTodasMob';
-      bPl.onclick = function(){
-        todasPlegadas = !todasPlegadas;
-        this.textContent = todasPlegadas ? '➕ Desplegar zonas' : '➖ Plegar zonas';
-        document.querySelectorAll('#zonas .card').forEach(function(c){
-          if(todasPlegadas) c.classList.add('zona-plegada');
-          else c.classList.remove('zona-plegada');
-        });
-      };
-      barBus.appendChild(bPl);
-    }
-
-    document.querySelectorAll('#zonas .card').forEach(function(c){
-      if(c.dataset.plegReady) return;
-      c.dataset.plegReady = '1';
-      var head = c.firstElementChild;
-      if(head){
-        head.onclick = function(ev){
-          if(ev.target.tagName === 'BUTTON' || ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
-          c.classList.toggle('zona-plegada');
-        };
-      }
-    });
-  }, 400);
-})();
-</script>
-<script>
-(function(){
-  var DB = "https://firebasedatabase.app";
-  var _parNubeOk = false, _habiaPar = false, _origF = window.fetch;
-  window.fetch = function(url, opts){
-    var u = String(url || "");
-    if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
-      if(!_parNubeOk) return Promise.resolve(new Response("null"));
-      try{ var b = JSON.parse(opts.body); if(_habiaPar && (!b.z || b.z.length === 0)) return Promise.resolve(new Response("null")); }catch(e){}
-    }
-    return _origF(url, opts);
-  };
-  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
-    if(d && Array.isArray(d.z) && d.z.length > 0){ _habiaPar = true; st = d; _fbLast = JSON.stringify(d); draw(); }
-    _parNubeOk = true;
-  }).catch(function(){ _parNubeOk = true; });
-})();
 </script>
 <script>
 (function(){
   var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
   var _parNubeLista = false, _habiaPar = false, _cfgDiasOpen = false, _origF = window.fetch;
-
-  function blindarArraysRecursivo(obj){
-    if(!obj || typeof obj !== 'object') return;
-    if(!Array.isArray(obj.z)) obj.z = [];
-    if(!Array.isArray(obj.dias)) obj.dias = [];
-    if(!Array.isArray(obj.tecs)) obj.tecs = [];
-    if(!Array.isArray(obj.contratas)) obj.contratas = [];
-    obj.z.forEach(function(zona){
-      if(!Array.isArray(zona.tareas)) zona.tareas = [];
-      if(!Array.isArray(zona.tecs)) zona.tecs = [];
-      zona.tareas.forEach(function(tar){
-        if(!Array.isArray(tar.tramos)) tar.tramos = [];
-        if(!Array.isArray(tar.tecs)) tar.tecs = [];
-        if(!Array.isArray(tar.reps)) tar.reps = [];
-        if(!Array.isArray(tar.sub)) tar.sub = [];
-        if(!Array.isArray(tar.notas)) tar.notas = [];
-        tar.tramos.forEach(function(tr){
-          if(!Array.isArray(tr.dias)) tr.dias = [];
-          if(!Array.isArray(tr.tecs)) tr.tecs = [];
-        });
-      });
-    });
-  }
 
   window.fetch = function(url, opts){
     var u = String(url || "");
@@ -1396,50 +1289,28 @@ draw();
     return _origF(u, opts);
   };
 
-  if(typeof window.draw === 'function'){
-    var _drawSeguro = window.draw;
-    window.draw = function(){
-      blindarArraysRecursivo(st);
-      if(Array.isArray(st.paradas)) st.paradas.forEach(blindarArraysRecursivo);
-      _drawSeguro();
-    };
-  }
   function fmtES(iso){
     if(!iso || iso.indexOf('-') === -1) return iso;
     var p = iso.split('-');
     return p[2] + '/' + p[1] + '/' + p[0];
   }
 
-  function obtenerObjParada(){
-    if(typeof st !== 'object' || !st) return null;
-    if(Array.isArray(st.paradas) && st.paradas.length){
-      var idx = st.paradaActiva || st.act || 0;
-      if(st.paradas[idx]) return st.paradas[idx];
-    }
-    return st;
-  }
-
   function refrescarParada(){
-    var parObj = obtenerObjParada();
-    blindarArraysRecursivo(parObj);
-    if(typeof save === 'function') save();
+    if(typeof normalizarDatos === 'function') normalizarDatos(st);
     if(typeof draw === 'function') draw();
     setTimeout(inyectarGestorDiasYPlan, 60);
   }
-
   function inyectarGestorDiasYPlan(){
-    var parObj = obtenerObjParada();
-    if(!parObj) return;
-    if(!Array.isArray(parObj.dias)) parObj.dias = [];
-    var listaDias = parObj.dias;
+    if(typeof st !== 'object' || !st || !Array.isArray(st.d)) return;
+    var listaDias = st.d;
 
     var bar = document.getElementById('paradaDiasCfgBar');
     if(!bar){
       bar = document.createElement('div');
       bar.id = 'paradaDiasCfgBar';
       bar.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:8px;padding:7px 12px;margin:6px 0;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)';
-      var topRef = document.querySelector('.top-bar, header, .box, .controls, .nav');
-      if(topRef && topRef.nextSibling) topRef.parentNode.insertBefore(bar, topRef.nextSibling);
+      var boxCal = document.getElementById('boxCalendario');
+      if(boxCal && boxCal.parentNode) boxCal.parentNode.insertBefore(bar, boxCal);
       else document.body.insertBefore(bar, document.body.firstChild);
     }
 
@@ -1458,12 +1329,12 @@ draw();
     bSendPlan.style.cssText = 'padding:4px 10px;background:#0284c7;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
     bSendPlan.onclick = function(){
       if(!listaDias.length) return alert('Añade primero algún día a la parada');
-      var getF = function(it){ return typeof it === 'string' ? it : (it.f || it.fecha || it.id); };
-      var f1 = getF(listaDias[0]), f2 = getF(listaDias[listaDias.length-1]);
-      var nomP = parObj.nom || parObj.nombre || parObj.titulo || 'Parada Mantenimiento';
+      var f1 = listaDias[0].f, f2 = listaDias[listaDias.length-1].f;
+      var titEl = document.querySelector('#cabeceraPrincipal strong');
+      var nomP = titEl ? titEl.textContent.replace(/^📋\s*/,'').trim() : 'Parada Mantenimiento';
       _origF(DB + "planificacion2027.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
         var evs = Array.isArray(d) ? d : ((d && Array.isArray(d.eventos)) ? d.eventos : []);
-        evs.push({id:'ev'+Date.now(), titulo:'🔧 ' + nomP, ini:f1, fin:f2, color:'#f59e0b', paradaId:parObj.id || 'actual', desc:'Enlazada desde Paradas (' + listaDias.length + ' días)'});
+        evs.push({id:'ev'+Date.now(), titulo:'🔧 ' + nomP, ini:f1, fin:f2, color:'#f59e0b', paradaId:'actual', desc:'Enlazada desde Paradas (' + listaDias.length + ' días)'});
         var payload = Array.isArray(d) ? evs : Object.assign(d || {}, {eventos:evs});
         _origF(DB + "planificacion2027.json", {method:'PUT', body:JSON.stringify(payload)}).then(function(){
           alert('✅ Parada "' + nomP + '" enviada y enlazada con Planificación (' + fmtES(f1) + ' → ' + fmtES(f2) + ')');
@@ -1488,18 +1359,16 @@ draw();
       if(!iIni.value || !iFin.value || iIni.value > iFin.value) return alert('Revisa las fechas');
       var p1 = iIni.value.split('-'), d1 = new Date(+p1[0], +p1[1]-1, +p1[2]);
       var p2 = iFin.value.split('-'), d2 = new Date(+p2[0], +p2[1]-1, +p2[2]);
-      var diasN = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+      var diasN = ['D','L','M','X','J','V','S'], meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
       while(d1 <= d2){
         var iso = d1.getFullYear() + '-' + String(d1.getMonth()+1).padStart(2,'0') + '-' + String(d1.getDate()).padStart(2,'0');
-        var lbl = diasN[d1.getDay()] + ' ' + String(d1.getDate()).padStart(2,'0') + '/' + String(d1.getMonth()+1).padStart(2,'0');
-        if(!listaDias.some(function(x){ return (typeof x === 'string' ? x : (x.f || x.fecha || x.id)) === iso; })){
-          var esFinde = (d1.getDay() === 0 || d1.getDay() === 6);
-          if(listaDias.length && typeof listaDias[0] === 'string') listaDias.push(iso);
-          else listaDias.push({id:iso, f:iso, lbl:lbl, lab:!esFinde, h:esFinde?0:8});
+        var dw = d1.getDay(), dd = String(d1.getDate()).padStart(2,'0');
+        if(!listaDias.some(function(x){ return x.f === iso; })){
+          listaDias.push({f:iso, l:dd+' '+meses[d1.getMonth()]+' '+diasN[dw], c:dd+diasN[dw], ok:(dw!==0 && dw!==6)?1:0});
         }
         d1.setDate(d1.getDate()+1);
       }
-      listaDias.sort(function(a,b){ return (typeof a==='string'?a:(a.f||a.id||'')).localeCompare(typeof b==='string'?b:(b.f||b.id||'')); });
+      listaDias.sort(function(a,b){ return a.f.localeCompare(b.f); });
       refrescarParada();
     };
 
@@ -1512,11 +1381,10 @@ draw();
     var chipsWrap = document.createElement('div');
     chipsWrap.style.cssText = 'width:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px dashed #e2e8f0';
     listaDias.forEach(function(dia, idx){
-      var ch = document.createElement('span'), isStr = typeof dia === 'string', esLab = isStr ? true : (dia.lab !== false && dia.h !== 0);
-      var fTxt = isStr ? fmtES(dia) : (dia.lbl || fmtES(dia.f || dia.fecha || dia.id));
+      var ch = document.createElement('span'), esLab = !!dia.ok;
       ch.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700;background:' + (esLab ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#fee2e2;color:#991b1b;border:1px solid #fca5a5');
-      var tLbl = document.createElement('span'); tLbl.textContent = fTxt + (esLab ? ' (Lab)' : ' (Fest)'); tLbl.style.cursor = 'pointer';
-      tLbl.onclick = function(){ if(!isStr){ dia.lab = !esLab; if(dia.h !== undefined) dia.h = dia.lab ? 8 : 0; refrescarParada(); } };
+      var tLbl = document.createElement('span'); tLbl.textContent = dia.l + (esLab ? ' (Lab)' : ' (Fest)'); tLbl.style.cursor = 'pointer';
+      tLbl.onclick = function(){ dia.ok = dia.ok ? 0 : 1; refrescarParada(); };
       var bDel = document.createElement('button'); bDel.type = 'button'; bDel.textContent = '×';
       bDel.style.cssText = 'background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;font-size:13px';
       bDel.onclick = function(){ if(listaDias.length <= 1) return alert('Debe quedar al menos 1 día'); listaDias.splice(idx, 1); refrescarParada(); };
@@ -1527,16 +1395,10 @@ draw();
   }
 
   _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
-    if(d && Array.isArray(d.z) && d.z.length > 0){
+    if(d && Array.isArray(d.z) && d.z.length > 0 && Array.isArray(d.d)){
       _habiaPar = true;
-      blindarArraysRecursivo(d);
-      if(Array.isArray(d.paradas)) d.paradas.forEach(blindarArraysRecursivo);
-      st = d; _fbLast = JSON.stringify(d);
-      var pReq = new URLSearchParams(window.location.search).get('parada');
-      if(pReq && Array.isArray(st.paradas)){
-        var idx = st.paradas.findIndex(function(x){ return x.id === pReq; });
-        if(idx >= 0){ st.paradaActiva = idx; st.act = idx; }
-      }
+      normalizarDatos(d);
+      st = d; _fbHash = JSON.stringify(d);
       if(typeof draw === "function") draw();
     }
     _parNubeLista = true; inyectarGestorDiasYPlan();
