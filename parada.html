@@ -682,17 +682,14 @@ function renderNav(){
     'EXTERNO':    {ico:'🏢', bg:'#fed7aa', ord:5}
   };
 
-  function cargarColoresCat(){
-    fetch(DB_BASE + "colores_categorias.json?t=" + Date.now(), {cache:"no-store"})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && typeof d === 'object'){
-          Object.keys(d).forEach(function(k){ if(_catColsParada[k] && d[k]) _catColsParada[k].bg = d[k]; });
-          renderSinPush();
-        }
-      }).catch(function(){});
-  }
-  cargarColoresCat();
+  fetch(DB_BASE + "colores_categorias.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && typeof d === 'object'){
+        Object.keys(d).forEach(function(k){ if(_catColsParada[k] && d[k]) _catColsParada[k].bg = d[k]; });
+        renderSinPush();
+      }
+    }).catch(function(){});
 
   function getInfoCatParada(nombreTec){
     var nomLimpio = normTxt(String(nombreTec||'').replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').replace(/\s*\[EXT\]/g,'').replace('🏢',''));
@@ -750,6 +747,117 @@ function renderNav(){
     }
   };
   renderSinPush();
+})();
+(function(){
+  var sXlsx = document.createElement('script');
+  sXlsx.src = 'https://sheetjs.com';
+  document.head.appendChild(sXlsx);
+
+  var barCamp = document.getElementById('barCampanas');
+  if(!barCamp) return;
+
+  var grpEx = el('div');
+  grpEx.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center';
+
+  var bExpTpl = el('button','btn b3','📤 Plantilla Excel (Vacía)');
+  bExpTpl.title = 'Descargar Excel limpio con desplegables de Talleres y hasta 4 Operarios oficiales por fila';
+  bExpTpl.onclick = function(){
+    var ops = st.p.filter(function(p){ return !p.baja; }).map(function(p){ return p.n; }).sort();
+    var xml = '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:x="urn:schemas-microsoft-com:office:excel">' +
+      '<Styles><Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/></Style>' +
+      '<Style ss:ID="ej"><Font ss:Italic="1" ss:Color="#475569"/><Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/></Style></Styles>' +
+      '<Worksheet ss:Name="TRABAJOS_PARADA"><Table>' +
+      '<Column ss:Width="110"/><Column ss:Width="180"/><Column ss:Width="310"/><Column ss:Width="95"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/>' +
+      '<Row><Cell ss:StyleID="hdr"><Data ss:Type="String">TALLER</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">MAQUINA / ZONA</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">TRABAJO A REALIZAR</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">EXTERNO (SI/NO)</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">EJECUTOR 1</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">EJECUTOR 2</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">EJECUTOR 3</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">EJECUTOR 4</Data></Cell></Row>' +
+      '<Row><Cell ss:StyleID="ej"><Data ss:Type="String">ALMACEN</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String">Ejemplo: Estuchadora E1</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String">Ejemplo: Cambiar rodamientos cinta subida</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String">NO</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String">' + (ops[0]||'') + '</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String">' + (ops[1]||'') + '</Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String"></Data></Cell><Cell ss:StyleID="ej"><Data ss:Type="String"></Data></Cell></Row>';
+    for(var i=0; i<50; i++){
+      xml += '<Row><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String">NO</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row>';
+    }
+    xml += '</Table>' +
+      '<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>R2C1:R55C1</Range><Type>List</Type><Value>&quot;ALMACEN,CIERRE,LOMERA,EXTERIORES,FRIGO&quot;</Value></DataValidation>' +
+      '<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>R2C4:R55C4</Range><Type>List</Type><Value>&quot;NO,SI&quot;</Value></DataValidation>' +
+      '<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>R2C5:R55C8</Range><Type>List</Type><Value>=OPERARIOS_OFICIALES!R2C1:R' + (ops.length+1) + 'C1</Value></DataValidation>' +
+      '</Worksheet>' +
+      '<Worksheet ss:Name="OPERARIOS_OFICIALES"><Table><Column ss:Width="190"/><Column ss:Width="130"/>' +
+      '<Row><Cell ss:StyleID="hdr"><Data ss:Type="String">OPERARIO (NOMBRE EXACTO)</Data></Cell><Cell ss:StyleID="hdr"><Data ss:Type="String">TALLER</Data></Cell></Row>';
+    st.p.filter(function(p){ return !p.baja; }).sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(p){
+      xml += '<Row><Cell><Data ss:Type="String">' + p.n.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</Data></Cell><Cell><Data ss:Type="String">' + p.area + '</Data></Cell></Row>';
+    });
+    xml += '</Table></Worksheet></Workbook>';
+
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([xml], {type:'application/vnd.ms-excel;charset=utf-8;'}));
+    a.download = 'Plantilla_Parada_Bodion.xls';
+    a.click();
+    msg('Plantilla Excel con 4 desplegables de operarios descargada', true);
+  };
+
+  var inpXls = document.createElement('input');
+  inpXls.type = 'file'; inpXls.accept = '.xls,.xlsx,.csv'; inpXls.style.display = 'none';
+
+  var bImpTpl = el('button','btn b7','📥 Importar Excel');
+  bImpTpl.onclick = function(){
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return msg('🔒 Introduce tu PIN para importar');
+    inpXls.value = ''; inpXls.click();
+  };
+
+  function procesarFilasExcel(filas){
+    var fIni = st.d[0] ? st.d[0].f : '2026-12-21', fFin = st.d[st.d.length-1] ? st.d[st.d.length-1].f : '2026-12-30';
+    var nZ = 0, nT = 0, nAsig = 0, noEncontrados = [];
+
+    filas.forEach(function(cols, idx){
+      if(!Array.isArray(cols) || cols.length < 2) return;
+      var areaRaw = String(cols[0]||'').trim(), maq = String(cols[1]||'').trim(), trab = String(cols[2]||'').trim();
+      if(!maq || /^TALLER$/i.test(areaRaw) || /^Ejemplo:/i.test(maq)) return;
+      var esExt = /^SI$/i.test(String(cols[3]||'').trim());
+      var ejecs = [cols[4], cols[5], cols[6], cols[7]].map(function(x){ return String(x||'').trim(); }).filter(Boolean);
+
+      var areaOk = mapAreaUnificada(areaRaw || 'CIERRE');
+      var zObj = st.z.find(function(x){ return normTxt(x.n) === normTxt(maq); });
+      if(!zObj){
+        zObj = {id:'z_xl_'+Date.now()+'_'+idx, n:maq, area:areaOk, ini:fIni, fin:fFin, off:false, nota:'', cExtra:[], asig:[], t:[]};
+        st.z.push(zObj); nZ++;
+      }
+      if(trab && !zObj.t.some(function(y){ return normTxt(y.txt) === normTxt(trab); })){
+        zObj.t.push({id:'t_xl_'+Date.now()+'_'+idx, txt:trab, ok:false, mat:false, ext:esExt});
+        nT++;
+      }
+      ejecs.forEach(function(nomE){
+        var pObj = st.p.find(function(p){ return !p.baja && normTxt(p.n) === normTxt(nomE); });
+        if(!pObj){
+          if(noEncontrados.indexOf(nomE) === -1) noEncontrados.push(nomE);
+        } else if(!zObj.asig.some(function(a){ return a.id === pObj.id; })){
+          var rng = buscarFechaLibre(pObj.id, zObj);
+          if(rng.ini){ zObj.asig.push({aid:'a_xl_'+Date.now()+'_'+Math.random(), id:pObj.id, ini:rng.ini, fin:rng.fin, hExt:0}); nAsig++; }
+        }
+      });
+    });
+
+    draw();
+    var aviso = '✅ Montado: ' + nZ + ' máquinas/zonas, ' + nT + ' trabajos y ' + nAsig + ' asignaciones.';
+    if(noEncontrados.length) alert(aviso + '\n\n⚠️ Nombres no encontrados en Plantilla:\n• ' + noEncontrados.join('\n• '));
+    else msg(aviso, true);
+  }
+
+  inpXls.onchange = function(e){
+    var f = e.target.files[0]; if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      if(window.XLSX){
+        var wb = XLSX.read(ev.target.result, {type:'array'});
+        var ws = wb.Sheets['TRABAJOS_PARADA'] || wb.Sheets[wb.SheetNames[0]];
+        procesarFilasExcel(XLSX.utils.sheet_to_json(ws, {header:1}));
+      } else {
+        var txt = new TextDecoder('utf-8').decode(ev.target.result);
+        procesarFilasExcel(txt.split(/\r?\n/).map(function(l){ return l.split(l.indexOf(';')!==-1?';':','); }));
+      }
+    };
+    reader.readAsArrayBuffer(f);
+  };
+
+  grpEx.append(bExpTpl, bImpTpl, inpXls);
+  barCamp.appendChild(grpEx);
 })();
 
 </script>
