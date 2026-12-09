@@ -2273,6 +2273,61 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   };
   renderSinPush();
 })();
+(function(){
+  function esExtP(p){ return p.tipo === 'EXT' || p.cat === 'EXTERNO'; }
+
+  var _appConDesglosePlantilla = renderApp;
+  renderApp = function(){
+    _appConDesglosePlantilla();
+    if(!pst || !Array.isArray(pst.personal)) return;
+
+    var propTot = pst.personal.filter(function(p){ return !esExtP(p); }).length;
+    var extTot = pst.personal.length - propTot;
+
+    if(moduloActivo === 'TURNOS'){
+      document.querySelectorAll('#appRoot .tabs .tab-btn').forEach(function(b){
+        if(b.textContent.indexOf('👷 Plantilla') === 0){
+          b.textContent = '👷 Plantilla (' + propTot + ' prop.' + (extTot ? ' + ' + extTot + ' ext.' : '') + ')';
+        }
+      });
+
+      if(subVistaTurnos === 'PLANTILLA'){
+        var root = document.getElementById('appRoot');
+        var gridP = root ? root.querySelector('.grid') : null;
+        if(gridP && !document.getElementById('resumenDesglosePlantilla')){
+          var barRes = el('div','box no-p');
+          barRes.id = 'resumenDesglosePlantilla';
+          barRes.style.cssText = 'padding:8px 12px;margin-bottom:8px;border-left:5px solid #0284c7;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px';
+          barRes.innerHTML = '<strong>📊 Total Plantilla:</strong>' +
+            '<span class="t-badge t-V" style="font-size:12px">👷 Propios (incl. Dual/Práct.): ' + propTot + '</span>' +
+            '<span class="t-badge t-M" style="font-size:12px;background:#fef3c7;color:#92400e">🏢 Externos / Contratas: ' + extTot + '</span>';
+          gridP.parentNode.insertBefore(barRes, gridP);
+        }
+
+        document.querySelectorAll('#appRoot .grid .card').forEach(function(card){
+          var titEl = card.firstElementChild;
+          if(!titEl) return;
+          var talNom = titEl.textContent.replace(/^🏭\s*/,'').replace(/\s*\(.*\)$/,'').trim();
+          var persT = pst.personal.filter(function(p){ return (p.taller || 'Cierre') === talNom; });
+          var nProp = persT.filter(function(p){ return !esExtP(p); }).length;
+          var nExt = persT.length - nProp;
+          titEl.textContent = '🏭 ' + talNom + ' (' + nProp + ' prop.' + (nExt ? ' + ' + nExt + ' ext.' : '') + ')';
+        });
+      }
+    } else if(moduloActivo === 'HOME'){
+      document.querySelectorAll('#appRoot .hoy-box strong').forEach(function(stEl){
+        if(stEl.textContent.indexOf('🏭 ') !== 0) return;
+        var talNom = stEl.textContent.replace(/^🏭\s*/,'').replace(/\s*\(.*\)$/,'').trim();
+        var persT = pst.personal.filter(function(p){ return (p.taller || 'Cierre') === talNom; });
+        if(!persT.length) return;
+        var nProp = persT.filter(function(p){ return !esExtP(p); }).length;
+        var nExt = persT.length - nProp;
+        stEl.textContent = '🏭 ' + talNom + ' (' + nProp + ' prop.' + (nExt ? ' + ' + nExt + ' ext.' : '') + ')';
+      });
+    }
+  };
+  renderApp();
+})();
 
 </script>
 </body>
