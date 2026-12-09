@@ -1353,27 +1353,9 @@ draw();
 <script>
 (function(){
   var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
-  var _parNubeOk = false, _habiaPar = false, _origF = window.fetch;
-  window.fetch = function(url, opts){
-    var u = String(url || "");
-    if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
-      if(!_parNubeOk) return Promise.resolve(new Response("null"));
-      try{ var b = JSON.parse(opts.body); if(_habiaPar && (!b.z || b.z.length === 0)) return Promise.resolve(new Response("null")); }catch(e){}
-    }
-    return _origF(url, opts);
-  };
-  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
-    if(d && Array.isArray(d.z) && d.z.length > 0){ _habiaPar = true; st = d; _fbLast = JSON.stringify(d); draw(); }
-    _parNubeOk = true;
-  }).catch(function(){ _parNubeOk = true; });
-})();
-</script>
-<script>
-(function(){
-  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
   var _parNubeLista = false, _habiaPar = false, _cfgDiasOpen = false, _origF = window.fetch;
 
-  function normalizarEstructuraParada(obj){
+  function blindarArraysRecursivo(obj){
     if(!obj || typeof obj !== 'object') return;
     if(!Array.isArray(obj.z)) obj.z = [];
     if(!Array.isArray(obj.dias)) obj.dias = [];
@@ -1386,13 +1368,21 @@ draw();
         if(!Array.isArray(tar.tramos)) tar.tramos = [];
         if(!Array.isArray(tar.tecs)) tar.tecs = [];
         if(!Array.isArray(tar.reps)) tar.reps = [];
+        if(!Array.isArray(tar.sub)) tar.sub = [];
+        if(!Array.isArray(tar.notas)) tar.notas = [];
+        tar.tramos.forEach(function(tr){
+          if(!Array.isArray(tr.dias)) tr.dias = [];
+          if(!Array.isArray(tr.tecs)) tr.tecs = [];
+        });
       });
     });
   }
 
   window.fetch = function(url, opts){
     var u = String(url || "");
-    if(u.indexOf("https://firebasedatabase.app") === 0) u = u.replace("https://firebasedatabase.app", DB);
+    if(u.indexOf("firebasedatabase.app") !== -1 && u.indexOf("mantenimiento-jealsa") === -1){
+      u = DB + u.split("firebasedatabase.app")[1].replace(/^\/+/, "");
+    }
     if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
       if(!_parNubeLista) return Promise.resolve(new Response("null"));
       var usr = null;
@@ -1406,6 +1396,14 @@ draw();
     return _origF(u, opts);
   };
 
+  if(typeof window.draw === 'function'){
+    var _drawSeguro = window.draw;
+    window.draw = function(){
+      blindarArraysRecursivo(st);
+      if(Array.isArray(st.paradas)) st.paradas.forEach(blindarArraysRecursivo);
+      _drawSeguro();
+    };
+  }
   function fmtES(iso){
     if(!iso || iso.indexOf('-') === -1) return iso;
     var p = iso.split('-');
@@ -1423,11 +1421,12 @@ draw();
 
   function refrescarParada(){
     var parObj = obtenerObjParada();
-    normalizarEstructuraParada(parObj);
+    blindarArraysRecursivo(parObj);
     if(typeof save === 'function') save();
     if(typeof draw === 'function') draw();
     setTimeout(inyectarGestorDiasYPlan, 60);
   }
+
   function inyectarGestorDiasYPlan(){
     var parObj = obtenerObjParada();
     if(!parObj) return;
@@ -1530,8 +1529,8 @@ draw();
   _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
     if(d && Array.isArray(d.z) && d.z.length > 0){
       _habiaPar = true;
-      normalizarEstructuraParada(d);
-      if(Array.isArray(d.paradas)) d.paradas.forEach(normalizarEstructuraParada);
+      blindarArraysRecursivo(d);
+      if(Array.isArray(d.paradas)) d.paradas.forEach(blindarArraysRecursivo);
       st = d; _fbLast = JSON.stringify(d);
       var pReq = new URLSearchParams(window.location.search).get('parada');
       if(pReq && Array.isArray(st.paradas)){
