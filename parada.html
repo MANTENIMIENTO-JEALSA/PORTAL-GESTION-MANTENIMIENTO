@@ -800,6 +800,76 @@ function pintarNavYCierre(){
 })();
 if(typeof pintarNavYCierre === 'function') pintarNavYCierre();
 if(typeof pintarBarraCampanas === 'function') pintarBarraCampanas();
+(function(){
+  var inpNuevo = document.getElementById('inP');
+  if(inpNuevo && inpNuevo.parentNode){
+    inpNuevo.parentNode.innerHTML = '<a href="index.html?mod=TURNOS" class="btn b1" style="text-decoration:none">👷 Gestionar Plantilla en Turnos</a>';
+  }
+
+  var _renderSinTabTec = renderSinPush;
+  renderSinPush = function(){
+    _renderSinTabTec();
+    document.querySelectorAll('#tabsBar .tab-btn').forEach(function(b){
+      if(b.textContent.indexOf('👷 Técnicos') === 0) b.style.display = 'none';
+    });
+  };
+
+  function normTxt(s){
+    return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  }
+
+  function mapAreaDesdeTaller(t){
+    var s = normTxt(t);
+    if(s.indexOf('almac') !== -1) return 'ALMACEN';
+    if(s.indexOf('estuch') !== -1) return 'ESTUCHADO';
+    if(s.indexOf('lom') !== -1) return 'LOMERA';
+    if(s.indexOf('calder') !== -1 || s.indexOf('sumin') !== -1 || s.indexOf('resp') !== -1) return 'EXTERIORES';
+    return 'CIERRE';
+  }
+
+  fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(t){
+      if(!t || !Array.isArray(t.personal) || t.personal.length < 20) return;
+      var fIniP = (st.d && st.d.length) ? st.d[0].f : '2026-12-18';
+      var fFinP = (st.d && st.d.length) ? st.d[st.d.length - 1].f : '2027-01-07';
+      var ausList = Array.isArray(t.ausencias) ? t.ausencias : [];
+      var nuevaLista = [];
+
+      t.personal.forEach(function(tp){
+        var nT = normTxt(tp.n);
+        var ant = st.p.find(function(x){
+          var nP = normTxt(x.n);
+          return nP === nT || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1) || (nT.split(' ').length >= 2 && nP.indexOf(nT) !== -1);
+        });
+        var idFinal = ant ? ant.id : ('tp_' + tp.id);
+        var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFinP && b.fin >= fIniP; });
+        var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFinP && a.fin >= fIniP; });
+
+        nuevaLista.push({
+          id: idFinal,
+          n: tp.n,
+          area: ant ? ant.area : mapAreaDesdeTaller(tp.taller),
+          ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
+          pOrd: ant ? (ant.pOrd || 0) : 0,
+          pExt: ant ? (ant.pExt || 0) : 0,
+          baja: !!(enBaja || enVac)
+        });
+      });
+
+      st.z.forEach(function(z){
+        (z.asig || []).forEach(function(a){
+          if(!nuevaLista.some(function(x){ return x.id === a.id; })){
+            var viejo = st.p.find(function(x){ return x.id === a.id; });
+            if(viejo) nuevaLista.push(viejo);
+          }
+        });
+      });
+
+      st.p = nuevaLista;
+      renderSinPush();
+    }).catch(function(){});
+})();
 
 </script>
 </body>
