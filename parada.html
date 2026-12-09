@@ -1371,10 +1371,28 @@ draw();
 <script>
 (function(){
   var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
-  var _parNubeLista = false, _habiaPar = false, _origF = window.fetch;
+  var _parNubeLista = false, _habiaPar = false, _cfgDiasOpen = false, _origF = window.fetch;
+
+  function normalizarEstructuraParada(obj){
+    if(!obj || typeof obj !== 'object') return;
+    if(!Array.isArray(obj.z)) obj.z = [];
+    if(!Array.isArray(obj.dias)) obj.dias = [];
+    if(!Array.isArray(obj.tecs)) obj.tecs = [];
+    if(!Array.isArray(obj.contratas)) obj.contratas = [];
+    obj.z.forEach(function(zona){
+      if(!Array.isArray(zona.tareas)) zona.tareas = [];
+      if(!Array.isArray(zona.tecs)) zona.tecs = [];
+      zona.tareas.forEach(function(tar){
+        if(!Array.isArray(tar.tramos)) tar.tramos = [];
+        if(!Array.isArray(tar.tecs)) tar.tecs = [];
+        if(!Array.isArray(tar.reps)) tar.reps = [];
+      });
+    });
+  }
 
   window.fetch = function(url, opts){
     var u = String(url || "");
+    if(u.indexOf("https://firebasedatabase.app") === 0) u = u.replace("https://firebasedatabase.app", DB);
     if(opts && opts.method === "PUT" && u.indexOf("cuadrante.json") !== -1){
       if(!_parNubeLista) return Promise.resolve(new Response("null"));
       var usr = null;
@@ -1385,24 +1403,14 @@ draw();
         if(_habiaPar && (!b.z || b.z.length === 0)) return Promise.resolve(new Response("null"));
       }catch(e){}
     }
-    return _origF(url, opts);
+    return _origF(u, opts);
   };
 
-  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
-    if(d && Array.isArray(d.z) && d.z.length > 0){
-      _habiaPar = true;
-      st = d;
-      _fbLast = JSON.stringify(d);
-      if(typeof draw === "function") draw();
-    }
-    _parNubeLista = true;
-  }).catch(function(){ _parNubeLista = true; });
-})();
-</script>
-<script>
-(function(){
-  var DB = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1.firebasedatabase.app/";
-  var _cfgDiasOpen = false;
+  function fmtES(iso){
+    if(!iso || iso.indexOf('-') === -1) return iso;
+    var p = iso.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
 
   function obtenerObjParada(){
     if(typeof st !== 'object' || !st) return null;
@@ -1413,36 +1421,24 @@ draw();
     return st;
   }
 
-  function obtenerListaDias(parObj){
-    if(!parObj) return null;
-    if(Array.isArray(parObj.dias)) return parObj.dias;
-    if(Array.isArray(parObj.fechas)) return parObj.fechas;
-    if(Array.isArray(parObj.d)) return parObj.d;
-    return null;
-  }
-
-  function fmtES(iso){
-    if(!iso || iso.indexOf('-') === -1) return iso;
-    var p = iso.split('-');
-    return p[2] + '/' + p[1] + '/' + p[0];
-  }
-
   function refrescarParada(){
+    var parObj = obtenerObjParada();
+    normalizarEstructuraParada(parObj);
     if(typeof save === 'function') save();
     if(typeof draw === 'function') draw();
-    setTimeout(inyectarGestorDiasYPlan, 50);
+    setTimeout(inyectarGestorDiasYPlan, 60);
   }
-
   function inyectarGestorDiasYPlan(){
     var parObj = obtenerObjParada();
-    var listaDias = obtenerListaDias(parObj);
-    if(!listaDias) return;
+    if(!parObj) return;
+    if(!Array.isArray(parObj.dias)) parObj.dias = [];
+    var listaDias = parObj.dias;
 
     var bar = document.getElementById('paradaDiasCfgBar');
     if(!bar){
       bar = document.createElement('div');
       bar.id = 'paradaDiasCfgBar';
-      bar.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:8px;padding:7px 12px;margin:6px 12px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)';
+      bar.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:8px;padding:7px 12px;margin:6px 0;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,0.06)';
       var topRef = document.querySelector('.top-bar, header, .box, .controls, .nav');
       if(topRef && topRef.nextSibling) topRef.parentNode.insertBefore(bar, topRef.nextSibling);
       else document.body.insertBefore(bar, document.body.firstChild);
@@ -1466,11 +1462,11 @@ draw();
       var getF = function(it){ return typeof it === 'string' ? it : (it.f || it.fecha || it.id); };
       var f1 = getF(listaDias[0]), f2 = getF(listaDias[listaDias.length-1]);
       var nomP = parObj.nom || parObj.nombre || parObj.titulo || 'Parada Mantenimiento';
-      fetch(DB + "planificacion2027.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      _origF(DB + "planificacion2027.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
         var evs = Array.isArray(d) ? d : ((d && Array.isArray(d.eventos)) ? d.eventos : []);
         evs.push({id:'ev'+Date.now(), titulo:'🔧 ' + nomP, ini:f1, fin:f2, color:'#f59e0b', paradaId:parObj.id || 'actual', desc:'Enlazada desde Paradas (' + listaDias.length + ' días)'});
         var payload = Array.isArray(d) ? evs : Object.assign(d || {}, {eventos:evs});
-        fetch(DB + "planificacion2027.json", {method:'PUT', body:JSON.stringify(payload)}).then(function(){
+        _origF(DB + "planificacion2027.json", {method:'PUT', body:JSON.stringify(payload)}).then(function(){
           alert('✅ Parada "' + nomP + '" enviada y enlazada con Planificación (' + fmtES(f1) + ' → ' + fmtES(f2) + ')');
         });
       });
@@ -1478,19 +1474,16 @@ draw();
 
     rHead.append(tit, bSendPlan);
     bar.appendChild(rHead);
-
     if(!_cfgDiasOpen) return;
 
     var bodyCfg = document.createElement('div');
     bodyCfg.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:8px;flex-wrap:wrap;align-items:center';
-
     var iIni = document.createElement('input'); iIni.type = 'date'; iIni.value = '2027-08-09';
     var iFin = document.createElement('input'); iFin.type = 'date'; iFin.value = '2027-08-15';
     [iIni, iFin].forEach(function(inp){ inp.style.cssText = 'padding:4px 6px;border:1px solid #94a3b8;border-radius:5px;font-size:12px'; });
 
     var bAddRango = document.createElement('button');
-    bAddRango.type = 'button';
-    bAddRango.textContent = '+ Añadir Rango';
+    bAddRango.type = 'button'; bAddRango.textContent = '+ Añadir Rango';
     bAddRango.style.cssText = 'padding:5px 10px;background:#16a34a;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
     bAddRango.onclick = function(){
       if(!iIni.value || !iFin.value || iIni.value > iFin.value) return alert('Revisa las fechas');
@@ -1500,8 +1493,7 @@ draw();
       while(d1 <= d2){
         var iso = d1.getFullYear() + '-' + String(d1.getMonth()+1).padStart(2,'0') + '-' + String(d1.getDate()).padStart(2,'0');
         var lbl = diasN[d1.getDay()] + ' ' + String(d1.getDate()).padStart(2,'0') + '/' + String(d1.getMonth()+1).padStart(2,'0');
-        var ya = listaDias.some(function(x){ return (typeof x === 'string' ? x : (x.f || x.fecha || x.id)) === iso; });
-        if(!ya){
+        if(!listaDias.some(function(x){ return (typeof x === 'string' ? x : (x.f || x.fecha || x.id)) === iso; })){
           var esFinde = (d1.getDay() === 0 || d1.getDay() === 6);
           if(listaDias.length && typeof listaDias[0] === 'string') listaDias.push(iso);
           else listaDias.push({id:iso, f:iso, lbl:lbl, lab:!esFinde, h:esFinde?0:8});
@@ -1513,47 +1505,43 @@ draw();
     };
 
     var bLimpiar = document.createElement('button');
-    bLimpiar.type = 'button';
-    bLimpiar.textContent = '🗑️ Limpiar Fechas Viejas';
+    bLimpiar.type = 'button'; bLimpiar.textContent = '🗑️ Limpiar Fechas Viejas';
     bLimpiar.style.cssText = 'padding:5px 9px;background:#dc2626;color:#fff;border:none;border-radius:5px;font-weight:700;cursor:pointer;font-size:11.5px';
-    bLimpiar.onclick = function(){
-      if(confirm('¿Dejar solo el primer día para empezar un rango limpio?')){
-        listaDias.splice(1);
-        refrescarParada();
-      }
-    };
+    bLimpiar.onclick = function(){ if(confirm('¿Dejar solo el primer día para empezar un rango limpio?')){ listaDias.splice(1); refrescarParada(); } };
 
     bodyCfg.append(document.createTextNode('Del: '), iIni, document.createTextNode(' al: '), iFin, bAddRango, bLimpiar);
-
     var chipsWrap = document.createElement('div');
     chipsWrap.style.cssText = 'width:100%;display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;padding-top:6px;border-top:1px dashed #e2e8f0';
     listaDias.forEach(function(dia, idx){
-      var ch = document.createElement('span');
-      var isStr = typeof dia === 'string';
-      var esLab = isStr ? true : (dia.lab !== false && dia.h !== 0);
+      var ch = document.createElement('span'), isStr = typeof dia === 'string', esLab = isStr ? true : (dia.lab !== false && dia.h !== 0);
       var fTxt = isStr ? fmtES(dia) : (dia.lbl || fmtES(dia.f || dia.fecha || dia.id));
       ch.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700;background:' + (esLab ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#fee2e2;color:#991b1b;border:1px solid #fca5a5');
-      var tLbl = document.createElement('span'); tLbl.textContent = fTxt + (esLab ? ' (Lab)' : ' (Fest)');
-      tLbl.style.cursor = 'pointer';
-      tLbl.onclick = function(){
-        if(!isStr){ dia.lab = !esLab; if(dia.h !== undefined) dia.h = dia.lab ? 8 : 0; refrescarParada(); }
-      };
+      var tLbl = document.createElement('span'); tLbl.textContent = fTxt + (esLab ? ' (Lab)' : ' (Fest)'); tLbl.style.cursor = 'pointer';
+      tLbl.onclick = function(){ if(!isStr){ dia.lab = !esLab; if(dia.h !== undefined) dia.h = dia.lab ? 8 : 0; refrescarParada(); } };
       var bDel = document.createElement('button'); bDel.type = 'button'; bDel.textContent = '×';
       bDel.style.cssText = 'background:none;border:none;color:inherit;font-weight:900;cursor:pointer;padding:0 2px;font-size:13px';
-      bDel.onclick = function(){
-        if(listaDias.length <= 1) return alert('Debe quedar al menos 1 día');
-        listaDias.splice(idx, 1);
-        refrescarParada();
-      };
+      bDel.onclick = function(){ if(listaDias.length <= 1) return alert('Debe quedar al menos 1 día'); listaDias.splice(idx, 1); refrescarParada(); };
       ch.append(tLbl, bDel); chipsWrap.appendChild(ch);
     });
     bodyCfg.appendChild(chipsWrap);
     bar.appendChild(bodyCfg);
   }
 
-  window.addEventListener('load', function(){
-    setTimeout(inyectarGestorDiasYPlan, 300);
-  });
+  _origF(DB + "cuadrante.json?t=" + Date.now(), {cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+    if(d && Array.isArray(d.z) && d.z.length > 0){
+      _habiaPar = true;
+      normalizarEstructuraParada(d);
+      if(Array.isArray(d.paradas)) d.paradas.forEach(normalizarEstructuraParada);
+      st = d; _fbLast = JSON.stringify(d);
+      var pReq = new URLSearchParams(window.location.search).get('parada');
+      if(pReq && Array.isArray(st.paradas)){
+        var idx = st.paradas.findIndex(function(x){ return x.id === pReq; });
+        if(idx >= 0){ st.paradaActiva = idx; st.act = idx; }
+      }
+      if(typeof draw === "function") draw();
+    }
+    _parNubeLista = true; inyectarGestorDiasYPlan();
+  }).catch(function(){ _parNubeLista = true; inyectarGestorDiasYPlan(); });
 })();
 </script>
 
