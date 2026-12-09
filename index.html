@@ -2111,6 +2111,35 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
   else if(q.indexOf('mod=AGENDA') !== -1){ moduloActivo = 'AGENDA'; renderApp(); }
   else if(q.indexOf('mod=HISTORIAL') !== -1){ moduloActivo = 'HOME'; renderApp(); setTimeout(abrirModalHistorial, 250); }
 })();
+(function(){
+  var _almChecked = false;
+  var _syncConAlmacen = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConAlmacen(av);
+    if(_almChecked || !_nubeLista || !pst || !Array.isArray(pst.personal)) return;
+    _almChecked = true;
+    var candidatos = [
+      {n:'Pepe Creo', taller:'Almacén', cat:'MECANICO', rol:'OPERARIO', tipo:'PROPIO', ciclo:'MTN', off:0, vacTot:22, libTot:10, bajas:[]},
+      {n:'Pepe Miranda', taller:'Almacén', cat:'MECANICO', rol:'OPERARIO', tipo:'PROPIO', ciclo:'MTN', off:1, vacTot:22, libTot:10, bajas:[]},
+      {n:'Carlos Sanchez', taller:'Almacén', cat:'MECANICO', rol:'OPERARIO', tipo:'PROPIO', ciclo:'MTN', off:2, vacTot:22, libTot:10, bajas:[]},
+      {n:'Antonio Boinersa', taller:'Almacén', cat:'EXTERNO', rol:'OPERARIO', tipo:'EXT', ciclo:'MT', off:0, vacTot:0, libTot:0, bajas:[]}
+    ];
+    var added = false;
+    candidatos.forEach(function(c, idx){
+      var existe = pst.personal.some(function(p){ return p.n.toLowerCase().trim() === c.n.toLowerCase(); });
+      if(!existe){
+        c.id = 'alm_' + Date.now() + '_' + idx;
+        pst.personal.push(c);
+        pst.semanas.forEach(function(s){ s.asig[c.id] = 'M'; });
+        added = true;
+      }
+    });
+    if(added){
+      renderApp();
+      if(usuarioActivo && usuarioActivo.rol !== 'OPERARIO') guardarTurnosNube();
+    }
+  };
+})();
 
 </script>
 </body>

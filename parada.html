@@ -915,6 +915,206 @@ function pintarNavYCierre(){
       renderSinPush();
     }).catch(function(){});
 })();
+(function(){
+  var EXCEL_ALMACEN_DATA = [
+    {z:'Estuchadora E1', area:'ESTUCHADO', t:[
+      {txt:'Desmontar cintas modulares desde salida pesa hasta estuchadora para limpieza y revisión (Alex, Dani, Victor)', ok:true, ext:false},
+      {txt:'Desmontar y revisar rodamientos cintas entrada estuchadora, reductora, motor y rodillos reenvío (Alex, Dani, Victor)', ok:true, ext:false},
+      {txt:'Cambiar cinta subida azul y cambiar rodamientos (Alex, Dani, Victor)', ok:true, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Jose Luis, Victor)', ok:false, ext:false},
+      {txt:'Quitar cadena estuchadora para limpieza y revisar empujadores (Alex, Dani, Victor)', ok:true, ext:false},
+      {txt:'Cambiar rodamientos cintas acompañamiento laterales (Alex, Dani, Victor)', ok:true, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Jose Luis, Victor)', ok:false, ext:false},
+      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Alex, Dani, Victor)', ok:true, ext:false}
+    ]},
+    {z:'Paletizado Box 1', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
+    ]},
+    {z:'Formadora Box 1', area:'ESTUCHADO', t:[
+      {txt:'Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Revisar cilindros neumáticos (Dani, Carlos Silva)', ok:true, ext:false}
+    ]},
+    {z:'Estuchadora E2', area:'ESTUCHADO', t:[
+      {txt:'Desmontar cintas modulares desde salida pesa hasta estuchadora para limpieza y revisión (Dani, Victor)', ok:true, ext:false},
+      {txt:'Desmontar y revisar rodamientos cintas entrada estuchadora, revisar reductora (Dani, Victor)', ok:true, ext:false},
+      {txt:'[PUENTE] Cambiar cinta subida azul y cambiar rodamientos (Dani Romero, Victor)', ok:false, ext:false},
+      {txt:'[PUENTE] Cambiar rodamientos y seguidores apilador (Alex, Dani Mariño)', ok:false, ext:false},
+      {txt:'Quitar cadena estuchadora para limpieza y revisar empujadores (Dani, Victor)', ok:true, ext:false},
+      {txt:'Cambiar rodamientos cintas acompañamiento laterales (Dani, Victor)', ok:true, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Roberto Cornado)', ok:false, ext:false},
+      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Dani, Victor)', ok:true, ext:false}
+    ]},
+    {z:'Paletizado Box 2', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
+    ]},
+    {z:'Formadora Box 2', area:'ESTUCHADO', t:[
+      {txt:'[PUENTE] Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Mario, Carlos Silva)', ok:false, ext:false},
+      {txt:'[PUENTE] Revisar cilindros neumáticos (Mario, Carlos Silva)', ok:false, ext:false}
+    ]},
+    {z:'Estuchadora E3', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Desmontar cintas modulares desde salida pesa hasta estuchadora (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Desmontar y revisar rodamientos cintas entrada, reductora, motor y rodillos (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'Cambiar cinta subida azul y cambiar rodamientos (Dani, Victor)', ok:true, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Quitar cadena estuchadora para limpieza y revisar empujadores (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas acompañamiento laterales (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Alex, Dani Romero)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Alex, Dani Romero)', ok:false, ext:false}
+    ]},
+    {z:'Paletizado Box 3', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar cintas modulares entrada box, reductora y motor tracción (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cadena, motoreductor y embrague palas introductor paquetes (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar placas imanes, piñones de tracción y engrasar (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar todos los rodillos de tracción paletizado box (Carlos Silva)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar apilador media paleta (Carlos Silva)', ok:false, ext:false}
+    ]},
+    {z:'Formadora Box 3', area:'ESTUCHADO', t:[
+      {txt:'[PUENTE] Revisar cintas de lona y cambiar rodamientos rodillos reenvío (Mario, Carlos Silva)', ok:false, ext:false},
+      {txt:'[PUENTE] Revisar cilindros neumáticos (Mario, Carlos Silva)', ok:false, ext:false}
+    ]},
+    {z:'Estuchadora E4', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Desmontar cintas modulares desde salida pesa hasta estuchadora (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Desmontar y revisar rodamientos cintas entrada, reductora, motor y rodillos (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar cinta subida azul y cambiar rodamientos (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos y seguidores apilador (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Quitar cadena estuchadora para limpieza y revisar empujadores (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas acompañamiento laterales (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar rodamientos cintas laterales giro pack (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'Cambiar rodamientos, reductora, motor y revisar cinta giro pack (Dani, Carlos Silva)', ok:true, ext:false}
+    ]}
+    ,{z:'Encajonadora 4', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar cintas modulares entrada, reductora y motor tracción (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cintas de lona del rodillo imantado y cambiar rodamientos (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cadena de tracción y engrasar (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'Mantenimiento robot FANUC empresa externa', ok:true, ext:true}
+    ]},
+    {z:'Robot Paletizado', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar rodillos de tracción (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar apilador palet (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'Mantenimiento robot ABB empresa externa', ok:true, ext:true}
+    ]},
+    {z:'Etiquetadora', area:'ESTUCHADO', t:[
+      {txt:'[NAVIDADES] Revisar portabotes y engrasar (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar charnela (Pepe Creo, Mario)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar encoladores y engrasar (Pepe Creo, Mario)', ok:false, ext:false}
+    ]},
+    {z:'Secador Línea Latón', area:'ESTUCHADO', t:[
+      {txt:'Cambiar rodamientos tracción cintas (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Revisar turbina secador (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Quitar cuchilla secado para limpiar y revisar (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Cambiar correa tracción turbina (Pepe Creo, Jose Luis)', ok:true, ext:false}
+    ]},
+    {z:'Apilador Tapas Latón', area:'ESTUCHADO', t:[
+      {txt:'Cambiar rodamientos tracción cintas (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Revisar cintas de lona transportes y cambiar si fuera necesario (Pepe Creo, Jose Luis)', ok:true, ext:false}
+    ]},
+    {z:'Robot Latón', area:'ESTUCHADO', t:[
+      {txt:'Desmontar cinta modular para limpieza, revisado piñones tracción y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Revisar apilador paletas y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Revisar transportes paleta y engrasar (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Revisar envolvedor, engrasar, revisar pinza soldadura y cambiar rodillo vulcanizante plástico (Pepe Creo, Jose Luis)', ok:true, ext:false},
+      {txt:'Mantenimiento robot MOTOMAN empresa externa', ok:false, ext:true}
+    ]},
+    {z:'Secador Línea E22', area:'ESTUCHADO', t:[
+      {txt:'Cambiar rodamientos tracción cintas (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Revisar turbina secador (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Quitar cuchilla secado para limpiar y revisar (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Cambiar correa tracción turbina (Dani, Carlos Silva)', ok:true, ext:false}
+    ]},
+    {z:'Etiquetadora E22', area:'ESTUCHADO', t:[
+      {txt:'Limpiar portabotes y cambiar rodamientos (Alex, Victor)', ok:true, ext:false},
+      {txt:'Revisar cinta, tracción y engrasar (Alex, Victor)', ok:true, ext:false},
+      {txt:'Revisar y cambiar rodamientos y correas encolador rodillo (Alex, Victor)', ok:true, ext:false},
+      {txt:'Revisar y cambiar rodamientos y correas encolador laminador (Alex, Victor)', ok:true, ext:false}
+    ]},
+    {z:'Secador Línea E23', area:'ESTUCHADO', t:[
+      {txt:'Cambiar rodamientos tracción cintas (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Revisar turbina secador (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Quitar cuchilla secado para limpiar y revisar (Dani, Carlos Silva)', ok:true, ext:false},
+      {txt:'Cambiar correa tracción turbina (Dani, Carlos Silva)', ok:true, ext:false}
+    ]},
+    {z:'Etiquetadora E23', area:'ESTUCHADO', t:[
+      {txt:'Limpiar portabotes y cambiar rodamientos (Valentin, Dani)', ok:true, ext:false},
+      {txt:'Revisar cinta, tracción y engrasar (Valentin, Dani)', ok:true, ext:false},
+      {txt:'Revisar y cambiar rodamientos y correas encolador rodillo', ok:false, ext:false},
+      {txt:'Revisar y cambiar rodamientos y correas encolador laminador (Valentin, Dani)', ok:true, ext:false}
+    ]},
+    {z:'Apilador Esquerda E23', area:'ESTUCHADO', t:[
+      {txt:'Revisar y cambiar cinta entrada apilador, rodamientos y limpieza (Dani, Victor)', ok:true, ext:false},
+      {txt:'Revisar y cambiar cinta salida apilador, rodamientos y limpieza (Dani, Victor)', ok:true, ext:false},
+      {txt:'Engrase general y limpieza (Dani, Victor)', ok:true, ext:false}
+    ]},
+    {z:'Despaletizado Manual 1 Latón', area:'ALMACEN', t:[
+      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar y cambiar rodamientos cintas transporte latón y reenvío (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
+    ]},
+    {z:'Despaletizado Manual 2 E22', area:'ALMACEN', t:[
+      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
+    ]},
+    {z:'Despaletizado Manual 3 E23', area:'ALMACEN', t:[
+      {txt:'Revisar sistema hidráulico (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cinta imán y cambiar rodamientos tensión (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar y cambiar rodamientos cintas transporte RO83,7 y reenvío (IRONOR)', ok:true, ext:true},
+      {txt:'Revisar cintas transporte separadores y cambiar rodamientos reenvío (IRONOR)', ok:true, ext:true}
+    ]},
+    {z:'Almacén · Pista Rodillos', area:'ALMACEN', t:[
+      {txt:'Pista rodillos palet a P.T (fines de semana antes de la parada · Mecal)', ok:false, ext:true}
+    ]},
+    {z:'Fábrica · Actuaciones Parada', area:'CIERRE', t:[
+      {txt:'[NAVIDADES] Instalación eléctrica L1 cierre (Carlos, Dani, Antonio, 2 Hispania)', ok:false, ext:true},
+      {txt:'[NAVIDADES] Instalación cuadro engrase L2 (Mecal Roberto)', ok:false, ext:true},
+      {txt:'[NAVIDADES] Glaucor L3 cierre (Glaucor)', ok:false, ext:true},
+      {txt:'[NAVIDADES] Cambio empacadora Hermasa L4', ok:false, ext:false},
+      {txt:'[NAVIDADES] Cambiar cable Inshida (Pepe Miranda)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Comaco alinear palet (Julian)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Comaco reductora y eje desplazamiento cabezal (Julian)', ok:false, ext:false},
+      {txt:'[NAVIDADES] Revisar cableado catenarias cabeza imanes paletizados/despaletizados Inemur (2 Hispania Bruno)', ok:false, ext:true},
+      {txt:'[NAVIDADES] Instalar brazos pantallas empacadoras Herfraga y tapar hueco pantalla con Ironor', ok:false, ext:true}
+    ]}
+  ];
+
+  var barCamp = document.getElementById('barCampanas');
+  if(barCamp && !document.getElementById('btnImpExcelAlm')){
+    var bImp = el('button','btn b7','📥 Importar Excel Almacén/Estuchado');
+    bImp.id = 'btnImpExcelAlm';
+    bImp.onclick = function(){
+      if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return msg('🔒 Introduce tu PIN para importar');
+      if(!confirm('¿Añadir los trabajos del Excel de Almacén/Estuchado a esta parada?\n• No borrará nada que ya tengas.\n• Los marcados como SI entrarán tachados y las contratas en amarillo [EXT].')) return;
+      var fIni = st.d[0] ? st.d[0].f : '2026-12-21', fFin = st.d[st.d.length-1] ? st.d[st.d.length-1].f : '2026-12-30';
+      var nuevasZ = 0, nuevasT = 0;
+      EXCEL_ALMACEN_DATA.forEach(function(item, idx){
+        var zObj = st.z.find(function(x){ return x.n.toLowerCase().indexOf(item.z.toLowerCase()) !== -1; });
+        if(!zObj){
+          zObj = {id:'z_ex_'+Date.now()+'_'+idx, n:item.z, area:item.area, ini:fIni, fin:fFin, off:false, nota:'', cExtra:[], asig:[], t:[]};
+          st.z.push(zObj);
+          nuevasZ++;
+        }
+        item.t.forEach(function(tk, tIdx){
+          if(!zObj.t.some(function(y){ return y.txt.toLowerCase() === tk.txt.toLowerCase(); })){
+            zObj.t.push({id:'t_ex_'+Date.now()+'_'+idx+'_'+tIdx, txt:tk.txt, ok:!!tk.ok, mat:false, ext:!!tk.ext});
+            nuevasT++;
+          }
+        });
+      });
+      draw();
+      msg('✅ Importadas ' + nuevasZ + ' máquinas y ' + nuevasT + ' tareas nuevas', true);
+    };
+    barCamp.appendChild(bImp);
+  }
+})();
 
 </script>
 </body>
