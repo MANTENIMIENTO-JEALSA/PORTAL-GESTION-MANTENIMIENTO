@@ -622,6 +622,48 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
   pullAll(false);
   setInterval(function(){ if(!document.hidden && !formAbierto && !document.querySelector('input:focus,select:focus,textarea:focus')) pullAll(false); }, 10000);
 })();
+(function(){
+  var _catColsPlan = {
+    'RESPONSABLE':{ico:'👑', bg:'#f3e8ff'},
+    'ENCARGADO':  {ico:'⭐', bg:'#fefce8'},
+    'MECANICO':   {ico:'🔧', bg:'transparent'},
+    'DUAL':       {ico:'🎓', bg:'#e0f2fe'},
+    'PRACTICAS':  {ico:'📚', bg:'#dcfce7'},
+    'EXTERNO':    {ico:'🏢', bg:'#fef9c3'}
+  };
+
+  fetch(DB_BASE + "colores_categorias.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && typeof d === 'object'){
+        Object.keys(d).forEach(function(k){ if(_catColsPlan[k] && k!=='MECANICO') _catColsPlan[k].bg = d[k]; });
+        renderPanel();
+      }
+    }).catch(function(){});
+
+  var _panelConColoresCat = renderPanel;
+  renderPanel = function(){
+    _panelConColoresCat();
+    if(!datosTurnos || !Array.isArray(datosTurnos.personal)) return;
+    var pan = document.getElementById('panelLateral');
+    if(!pan) return;
+
+    pan.querySelectorAll('.disp-box div').forEach(function(div){
+      var html = div.innerHTML;
+      datosTurnos.personal.forEach(function(p){
+        var ck = p.cat || (p.rol==='RESPONSABLE'?'RESPONSABLE':(p.rol==='ENCARGADO'?'ENCARGADO':(p.tipo==='EXT'?'EXTERNO':(p.tipo==='DUAL'?'DUAL':'MECANICO'))));
+        var info = _catColsPlan[ck];
+        if(info && ck !== 'MECANICO' && html.indexOf(p.n) !== -1){
+          var badge = '<span style="background:'+info.bg+';padding:1px 5px;border-radius:4px;font-weight:700;border:1px solid #cbd5e1">'+info.ico+' '+p.n+'</span>';
+          html = html.split(p.n).join(badge);
+        }
+      });
+      div.innerHTML = html;
+    });
+  };
+  renderPanel();
+})();
+
 </script>
 </body>
 </html>

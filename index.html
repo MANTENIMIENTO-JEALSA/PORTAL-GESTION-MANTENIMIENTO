@@ -2201,6 +2201,78 @@ var oldForm = root.querySelector('.box.row'); if(oldForm && root.children.length
       }).catch(function(){});
   };
 })();
+(function(){
+  var _catColsParada = {
+    'RESPONSABLE':{ico:'👑', bg:'#f3e8ff', ord:0},
+    'ENCARGADO':  {ico:'⭐', bg:'#fefce8', ord:1},
+    'MECANICO':   {ico:'🔧', bg:'#f8fafc', ord:2},
+    'DUAL':       {ico:'🎓', bg:'#e0f2fe', ord:3},
+    'PRACTICAS':  {ico:'📚', bg:'#dcfce7', ord:4},
+    'EXTERNO':    {ico:'🏢', bg:'#fef9c3', ord:5}
+  };
+
+  fetch(DB_BASE + "colores_categorias.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && typeof d === 'object'){
+        Object.keys(d).forEach(function(k){ if(_catColsParada[k]) _catColsParada[k].bg = d[k]; });
+        renderSinPush();
+      }
+    }).catch(function(){});
+
+  function getInfoCatParada(nombreTec){
+    var nomLimpio = String(nombreTec||'').replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').replace(/\s*\[EXT\]/g,'').trim();
+    if(_turnosRawCache && Array.isArray(_turnosRawCache.personal)){
+      var tp = _turnosRawCache.personal.find(function(x){ return normTxt(x.n) === normTxt(nomLimpio); });
+      if(tp){
+        var ck = tp.cat || (tp.rol==='RESPONSABLE'?'RESPONSABLE':(tp.rol==='ENCARGADO'?'ENCARGADO':(tp.tipo==='EXT'?'EXTERNO':(tp.tipo==='DUAL'?'DUAL':'MECANICO'))));
+        return _catColsParada[ck] || _catColsParada['MECANICO'];
+      }
+    }
+    return _catColsParada['MECANICO'];
+  }
+
+  var _renderConColoresCat = renderSinPush;
+  renderSinPush = function(){
+    _renderConColoresCat();
+
+    document.querySelectorAll('table.crono tbody tr').forEach(function(tr){
+      var tdNom = tr.querySelector('td.nom-col');
+      if(!tdNom) return;
+      var rawN = tdNom.textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').replace('🏢','').trim();
+      var info = getInfoCatParada(rawN);
+      tdNom.textContent = info.ico + ' ' + rawN;
+      tdNom.style.background = info.bg;
+    });
+
+    document.querySelectorAll('.asig-row').forEach(function(row){
+      var stEl = row.querySelector('strong');
+      if(!stEl) return;
+      var rawN = stEl.textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'').split(' (')[0].trim();
+      var info = getInfoCatParada(rawN);
+      if(info.bg !== '#f8fafc'){
+        row.style.background = info.bg;
+        row.style.color = '#0f172a';
+        row.style.border = '1px solid #94a3b8';
+      }
+      stEl.textContent = info.ico + ' ' + stEl.textContent.replace(/^[👑⭐🔧🎓📚🏢]\s*/,'');
+    });
+
+    if(vistaActual === 'CRONOGRAMA'){
+      var wrap = document.querySelector('#zonas .crono-wrap');
+      var boxTal = wrap ? wrap.children[1] : null;
+      if(boxTal){
+        boxTal.querySelectorAll('span[style*="border-radius: 12px"], span[style*="border-radius:12px"]').forEach(function(sp){
+          var nomP = sp.textContent.replace(/^[🟢🟡🔴👑⭐🔧🎓📚🏢]\s*/,'').split(':')[0].trim();
+          var info = getInfoCatParada(nomP);
+          sp.style.background = info.bg;
+          sp.style.color = '#0f172a';
+        });
+      }
+    }
+  };
+  renderSinPush();
+})();
 
 </script>
 </body>
