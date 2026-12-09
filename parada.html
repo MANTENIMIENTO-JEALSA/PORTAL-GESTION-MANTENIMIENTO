@@ -730,38 +730,48 @@ function pintarNavYCierre(){
   document.getElementById('fileInput').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(d&&Array.isArray(d.z)){normalizarDatos(d);st=d;draw();msg('Cargado',true);}}catch(err){msg('Error');}};r.readAsText(f);};
   document.getElementById('btnCsv').onclick=function(){var c='Area;Zona;Estado;Inicio;Fin;Horas;Tecnicos;Trabajo;Hecho\n';st.z.forEach(function(z){var det=z.asig.map(function(a){var f=st.p.find(function(p){return p.id==a.id;});return f?f.n:'';}).join(' | ');(z.t.length?z.t:[{txt:'',ok:false}]).forEach(function(t){c+='"'+z.area+'";"'+z.n+'";"'+(z.off?'ANULADA':'Activa')+'";"'+z.ini+'";"'+z.fin+'";"'+horasAsignacion({ini:z.ini,fin:z.fin})+'";"'+det+'";"'+t.txt+'";"'+(t.ok?'SI':'NO')+'"\n';});});var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+c],{type:'text/csv;charset=utf-8;'}));a.download='Parada_Bodion.csv';a.click();};
 
-  fetch(FB_USERS+'?t='+Date.now()).then(function(r){return r.json();}).then(function(d){if(Array.isArray(d)&&d.length)listaUsuarios=d;}).catch(function(){});
-  fetch(FB_IDX+'?t='+Date.now()).then(function(r){return r.json();}).then(function(ix){
-    if(Array.isArray(ix)&&ix.length){
-      campañas=ix; pintarBarraCampanas();
-      var pReq=new URLSearchParams(window.location.search).get('parada');
-      if(pReq && campañas.some(function(x){return x.id===pReq;})) cambiarCampaña(pReq);
-    }
-  }).catch(function(){});
+    var _turnosCacheParada = null;
+  function limpiarNom(s){
+    return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+  }
+  function aplicarAusenciasTurnos(){
+    if(!_turnosCacheParada || !Array.isArray(_turnosCacheParada.personal) || !Array.isArray(st.d) || !st.d.length) return;
+    var fIniP = st.d[0].f, fFinP = st.d[st.d.length - 1].f;
+    var ausList = Array.isArray(_turnosCacheParada.ausencias) ? _turnosCacheParada.ausencias : [];
+    var cambio = false;
 
-  pintarNavYCierre();
-  pintarBarraCampanas();
-  renderSinPush();
-  _fbPull(false);
-  setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus,textarea:focus')) _fbPull(false); }, 8000);
-})();
+    st.p.forEach(function(pPar){
+      var nP = limpiarNom(pPar.n);
+      if(!nP) return;
+      var tp = _turnosCacheParada.personal.find(function(x){
+        var nT = limpiarNom(x.n);
+        return nT === nP || nT.indexOf(nP + ' ') === 0 || (nP.split(' ').length >= 2 && nT.indexOf(nP) !== -1);
+      });
+      if(!tp) return;
+      var enBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFinP && b.fin >= fIniP; });
+      var enVac = ausList.some(function(a){ return a.pid === tp.id && a.ini <= fFinP && a.fin >= fIniP; });
+      if((enBaja || enVac) && !pPar.baja){
+        pPar.baja = true;
+        cambio = true;
+      }
+    });
+    if(cambio) renderSinPush();
+  }
+
+  var _origRenderSinPush = renderSinPush;
+  renderSinPush = function(){
+    _origRenderSinPush();
+    aplicarAusenciasTurnos();
+  };
+
   fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
     .then(function(t){
-      if(!t || !Array.isArray(t.personal) || !Array.isArray(st.d) || !st.d.length) return;
-      var fIniP = st.d[0].f, fFinP = st.d[st.d.length - 1].f;
-      var cambioBaja = false;
-      t.personal.forEach(function(tp){
-        var tieneBaja = Array.isArray(tp.bajas) && tp.bajas.some(function(b){ return b.ini <= fFinP && b.fin >= fIniP; });
-        var pPar = st.p.find(function(x){ return x.n.toLowerCase().trim() === tp.n.toLowerCase().trim(); });
-        if(pPar && tieneBaja && !pPar.baja){
-          pPar.baja = true;
-          cambioBaja = true;
-        }
-      });
-      if(cambioBaja) renderSinPush();
+      if(t && Array.isArray(t.personal)){
+        _turnosCacheParada = t;
+        aplicarAusenciasTurnos();
+      }
     }).catch(function(){});
-
 </script>
 </body>
 </html>
