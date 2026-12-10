@@ -1250,14 +1250,19 @@ function renderNav(){
   var _tarifasOpen = false;
 
   function initTarifasCfg(){
-    if(!st.tarifasCfg || typeof st.tarifasCfg !== 'object'){
-      st.tarifasCfg = {
-        interno: {ord: 25, ext: 35},
-        fogonero: {ord: 28, ext: 38},
-        externos: []
-      };
+    if(!st.tarifasCfg || typeof st.tarifasCfg !== 'object' || !Array.isArray(st.tarifasCfg.reglas)){
+      var prev = st.tarifasCfg || {};
+      var reglasIni = [
+        {id:'r_int', tipo:'INTERNO', filtro:'GENERAL', nombre:'👷 Personal Interno (General)', ord:(prev.interno?prev.interno.ord:25), ext:(prev.interno?prev.interno.ext:35)},
+        {id:'r_fog', tipo:'INTERNO', filtro:'FOGONERO', nombre:'🔥 Fogoneros / Calderas', ord:(prev.fogonero?prev.fogonero.ord:28), ext:(prev.fogonero?prev.fogonero.ext:38)}
+      ];
+      if(Array.isArray(prev.externos)){
+        prev.externos.forEach(function(e){
+          reglasIni.push({id:e.id||('re'+Date.now()), tipo:'EXTERNO', filtro:'PERSONA', nombre:e.nombre, ord:e.ord||0, ext:e.ext||0});
+        });
+      }
+      st.tarifasCfg = { reglas: reglasIni };
     }
-    if(!Array.isArray(st.tarifasCfg.externos)) st.tarifasCfg.externos = [];
   }
 
   window.getTarifaPersona = function(p){
@@ -1265,20 +1270,32 @@ function renderNav(){
     var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
     var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
     var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+    var esFog = normTxt(tp.taller || '').indexOf('calder') !== -1 || normTxt(p.n).indexOf('fogon') !== -1;
+    var esEnc = tp.rol === 'ENCARGADO' || tp.cat === 'ENCARGADO';
+    var emp = (tp.empresa || '').trim();
+
+    var exacta = st.tarifasCfg.reglas.find(function(r){
+      return r.filtro === 'PERSONA' && (normTxt(r.nombre) === normTxt(p.n) || (emp && normTxt(r.nombre) === normTxt(emp)));
+    });
+    if(exacta) return {ord:parseFloat(exacta.ord)||0, ext:parseFloat(exacta.ext)||0, esExt:esExt};
 
     if(esExt){
-      var emp = (tp.empresa || p.n || '').trim();
-      var itemE = st.tarifasCfg.externos.find(function(x){
-        return normTxt(x.nombre) === normTxt(p.n) || (emp && normTxt(x.nombre) === normTxt(emp));
-      });
-      if(itemE) return {ord: parseFloat(itemE.ord)||0, ext: parseFloat(itemE.ext)||0, esExt:true, esFog:false};
+      var gExt = st.tarifasCfg.reglas.find(function(r){ return r.tipo === 'EXTERNO' && r.filtro === 'GENERAL'; });
+      if(gExt) return {ord:parseFloat(gExt.ord)||0, ext:parseFloat(gExt.ext)||0, esExt:true};
       var baseO = parseFloat(tp.pOrd || p.pOrd) || 0;
-      return {ord: baseO, ext: parseFloat(tp.pExt || p.pExt) || baseO, esExt:true, esFog:false};
+      return {ord:baseO, ext:parseFloat(tp.pExt || p.pExt)||baseO, esExt:true};
     }
 
-    var esFog = normTxt(tp.taller || '').indexOf('calder') !== -1 || normTxt(p.n).indexOf('fogon') !== -1;
-    if(esFog) return {ord: parseFloat(st.tarifasCfg.fogonero.ord)||0, ext: parseFloat(st.tarifasCfg.fogonero.ext)||0, esExt:false, esFog:true};
-    return {ord: parseFloat(st.tarifasCfg.interno.ord)||0, ext: parseFloat(st.tarifasCfg.interno.ext)||0, esExt:false, esFog:false};
+    if(esFog){
+      var rFog = st.tarifasCfg.reglas.find(function(r){ return r.filtro === 'FOGONERO'; });
+      if(rFog) return {ord:parseFloat(rFog.ord)||0, ext:parseFloat(rFog.ext)||0, esExt:false};
+    }
+    if(esEnc){
+      var rEnc = st.tarifasCfg.reglas.find(function(r){ return r.filtro === 'ENCARGADO'; });
+      if(rEnc) return {ord:parseFloat(rEnc.ord)||0, ext:parseFloat(rEnc.ext)||0, esExt:false};
+    }
+    var rInt = st.tarifasCfg.reglas.find(function(r){ return r.tipo === 'INTERNO' && r.filtro === 'GENERAL'; });
+    return rInt ? {ord:parseFloat(rInt.ord)||0, ext:parseFloat(rInt.ext)||0, esExt:false} : {ord:0, ext:0, esExt:false};
   };
 
   calcularCosteZona = function(z){
@@ -1307,7 +1324,7 @@ function renderNav(){
     var boxTar = el('div','box no-p');
     boxTar.style.cssText = 'grid-column:1 / -1;border-left:5px solid #16a34a;background:#f0fdf4';
     var rHead = el('div','row');
-    var tit = el('strong','','💶 Configurar Tarifas €/h (Internos, Fogoneros y Externos) ' + (_tarifasOpen ? '▲' : '▼'));
+    var tit = el('strong','','💶 Tarifas €/h Activas (Añadir o Sacar Internos y Externos) ' + (_tarifasOpen ? '▲' : '▼'));
     tit.style.cursor = 'pointer';
     tit.onclick = function(){ _tarifasOpen = !_tarifasOpen; renderSinPush(); };
     rHead.appendChild(tit);
@@ -1317,48 +1334,58 @@ function renderNav(){
       var pBody = el('div');
       pBody.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #86efac;display:flex;flex-direction:column;gap:8px;font-size:12px';
 
-      var rBase = el('div'); rBase.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;align-items:center';
-      [
-        {lbl:'👷 Personal Interno (General)', obj:st.tarifasCfg.interno, bg:'#e0f2fe'},
-        {lbl:'🔥 Fogoneros / Calderas', obj:st.tarifasCfg.fogonero, bg:'#fef3c7'}
-      ].forEach(function(item){
-        var bx = el('div'); bx.style.cssText = 'background:'+item.bg+';padding:6px 10px;border-radius:6px;border:1px solid #cbd5e1;display:flex;gap:6px;align-items:center';
-        var iO = el('input','ext-inp'); iO.type='number'; iO.step='0.5'; iO.value=item.obj.ord||0; iO.style.background='#fff';
-        iO.onchange = function(){ item.obj.ord = parseFloat(this.value)||0; draw(); };
-        var iE = el('input','ext-inp'); iE.type='number'; iE.step='0.5'; iE.value=item.obj.ext||0; iE.style.background='#fff';
-        iE.onchange = function(){ item.obj.ext = parseFloat(this.value)||0; draw(); };
-        bx.append(el('strong','',item.lbl+':'), el('span','','Ord:'), iO, el('span','','Ext:'), iE, el('span','','€/h'));
-        rBase.appendChild(bx);
+      var rAdd = el('div'); rAdd.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+      var sPreset = el('select','area-sel');
+      sPreset.append(
+        new Option('+ Elegir grupo o persona a añadir...', ''),
+        new Option('👷 Grupo: Personal Interno (General)', 'GRP_INT'),
+        new Option('🔥 Grupo: Fogoneros / Calderas', 'GRP_FOG'),
+        new Option('⭐ Grupo: Encargados Internos', 'GRP_ENC'),
+        new Option('🏢 Grupo: Externos (General)', 'GRP_EXT')
+      );
+      st.p.filter(function(p){ return !p.baja; }).forEach(function(p){
+        sPreset.appendChild(new Option((p.ext ? '🏢 ' : '👷 ') + p.n, 'PER_' + p.id));
       });
-      pBody.appendChild(rBase);
 
-      var rAddE = el('div'); rAddE.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
-      var sSelExt = el('select','area-sel');
-      sSelExt.appendChild(el('option','','🏢 Elegir externo/contrata o escribir nombre...'));
-      st.p.filter(function(p){ return !p.baja && p.ext; }).forEach(function(p){ sSelExt.appendChild(el('option','',p.n)); });
-      var iNomE = el('input'); iNomE.placeholder='Empresa o técnico externo...'; iNomE.style.padding='4px';
-      sSelExt.onchange = function(){ if(this.value) iNomE.value = this.value; };
-      var iOrdE = el('input'); iOrdE.type='number'; iOrdE.step='0.5'; iOrdE.placeholder='Ord €/h'; iOrdE.style.width='70px';
-      var iExtE = el('input'); iExtE.type='number'; iExtE.step='0.5'; iExtE.placeholder='Ext €/h'; iExtE.style.width='70px';
-      var bAddE = el('button','btn b2','+ Añadir Tarifa Externa');
-      bAddE.onclick = function(){
-        if(!iNomE.value.trim()) return msg('Indica el nombre de la empresa o técnico externo');
-        st.tarifasCfg.externos.push({id:'te'+Date.now(), nombre:iNomE.value.trim(), ord:parseFloat(iOrdE.value)||0, ext:parseFloat(iExtE.value)||0});
-        draw(); msg('Tarifa externa añadida', true);
+      var iOrdN = el('input'); iOrdN.type='number'; iOrdN.step='0.5'; iOrdN.placeholder='Ord €/h'; iOrdN.style.width='68px';
+      var iExtN = el('input'); iExtN.type='number'; iExtN.step='0.5'; iExtN.placeholder='Ext €/h'; iExtN.style.width='68px';
+      var bAddR = el('button','btn b2','+ Añadir al Cálculo');
+      bAddR.onclick = function(){
+        var val = sPreset.value;
+        if(!val) return msg('Elige un grupo o persona de la lista');
+        var nuevo = null;
+        if(val === 'GRP_INT') nuevo = {id:'r'+Date.now(), tipo:'INTERNO', filtro:'GENERAL', nombre:'👷 Personal Interno (General)'};
+        else if(val === 'GRP_FOG') nuevo = {id:'r'+Date.now(), tipo:'INTERNO', filtro:'FOGONERO', nombre:'🔥 Fogoneros / Calderas'};
+        else if(val === 'GRP_ENC') nuevo = {id:'r'+Date.now(), tipo:'INTERNO', filtro:'ENCARGADO', nombre:'⭐ Encargados Internos'};
+        else if(val === 'GRP_EXT') nuevo = {id:'r'+Date.now(), tipo:'EXTERNO', filtro:'GENERAL', nombre:'🏢 Externos (General)'};
+        else if(val.indexOf('PER_') === 0){
+          var pObj = st.p.find(function(x){ return 'PER_'+x.id === val; });
+          if(pObj) nuevo = {id:'r'+Date.now(), tipo:(pObj.ext?'EXTERNO':'INTERNO'), filtro:'PERSONA', nombre:pObj.n};
+        }
+        if(!nuevo) return;
+        nuevo.ord = parseFloat(iOrdN.value) || 0;
+        nuevo.ext = parseFloat(iExtN.value) || 0;
+        st.tarifasCfg.reglas.push(nuevo);
+        draw(); msg('Añadido al cálculo de costes', true);
       };
-      rAddE.append(sSelExt, iNomE, iOrdE, iExtE, bAddE);
-      pBody.appendChild(rAddE);
+      rAdd.append(sPreset, iOrdN, iExtN, bAddR);
+      pBody.appendChild(rAdd);
 
-      var listE = el('div'); listE.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
-      st.tarifasCfg.externos.forEach(function(te, idx){
-        var ch = el('div'); ch.style.cssText = 'background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:5px';
-        var i1 = el('input','ext-inp'); i1.type='number'; i1.step='0.5'; i1.value=te.ord||0; i1.onchange=function(){te.ord=parseFloat(this.value)||0;draw();};
-        var i2 = el('input','ext-inp'); i2.type='number'; i2.step='0.5'; i2.value=te.ext||0; i2.onchange=function(){te.ext=parseFloat(this.value)||0;draw();};
-        var bX = el('b','',' ×'); bX.style.cssText='cursor:pointer;color:#dc2626'; bX.onclick=function(){st.tarifasCfg.externos.splice(idx,1);draw();};
-        ch.append(el('strong','','🏢 '+te.nombre+':'), el('span','','Ord:'), i1, el('span','','Ext:'), i2, el('span','','€/h'), bX);
-        listE.appendChild(ch);
+      var listR = el('div'); listR.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      if(!st.tarifasCfg.reglas.length) listR.appendChild(el('span','','⚪ Ninguna tarifa activa (coste MO = 0 €). Añade arriba las que quieras calcular.'));
+      st.tarifasCfg.reglas.forEach(function(rg, idx){
+        var esE = rg.tipo === 'EXTERNO';
+        var ch = el('div');
+        ch.style.cssText = 'background:'+(esE?'#fffbeb':'#e0f2fe')+';border:1px solid '+(esE?'#f59e0b':'#38bdf8')+';border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:5px';
+        var i1 = el('input','ext-inp'); i1.type='number'; i1.step='0.5'; i1.value=rg.ord||0; i1.style.background='#fff'; i1.onchange=function(){rg.ord=parseFloat(this.value)||0;draw();};
+        var i2 = el('input','ext-inp'); i2.type='number'; i2.step='0.5'; i2.value=rg.ext||0; i2.style.background='#fff'; i2.onchange=function(){rg.ext=parseFloat(this.value)||0;draw();};
+        var bX = el('b','',' ×'); bX.style.cssText='cursor:pointer;color:#dc2626;font-size:14px'; bX.title='Sacar del cálculo';
+        bX.onclick = function(){ st.tarifasCfg.reglas.splice(idx,1); draw(); msg('Sacado del cálculo', true); };
+        var ico = rg.filtro === 'PERSONA' ? (esE ? '🏢 ' : '👷 ') : '';
+        ch.append(el('strong','',ico + rg.nombre + ':'), el('span','','Ord:'), i1, el('span','','Ext:'), i2, el('span','','€/h'), bX);
+        listR.appendChild(ch);
       });
-      pBody.appendChild(listE);
+      pBody.appendChild(listR);
       boxTar.appendChild(pBody);
     }
 
@@ -1425,6 +1452,8 @@ function renderNav(){
 </script>
 </body>
 </html>
+
+
 
 
 
