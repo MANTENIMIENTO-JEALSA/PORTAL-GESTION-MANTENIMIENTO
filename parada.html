@@ -1510,17 +1510,18 @@ var tarifa = tfObj.ord;
     cont.insertBefore(boxP, cont.children[2] || null);
 
     var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
-    var boxDet = cont.lastElementChild;
-    if(boxDet){
-      boxDet.querySelectorAll('div[style*="border-left: 5px solid rgb(217, 119, 6)"], div[style*="border-left:5px solid #d97706"]').forEach(function(cardE){
-        var stN = cardE.querySelector('strong');
-        if(!stN || cardE.querySelector('.sel-proy-ext')) return;
+       var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+    cont.querySelectorAll('.box').forEach(function(bx){
+      Array.from(bx.children).forEach(function(cardE){
+        var stN = cardE.querySelector ? cardE.querySelector('strong') : null;
+        if(!stN || stN.textContent.indexOf('🏢') !== 0 || cardE.querySelector('.sel-proy-ext')) return;
+
         var nomLimpio = stN.textContent.replace(/^🏢\s*/,'').split('[')[0].split('(')[0].trim();
         var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(nomLimpio); });
         if(!tp) return;
 
         var sPr = el('select','area-sel no-p sel-proy-ext');
-        sPr.style.marginLeft = '8px';
+        sPr.style.cssText = 'margin-left:8px;border:1px solid #7c3aed;background:#faf5ff;color:#5b21b6';
         sPr.appendChild(new Option('🟢 Gasto Normal', 'NORMAL'));
         st.proyectosParada.forEach(function(pr){
           var o = new Option('🟣 ' + pr, pr);
@@ -1538,10 +1539,11 @@ var tarifa = tfObj.ord;
         };
         cardE.firstElementChild.appendChild(sPr);
       });
-    }
+    });
   };
   if(vistaActual === 'RESUMEN_EXT') renderSinPush();
 })();
+
 
 </script>
 </body>
