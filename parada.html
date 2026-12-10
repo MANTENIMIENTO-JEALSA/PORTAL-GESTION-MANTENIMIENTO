@@ -1454,6 +1454,95 @@ var tarifa = tfObj.ord;
   };
   if(vistaActual === 'COSTES' || vistaActual === 'RESUMEN_EXT') renderSinPush();
 })();
+(function(){
+  var _proysOpen = false;
+
+  function initProyectos(){
+    if(!Array.isArray(st.proyectosParada)) st.proyectosParada = ['Proyecto Línea RO80', 'Mejoras Estuchado'];
+  }
+
+  var _renderConGestorProys = renderSinPush;
+  renderSinPush = function(){
+    _renderConGestorProys();
+    if(vistaActual !== 'RESUMEN_EXT') return;
+    initProyectos();
+
+    var cont = document.getElementById('zonas');
+    if(!cont) return;
+
+    var boxP = el('div','box no-p');
+    boxP.style.cssText = 'grid-column:1 / -1;border-left:5px solid #7c3aed;background:#faf5ff';
+    var rHead = el('div','row');
+    var tit = el('strong','','📁 Gestionar Proyectos (' + st.proyectosParada.length + ') ' + (_proysOpen ? '▲' : '▼'));
+    tit.style.cursor = 'pointer';
+    tit.onclick = function(){ _proysOpen = !_proysOpen; renderSinPush(); };
+    rHead.appendChild(tit);
+    boxP.appendChild(rHead);
+
+    if(_proysOpen){
+      var pBody = el('div');
+      pBody.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #ddd6fe;display:flex;flex-direction:column;gap:8px;font-size:12px';
+
+      var rAdd = el('div'); rAdd.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+      var iNom = el('input'); iNom.placeholder = 'Nombre del nuevo proyecto (ej. Reforma L1)...'; iNom.style.cssText = 'flex:1;min-width:200px;padding:5px';
+      var bAdd = el('button','btn b7','+ Crear Proyecto');
+      bAdd.onclick = function(){
+        var v = iNom.value.trim();
+        if(!v) return msg('Escribe un nombre de proyecto');
+        if(st.proyectosParada.indexOf(v) === -1){ st.proyectosParada.push(v); draw(); msg('Proyecto creado', true); }
+      };
+      rAdd.append(iNom, bAdd);
+      pBody.appendChild(rAdd);
+
+      var chips = el('div'); chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      st.proyectosParada.forEach(function(pr, idx){
+        var ch = el('span','');
+        ch.style.cssText = 'background:#fff;border:1px solid #c4b5fd;color:#5b21b6;padding:3px 9px;border-radius:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px';
+        var bX = el('b','',' ×'); bX.style.cssText = 'cursor:pointer;color:#dc2626';
+        bX.onclick = function(){ if(confirm('¿Eliminar proyecto "' + pr + '"?')){ st.proyectosParada.splice(idx, 1); draw(); } };
+        ch.append(el('span','','📁 ' + pr), bX);
+        chips.appendChild(ch);
+      });
+      pBody.appendChild(chips);
+      boxP.appendChild(pBody);
+    }
+
+    cont.insertBefore(boxP, cont.children[2] || null);
+
+    var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+    var boxDet = cont.lastElementChild;
+    if(boxDet){
+      boxDet.querySelectorAll('div[style*="border-left: 5px solid rgb(217, 119, 6)"], div[style*="border-left:5px solid #d97706"]').forEach(function(cardE){
+        var stN = cardE.querySelector('strong');
+        if(!stN || cardE.querySelector('.sel-proy-ext')) return;
+        var nomLimpio = stN.textContent.replace(/^🏢\s*/,'').split('[')[0].split('(')[0].trim();
+        var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(nomLimpio); });
+        if(!tp) return;
+
+        var sPr = el('select','area-sel no-p sel-proy-ext');
+        sPr.style.marginLeft = '8px';
+        sPr.appendChild(new Option('🟢 Gasto Normal', 'NORMAL'));
+        st.proyectosParada.forEach(function(pr){
+          var o = new Option('🟣 ' + pr, pr);
+          if(tp.impTipo === 'PROYECTO' && tp.proyecto === pr) o.selected = true;
+          sPr.appendChild(o);
+        });
+        sPr.onchange = function(){
+          if(this.value === 'NORMAL'){ tp.impTipo = 'NORMAL'; tp.proyecto = ''; }
+          else { tp.impTipo = 'PROYECTO'; tp.proyecto = this.value; }
+          if(usuarioActivo && usuarioActivo.rol !== 'OPERARIO'){
+            fetch(DB_TURNOS, {method:'PUT', body:JSON.stringify(_turnosRawCache)}).catch(function(){});
+          }
+          renderSinPush();
+          msg('Imputación actualizada', true);
+        };
+        cardE.firstElementChild.appendChild(sPr);
+      });
+    }
+  };
+  if(vistaActual === 'RESUMEN_EXT') renderSinPush();
+})();
+
 </script>
 </body>
 </html>
