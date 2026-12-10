@@ -1213,6 +1213,15 @@ function renderApp(){
   };
   renderApp();
 })();
+(function(){
+  var _syncSinPisarForm = sincronizarTodo;
+  sincronizarTodo = function(av){
+    var hayFormAbierto = window._cardFormOpen && Object.keys(window._cardFormOpen).some(function(k){ return !!window._cardFormOpen[k]; });
+    if(!av && hayFormAbierto) return;
+    _syncSinPisarForm(av);
+  };
+})();
+
 </script>
 </body>
 </html>
