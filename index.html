@@ -1221,6 +1221,56 @@ function renderApp(){
     _syncSinPisarForm(av);
   };
 })();
+(function(){
+  var _usrsNubeOk = false, _habiaMasDeUno = false;
+
+  var _syncUsrsSafe = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncUsrsSafe(av);
+    if(Array.isArray(listaUsuarios) && listaUsuarios.length > 1) _habiaMasDeUno = true;
+    _usrsNubeOk = true;
+  };
+
+  var _saveUsrsOrig = saveUsuarios;
+  saveUsuarios = function(){
+    if(!_usrsNubeOk){ msg('⏳ Esperando carga de usuarios...'); return; }
+    if(_habiaMasDeUno && (!Array.isArray(listaUsuarios) || listaUsuarios.length <= 1)){
+      msg('🛡️ Bloqueo de seguridad: no se permite borrar todos los usuarios');
+      return;
+    }
+    if(listaUsuarios.length > 1) _habiaMasDeUno = true;
+    _saveUsrsOrig();
+  };
+
+  var _histConUsrBov = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConUsrBov();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('btnRestUsrBov')) return;
+
+    var bRec = el('button','btn b7','♻️ Buscar y Recuperar Usuarios en Bóveda Firebase');
+    bRec.id = 'btnRestUsrBov';
+    bRec.style.cssText = 'width:100%;margin-bottom:8px;padding:7px';
+    bRec.onclick = function(){
+      fetch(DB_BASE + "boveda_indestructible.json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(bov){
+          if(!bov || typeof bov !== "object") return msg('No hay copias en bóveda');
+          var keys = Object.keys(bov).sort().reverse();
+          var mejor = null;
+          for(var i = 0; i < keys.length; i++){
+            var it = bov[keys[i]];
+            if(it && Array.isArray(it.usuarios) && it.usuarios.length > 1){ mejor = it.usuarios; break; }
+          }
+          if(!mejor) return msg('No había usuarios guardados en bóveda (vuelve a crearlos y quedarán blindados)');
+          listaUsuarios = mejor; _habiaMasDeUno = true; _usrsNubeOk = true;
+          _saveUsrsOrig(); abrirModalHistorial(); msg('✅ Recuperados ' + mejor.length + ' usuarios', true);
+        }).catch(function(){ msg('Error leyendo bóveda'); });
+    };
+    bx.insertBefore(bRec, bx.children[2] || null);
+  };
+})();
 
 </script>
 </body>
