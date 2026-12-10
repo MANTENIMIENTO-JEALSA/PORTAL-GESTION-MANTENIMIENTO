@@ -944,6 +944,242 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  var stPrint = document.createElement('style');
+  stPrint.textContent = '@media print{' +
+    '.no-p,.top-nav,.tabs,.mob-bar,#barCampanas,#cabeceraPrincipal,#barDiasCfg,#barraBusqueda,.box-ocup-print{display:none!important}' +
+    'body.modo-ficha-zona #appMain{display:none!important}' +
+    'body.modo-ficha-zona #fichaZonaPrint{display:block!important;padding:10px}' +
+    '}' +
+    '#fichaZonaPrint{display:none;background:#fff;max-width:820px;margin:0 auto}' +
+    '.recuadro-grande{border:2px solid #334155;border-radius:8px;padding:12px;margin-top:14px;min-height:340px;display:flex;flex-direction:column;justify-content:space-between}' +
+    '.linea-nota{border-bottom:1px dotted #94a3b8;height:28px;margin-top:4px}';
+  document.head.appendChild(stPrint);
+
+  var divFicha = document.createElement('div');
+  divFicha.id = 'fichaZonaPrint';
+  document.body.insertBefore(divFicha, document.body.firstChild);
+
+  window.imprimirFichaIndividualZona = function(z){
+    var ar = AREAS.find(function(a){ return a.id === z.area; });
+    var hrs = 0; if(!z.off) (z.asig||[]).forEach(function(a){ hrs += horasAsignacion(a); });
+    divFicha.innerHTML = '';
+
+    var barTop = el('div','no-p');
+    barTop.style.cssText = 'display:flex;justify-content:space-between;background:#e0f2fe;padding:10px;border-radius:6px;margin-bottom:14px';
+    var bPr = el('button','btn b1','🖨️ Imprimir / Guardar PDF'); bPr.onclick = function(){ window.print(); };
+    var bCl = el('button','btn b4','✕ Volver'); bCl.onclick = function(){ document.body.classList.remove('modo-ficha-zona'); divFicha.style.display = 'none'; document.getElementById('appMain').style.display = 'block'; };
+    barTop.append(el('strong','','Vista Previa Orden de Trabajo: ' + z.n), (function(){ var d=el('div'); d.style.display='flex'; d.style.gap='6px'; d.append(bPr,bCl); return d; })());
+    divFicha.appendChild(barTop);
+
+    var head = el('div');
+    head.style.cssText = 'border-bottom:3px solid #1e3a8a;padding-bottom:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-end';
+    head.innerHTML = '<div><div style="font-size:11px;color:#64748b;font-weight:700">MANTENIMIENTO JEALSA BODIÓN · ORDEN DE PARADA</div><h2 style="margin:2px 0 0;color:#1e3a8a;font-size:20px">' + z.n + '</h2><div style="font-size:12.5px;font-weight:700;color:#334155">Área: ' + (ar?ar.label:z.area) + '</div></div>' +
+      '<div style="text-align:right;font-size:12.5px"><div><b>Fechas:</b> ' + fmtES(z.ini) + ' → ' + fmtES(z.fin) + '</div><div><b>Carga:</b> ' + hrs + 'h</div></div>';
+    divFicha.appendChild(head);
+
+    var tecsTxt = (z.asig||[]).map(function(a){ var p=st.p.find(function(x){return x.id===a.id;}); return p ? (p.n + ' (' + fmtES(a.ini) + '→' + fmtES(a.fin) + ')') : ''; }).filter(Boolean).join(', ');
+    if(tecsTxt){
+      var boxT = el('div'); boxT.style.cssText = 'background:#f1f5f9;padding:7px 10px;border-radius:6px;margin-bottom:10px;font-size:12.5px';
+      boxT.innerHTML = '<b>👷 Personal Asignado:</b> ' + tecsTxt;
+      divFicha.appendChild(boxT);
+    }
+
+    var boxList = el('div');
+    boxList.style.cssText = 'border:1px solid #94a3b8;border-radius:6px;padding:8px 10px';
+    boxList.innerHTML = '<div style="font-weight:800;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:6px;color:#0f172a">📋 TRABAJOS A REALIZAR</div>';
+    if(!z.t || !z.t.length) boxList.appendChild(el('div','','Sin tareas listadas.'));
+    (z.t||[]).forEach(function(t){
+      var row = el('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 2px;border-bottom:1px dashed #cbd5e1;font-size:13px';
+      row.innerHTML = '<span style="width:15px;height:15px;border:2px solid #1e293b;display:inline-block;text-align:center;line-height:14px;font-weight:800;flex-shrink:0">' + (t.ok?'✓':'') + '</span><span>' + t.txt + (t.ext?' <b>[EXTERNA]</b>':'') + '</span>';
+      boxList.appendChild(row);
+    });
+    divFicha.appendChild(boxList);
+
+    var recG = el('div','recuadro-grande');
+    var topRec = el('div');
+    topRec.innerHTML = '<strong>🔩 REPUESTOS UTILIZADOS / OBSERVACIONES DE PARADA:</strong>' + (z.nota ? '<div style="margin-top:4px;font-size:12px;background:#fffbeb;padding:4px">Nota previa: '+z.nota+'</div>' : '');
+    for(var i=0; i<10; i++) topRec.appendChild(el('div','linea-nota'));
+    var botRec = el('div');
+    botRec.style.cssText = 'display:flex;justify-content:space-between;padding-top:12px;font-size:12px;font-weight:700';
+    botRec.innerHTML = '<span>Firma Operario / Contrata: ______________________</span><span>VºBº Encargado: ______________________</span>';
+    recG.append(topRec, botRec);
+    divFicha.appendChild(recG);
+
+    document.getElementById('appMain').style.display = 'none';
+    divFicha.style.display = 'block';
+    document.body.classList.add('modo-ficha-zona');
+    window.scrollTo(0,0);
+    setTimeout(function(){ window.print(); }, 250);
+  };
+  var _renderConTodoParada = renderSinPush;
+  renderSinPush = function(){
+    _renderConTodoParada();
+
+    var tabsBar = document.getElementById('tabsBar');
+    if(tabsBar && !document.getElementById('tabResExt')){
+      var bRes = el('button','tab-btn tab-cost'+(vistaActual==='RESUMEN_EXT'?' active':''),'📊 Resumen y Costes (Ext/Proy)');
+      bRes.id = 'tabResExt';
+      bRes.onclick = function(){ vistaActual = 'RESUMEN_EXT'; renderSinPush(); };
+      tabsBar.appendChild(bRes);
+    }
+
+    if(AREAS.some(function(a){ return a.id === vistaActual; }) || vistaActual === 'PENDIENTES'){
+      var q = document.getElementById('bus').value.toLowerCase();
+      var ocultarAn = document.getElementById('chkOcultar').checked;
+      var zVis = st.z.filter(function(z){
+        if(vistaActual !== 'GENERAL' && vistaActual !== 'PENDIENTES' && z.area !== vistaActual) return false;
+        if(ocultarAn && z.off) return false;
+        var np = z.asig.map(function(a){ var f=st.p.find(function(p){return p.id==a.id;}); return f?f.n:''; }).join('');
+        var nt = z.t.map(function(x){ return x.txt; }).join('');
+        if(q && (z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      document.querySelectorAll('#zonas .card').forEach(function(card, idx){
+        var zObj = zVis[idx];
+        var ctr = card.firstElementChild ? card.firstElementChild.querySelector('.no-p') : null;
+        if(!zObj || !ctr || ctr.querySelector('.btn-edit-z')) return;
+
+        var bEdZ = el('button','btn b6 btn-edit-z','✏️');
+        bEdZ.title = 'Renombrar título de esta zona';
+        bEdZ.onclick = function(){
+          var nn = prompt('Nuevo título para esta zona/máquina:', zObj.n);
+          if(nn && nn.trim()){ zObj.n = nn.trim(); draw(); }
+        };
+
+        var bPrZ = el('button','btn b1','🖨️');
+        bPrZ.title = 'Imprimir orden de trabajo con recuadro grande abajo';
+        bPrZ.onclick = function(){ imprimirFichaIndividualZona(zObj); };
+
+        ctr.insertBefore(bPrZ, ctr.firstChild);
+        ctr.insertBefore(bEdZ, ctr.firstChild);
+      });
+    }
+
+    if(vistaActual === 'CRONOGRAMA'){
+      var wrap = document.querySelector('#zonas .crono-wrap');
+      if(wrap && wrap.children[1]) wrap.children[1].classList.add('box-ocup-print');
+
+      var visCrono = st.p.filter(function(p){
+        var q = document.getElementById('bus').value.toLowerCase();
+        return !p.baja && (_cronoTaller==='GENERAL'||p.area===_cronoTaller) && (!_cronoTec||p.id===_cronoTec) && (!q||p.n.toLowerCase().indexOf(q)!==-1);
+      });
+
+      document.querySelectorAll('table.crono tbody tr').forEach(function(tr, idx){
+        var pObj = visCrono[idx], tdN = tr.querySelector('td.nom-col');
+        if(!pObj || !tdN || tdN.querySelector('.btn-ord-c')) return;
+        var bUp = el('button','btn b5 no-p btn-ord-c','▲'); bUp.style.cssText = 'padding:1px 4px;font-size:9px;margin-right:2px';
+        bUp.onclick = function(){
+          var iA = st.p.findIndex(function(x){return x.id===pObj.id;});
+          if(iA > 0){ var tmp = st.p[iA-1]; st.p[iA-1] = st.p[iA]; st.p[iA] = tmp; renderSinPush(); }
+        };
+        var bDn = el('button','btn b5 no-p','▼'); bDn.style.cssText = 'padding:1px 4px;font-size:9px;margin-right:5px';
+        bDn.onclick = function(){
+          var iA = st.p.findIndex(function(x){return x.id===pObj.id;});
+          if(iA >= 0 && iA < st.p.length-1){ var tmp = st.p[iA+1]; st.p[iA+1] = st.p[iA]; st.p[iA] = tmp; renderSinPush(); }
+        };
+        tdN.insertBefore(bDn, tdN.firstChild);
+        tdN.insertBefore(bUp, tdN.firstChild);
+      });
+    }
+
+    if(vistaActual === 'RESUMEN_EXT'){
+      var cont = document.getElementById('zonas');
+      cont.innerHTML = '';
+      var persTurnos = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+
+      var activosInt = [], activosExt = [];
+      var costeNormal = 0, costeProyTotal = 0, porProyecto = {}, detalleExt = [];
+
+      st.p.forEach(function(p){
+        if(p.baja) return;
+        var tp = persTurnos.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
+        var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+        var hAsig = 0, destinos = [];
+        st.z.forEach(function(z){
+          if(!z.off) (z.asig||[]).forEach(function(a){
+            if(a.id === p.id){
+              var h = horasAsignacion(a); hAsig += h;
+              destinos.push(z.n + ' [' + (AREAS.find(function(ar){return ar.id===z.area;})||{short:z.area}).short + '] (' + fmtES(a.ini) + '→' + fmtES(a.fin) + ' · ' + h + 'h)');
+            }
+          });
+        });
+
+        if(!esExt){
+          activosInt.push({p:p, h:hAsig});
+        } else {
+          activosExt.push({p:p, tp:tp, h:hAsig});
+          var tarifa = parseFloat(tp.pOrd || p.pOrd) || 0;
+          var imp = hAsig * tarifa;
+          var esProy = (tp.impTipo === 'PROYECTO');
+          var nomProy = (tp.proyecto && tp.proyecto.trim()) ? tp.proyecto.trim() : 'Proyecto Sin Nombre';
+          if(esProy){
+            costeProyTotal += imp;
+            if(!porProyecto[nomProy]) porProyecto[nomProy] = {horas:0, euros:0, pers:[]};
+            porProyecto[nomProy].horas += hAsig;
+            porProyecto[nomProy].euros += imp;
+            porProyecto[nomProy].pers.push(p.n);
+          } else {
+            costeNormal += imp;
+          }
+          detalleExt.push({
+            n: p.n, emp: tp.empresa || nombreEmpresa(p), tipo: esProy ? ('🟣 Proyecto: ' + nomProy) : '🟢 Gasto Normal',
+            tarifa: tarifa, h: hAsig, euros: imp, destinos: destinos
+          });
+        }
+      });
+
+      var topBar = el('div','box row'); topBar.style.gridColumn = '1 / -1';
+      var bPrR = el('button','btn b1 no-p','🖨️ Imprimir Resumen y Costes'); bPrR.onclick = function(){ window.print(); };
+      topBar.append(el('strong','','📊 Resumen de Plantilla, Externos y Presupuesto de Parada'), bPrR);
+      cont.appendChild(topBar);
+
+      var kpiWrap = el('div');
+      kpiWrap.style.cssText = 'grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px';
+      [
+        {t:'👷 Plantilla Interna Activa', v:activosInt.length + ' operarios', sub:'Propios / Duales disponibles', col:'#0284c7'},
+        {t:'🏢 Personal Externo Total', v:activosExt.length + ' externos', sub:detalleExt.filter(function(x){return x.h>0;}).length + ' con tareas asignadas', col:'#d97706'},
+        {t:'🟢 Coste Gasto Normal', v:costeNormal.toFixed(2) + ' €', sub:'Mantenimiento ordinario parada', col:'#16a34a'},
+        {t:'🟣 Coste Total Proyectos', v:costeProyTotal.toFixed(2) + ' €', sub:'Presupuesto a solicitar proyectos', col:'#7c3aed'}
+      ].forEach(function(k){
+        var b = el('div','box'); b.style.borderLeft = '5px solid ' + k.col;
+        b.innerHTML = '<div style="font-size:12px;font-weight:700;color:#475569">'+k.t+'</div><div style="font-size:20px;font-weight:800;color:'+k.col+';margin:3px 0">'+k.v+'</div><div style="font-size:11px;color:#64748b">'+k.sub+'</div>';
+        kpiWrap.appendChild(b);
+      });
+      cont.appendChild(kpiWrap);
+
+      var proyKeys = Object.keys(porProyecto);
+      if(proyKeys.length){
+        var boxP = el('div','box'); boxP.style.cssText = 'grid-column:1 / -1;border-left:5px solid #7c3aed;background:#faf5ff';
+        boxP.appendChild(el('strong','','🟣 Desglose por Proyecto (Dinero a Solicitar):'));
+        proyKeys.forEach(function(pk){
+          var it = porProyecto[pk];
+          var r = el('div','row'); r.style.cssText = 'padding:6px 8px;background:#fff;border:1px solid #ddd6fe;border-radius:6px;margin-top:6px;font-size:12.5px';
+          r.innerHTML = '<span><b>📁 ' + pk + '</b> (' + it.pers.join(', ') + ')</span><span class="cost-badge">' + it.horas + 'h · ' + it.euros.toFixed(2) + ' €</span>';
+          boxP.appendChild(r);
+        });
+        cont.appendChild(boxP);
+      }
+
+      var boxDet = el('div','box'); boxDet.style.gridColumn = '1 / -1';
+      boxDet.appendChild(el('strong','','🏢 Ubicación y Coste Detallado de Cada Externo (' + detalleExt.length + '):'));
+      detalleExt.forEach(function(d){
+        var row = el('div');
+        row.style.cssText = 'padding:8px;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:6px;margin-top:6px;background:#fffbeb;font-size:12px';
+        row.innerHTML = '<div class="row"><strong>🏢 ' + d.n + ' (' + d.emp + ')</strong><span><b>' + d.tipo + '</b> · ' + d.h + 'h × ' + d.tarifa + '€/h = <b style="color:#b45309;font-size:13px">' + d.euros.toFixed(2) + ' €</b></span></div>' +
+          '<div style="margin-top:4px;color:#334155">' + (d.destinos.length ? '📍 <b>Ubicación:</b> ' + d.destinos.join(' | ') : '⚪ Sin máquina asignada todavía en esta parada') + '</div>';
+        boxDet.appendChild(row);
+      });
+      cont.appendChild(boxDet);
+    }
+  };
+  renderSinPush();
+})();
+</script>
+</body>
+</html>
 
 </script>
 </body>

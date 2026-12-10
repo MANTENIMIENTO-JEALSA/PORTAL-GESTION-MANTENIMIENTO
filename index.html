@@ -924,6 +924,265 @@ function renderApp(){
   };
   setTimeout(verificarYRestaurarBoveda, 800);
 })();
+(function(){
+  if(TALLERES_LISTA.indexOf('Externos') === -1) TALLERES_LISTA.splice(1, 0, 'Externos');
+  var _editTalleresOpen = false, _editCatsListOpen = false;
+
+  var CATS_CUSTOM = {
+    'RESPONSABLE': {lbl:'👑 Responsable', ico:'👑', ord:0, bg:'#f3e8ff', br:'#a855f7'},
+    'ENCARGADO':   {lbl:'⭐ Encargado',   ico:'⭐', ord:1, bg:'#fef08a', br:'#eab308'},
+    'OFICIAL':     {lbl:'🛠️ Oficial 1ª',  ico:'🛠️', ord:2, bg:'#e0e7ff', br:'#4f46e5'},
+    'MECANICO':    {lbl:'🔧 Mecánico',    ico:'🔧', ord:3, bg:'#f8fafc', br:'#cbd5e1'},
+    'ELECTRICO':   {lbl:'⚡ Eléctrico',   ico:'⚡', ord:4, bg:'#ffedd5', br:'#ea580c'},
+    'DUAL':        {lbl:'🎓 Dual',        ico:'🎓', ord:5, bg:'#bae6fd', br:'#0284c7'},
+    'PRACTICAS':   {lbl:'📚 Prácticas',   ico:'📚', ord:6, bg:'#bbf7d0', br:'#16a34a'},
+    'EXTERNO':     {lbl:'🏢 Externo',     ico:'🏢', ord:7, bg:'#fed7aa', br:'#d97706'}
+  };
+
+  fetch(DB_BASE + "cfg_plantilla_bodion.json?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || typeof d !== 'object') return;
+      if(Array.isArray(d.talleres) && d.talleres.length) TALLERES_LISTA = d.talleres;
+      if(d.cats && typeof d.cats === 'object') CATS_CUSTOM = d.cats;
+      renderApp();
+    }).catch(function(){});
+
+  function guardarCfgPlantilla(){
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return;
+    fetch(DB_BASE + "cfg_plantilla_bodion.json", {
+      method:'PUT',
+      body: JSON.stringify({talleres: TALLERES_LISTA, cats: CATS_CUSTOM})
+    }).catch(function(){});
+  }
+
+  function moverOperarioEnTaller(pObj, dir){
+    var idxAct = pst.personal.findIndex(function(x){ return x.id === pObj.id; });
+    if(idxAct === -1) return;
+    var mismoTal = pst.personal.filter(function(x){ return (x.taller||'Cierre') === (pObj.taller||'Cierre'); });
+    var posEnTal = mismoTal.findIndex(function(x){ return x.id === pObj.id; });
+    var posDest = posEnTal + dir;
+    if(posDest < 0 || posDest >= mismoTal.length) return;
+    var otro = mismoTal[posDest];
+    var idxOtro = pst.personal.findIndex(function(x){ return x.id === otro.id; });
+    pushUndoT();
+    pst.personal[idxAct] = otro;
+    pst.personal[idxOtro] = pObj;
+    guardarTurnosNube();
+    renderApp();
+  }
+  function getCatCustom(p){
+    if(p.cat && CATS_CUSTOM[p.cat]) return p.cat;
+    if(p.rol === 'RESPONSABLE') return 'RESPONSABLE';
+    if(p.rol === 'ENCARGADO') return 'ENCARGADO';
+    if(p.tipo === 'EXT') return 'EXTERNO';
+    if(p.tipo === 'DUAL') return 'DUAL';
+    return 'MECANICO';
+  }
+
+  function setCatCustom(p, ck){
+    p.cat = ck;
+    p.rol = (ck === 'RESPONSABLE') ? 'RESPONSABLE' : (ck === 'ENCARGADO' ? 'ENCARGADO' : 'OPERARIO');
+    p.tipo = (ck === 'EXTERNO') ? 'EXT' : ((ck === 'DUAL' || ck === 'PRACTICAS') ? 'DUAL' : 'PROPIO');
+  }
+
+  var _plantillaMaster = renderTurnos;
+  renderTurnos = function(root){
+    _plantillaMaster(root);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      root.querySelectorAll('.fila-tec strong').forEach(function(st){
+        var nomL = st.textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢]\s*/,'').replace(/\s*\[(EXT|DUAL)\]/g,'').trim();
+        var pObj = pst.personal.find(function(x){ return x.n === nomL; });
+        if(!pObj) return;
+        var info = CATS_CUSTOM[getCatCustom(pObj)] || CATS_CUSTOM['MECANICO'];
+        st.textContent = info.ico + ' ' + pObj.n;
+        st.parentNode.style.background = info.bg;
+        st.parentNode.style.borderLeft = '4px solid ' + info.br;
+      });
+      return;
+    }
+
+    if(subVistaTurnos !== 'PLANTILLA') return;
+    while(root.children.length > 2) root.removeChild(root.lastChild);
+
+    var barTools = el('div','box no-p');
+    barTools.style.cssText = 'border-left:5px solid #0284c7;margin-bottom:10px';
+    var rBtns = el('div','row');
+    rBtns.appendChild(el('strong','','⚙️ Configuración de Plantilla, Talleres y Categorías:'));
+    var grpB = el('div'); grpB.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+
+    var bTal = el('button','btn b8', _editTalleresOpen ? '🏭 Ocultar Talleres ▲' : '🏭 Gestionar Talleres ▼');
+    bTal.onclick = function(){ _editTalleresOpen = !_editTalleresOpen; renderApp(); };
+    var bCat = el('button','btn b7', _editCatsListOpen ? '🏷️ Ocultar Categorías ▲' : '🏷️ Editar Categorías y Colores ▼');
+    bCat.onclick = function(){ _editCatsListOpen = !_editCatsListOpen; renderApp(); };
+    grpB.append(bTal, bCat);
+    rBtns.appendChild(grpB);
+    barTools.appendChild(rBtns);
+
+    if(_editTalleresOpen){
+      var pT = el('div');
+      pT.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px';
+      TALLERES_LISTA.forEach(function(tal, idx){
+        if(tal === 'Guardia Emergencias') return;
+        var chip = el('span','');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:3px 8px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:12px;font-weight:700';
+        var bRen = el('span','', '✏️ ' + tal); bRen.style.cursor = 'pointer';
+        bRen.onclick = function(){
+          var nn = prompt('Renombrar taller "' + tal + '":', tal);
+          if(!nn || !nn.trim() || nn.trim() === tal) return;
+          pushUndoT();
+          pst.personal.forEach(function(p){ if(p.taller === tal) p.taller = nn.trim(); });
+          TALLERES_LISTA[idx] = nn.trim();
+          guardarCfgPlantilla(); guardarTurnosNube(); renderApp();
+        };
+        chip.appendChild(bRen);
+        if(tal !== 'Cierre' && tal !== 'Responsables' && tal !== 'Externos'){
+          var bDel = el('b','', ' ×'); bDel.style.cssText = 'cursor:pointer;color:#dc2626';
+          bDel.onclick = function(){
+            if(!confirm('¿Eliminar taller "' + tal + '"? Sus operarios pasarán a Cierre.')) return;
+            pushUndoT();
+            pst.personal.forEach(function(p){ if(p.taller === tal) p.taller = 'Cierre'; });
+            TALLERES_LISTA.splice(idx, 1);
+            guardarCfgPlantilla(); guardarTurnosNube(); renderApp();
+          };
+          chip.appendChild(bDel);
+        }
+        pT.appendChild(chip);
+      });
+      var iNT = el('input','inp-sm'); iNT.placeholder = 'Nuevo taller...';
+      var bAT = el('button','btn b2','+ Crear Taller');
+      bAT.onclick = function(){
+        if(!iNT.value.trim()) return;
+        if(TALLERES_LISTA.indexOf(iNT.value.trim()) !== -1) return msg('Ya existe ese taller');
+        TALLERES_LISTA.push(iNT.value.trim());
+        guardarCfgPlantilla(); renderApp(); msg('Taller añadido', true);
+      };
+      pT.append(iNT, bAT);
+      barTools.appendChild(pT);
+    }
+
+    if(_editCatsListOpen){
+      var pC = el('div');
+      pC.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:flex;flex-direction:column;gap:5px;font-size:12px';
+      Object.keys(CATS_CUSTOM).forEach(function(k){
+        var c = CATS_CUSTOM[k];
+        var r = el('div'); r.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+        var iCol = el('input'); iCol.type = 'color'; iCol.value = c.bg;
+        iCol.onchange = function(){ c.bg = this.value; guardarCfgPlantilla(); renderApp(); };
+        var iNom = el('input','inp-sm'); iNom.value = c.lbl; iNom.style.width = '180px';
+        iNom.onchange = function(){ c.lbl = this.value; c.ico = this.value.split(' ')[0] || '🔧'; guardarCfgPlantilla(); renderApp(); };
+        r.append(iCol, iNom);
+        if(['RESPONSABLE','ENCARGADO','MECANICO','EXTERNO'].indexOf(k) === -1){
+          var bD = el('button','btn b4','🗑️'); bD.style.padding = '2px 6px';
+          bD.onclick = function(){ delete CATS_CUSTOM[k]; guardarCfgPlantilla(); renderApp(); };
+          r.appendChild(bD);
+        }
+        pC.appendChild(r);
+      });
+      var rNC = el('div'); rNC.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:4px';
+      var icN = el('input'); icN.type = 'color'; icN.value = '#e0f2fe';
+      var inN = el('input','inp-sm'); inN.placeholder = 'Nueva categoría (ej. 🔩 Soldador)...';
+      var bAC = el('button','btn b2','+ Añadir Categoría');
+      bAC.onclick = function(){
+        if(!inN.value.trim()) return;
+        var key = 'CAT_' + Date.now();
+        CATS_CUSTOM[key] = {lbl:inN.value.trim(), ico:inN.value.trim().split(' ')[0]||'🔧', ord:4, bg:icN.value, br:'#0284c7'};
+        guardarCfgPlantilla(); renderApp(); msg('Categoría creada', true);
+      };
+      rNC.append(icN, inN, bAC);
+      pC.appendChild(rNC);
+      barTools.appendChild(pC);
+    }
+    root.appendChild(barTools);
+    var grid = el('div','grid');
+    TALLERES_LISTA.forEach(function(tal){
+      if(tal === 'Guardia Emergencias') return;
+      var pers = pst.personal.filter(function(p){ return (p.taller||'Cierre') === tal; });
+      var card = el('div','card');
+      card.style.borderTop = tal === 'Externos' ? '4px solid #d97706' : '4px solid #0284c7';
+      card.appendChild(el('strong','', (tal==='Externos'?'🏢 ':'🏭 ') + tal + ' (' + pers.length + ')'));
+
+      var rA = el('div'); rA.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap';
+      var iN = el('input','inp-sm'); iN.placeholder = 'Nuevo en ' + tal + '...'; iN.style.flex = '1';
+      var sCatA = el('select','inp-sm');
+      Object.keys(CATS_CUSTOM).forEach(function(k){
+        var o = new Option(CATS_CUSTOM[k].lbl, k);
+        if(tal === 'Externos' && k === 'EXTERNO') o.selected = true;
+        sCatA.appendChild(o);
+      });
+      var bA = el('button','btn b2','+');
+      bA.onclick = function(){
+        if(!iN.value.trim()) return;
+        pushUndoT();
+        var nid = 't' + Date.now();
+        var nuevo = {id:nid, n:iN.value.trim(), taller:tal, vacTot:22, libTot:10, bajas:[], impTipo:'NORMAL', proyecto:'', empresa:'', pOrd:0, pExt:0};
+        setCatCustom(nuevo, sCatA.value);
+        if(nuevo.tipo !== 'PROPIO'){ nuevo.vacTot = 0; nuevo.libTot = 0; }
+        pst.personal.push(nuevo);
+        pst.semanas.forEach(function(s){ s.asig[nid] = nuevo.tipo==='EXT' ? '' : 'M'; });
+        guardarTurnosNube(); renderApp(); msg('Añadido a ' + tal, true);
+      };
+      rA.append(iN, sCatA, bA);
+      card.appendChild(rA);
+
+      pers.forEach(function(p, pIdx){
+        var ck = getCatCustom(p), info = CATS_CUSTOM[ck] || CATS_CUSTOM['MECANICO'];
+        var f = el('div','fila-tec');
+        f.style.cssText = 'flex-direction:column;align-items:stretch;gap:4px;background:' + info.bg + ';border-left:4px solid ' + info.br;
+
+        var topR = el('div','row');
+        var izqN = el('div'); izqN.style.cssText = 'display:flex;align-items:center;gap:4px';
+        var bUp = el('button','btn b5','▲'); bUp.style.cssText = 'padding:1px 5px;font-size:10px'; bUp.disabled = (pIdx === 0);
+        bUp.onclick = function(){ moverOperarioEnTaller(p, -1); };
+        var bDn = el('button','btn b5','▼'); bDn.style.cssText = 'padding:1px 5px;font-size:10px'; bDn.disabled = (pIdx === pers.length - 1);
+        bDn.onclick = function(){ moverOperarioEnTaller(p, 1); };
+        izqN.append(bUp, bDn, el('strong','', info.ico + ' ' + p.n));
+
+        var derC = el('div'); derC.style.cssText = 'display:flex;gap:3px;align-items:center;flex-wrap:wrap';
+        var sCat = el('select','inp-sm'); sCat.style.fontSize = '11px';
+        Object.keys(CATS_CUSTOM).forEach(function(k){ var o = new Option(CATS_CUSTOM[k].lbl, k); if(k === ck) o.selected = true; sCat.appendChild(o); });
+        sCat.onchange = function(){ pushUndoT(); setCatCustom(p, this.value); guardarTurnosNube(); renderApp(); };
+
+        var sTal = el('select','inp-sm'); sTal.style.fontSize = '11px';
+        TALLERES_LISTA.forEach(function(t){ if(t !== 'Guardia Emergencias'){ var o = new Option(t, t); if(t === tal) o.selected = true; sTal.appendChild(o); } });
+        sTal.onchange = function(){ pushUndoT(); p.taller = this.value; guardarTurnosNube(); renderApp(); };
+
+        var bDel = el('button','btn b4','🗑️'); bDel.style.padding = '2px 6px';
+        bDel.onclick = function(){ if(confirm('¿Eliminar a ' + p.n + '?')){ pushUndoT(); pst.personal = pst.personal.filter(function(x){ return x.id !== p.id; }); guardarTurnosNube(); renderApp(); } };
+        derC.append(sCat, sTal, bDel);
+        topR.append(izqN, derC);
+        f.appendChild(topR);
+
+        if(p.tipo === 'EXT' || tal === 'Externos'){
+          var extBar = el('div');
+          extBar.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding-top:4px;border-top:1px dashed rgba(0,0,0,0.15);font-size:11px';
+          var iEmp = el('input','inp-sm'); iEmp.placeholder = 'Empresa...'; iEmp.style.width = '85px'; iEmp.value = p.empresa || '';
+          iEmp.onchange = function(){ pushUndoT(); p.empresa = this.value.trim(); guardarTurnosNube(); };
+
+          var sImp = el('select','inp-sm');
+          sImp.append(new Option('🟢 Gasto Normal', 'NORMAL'), new Option('🟣 Proyecto', 'PROYECTO'));
+          sImp.value = p.impTipo || 'NORMAL';
+          sImp.onchange = function(){ pushUndoT(); p.impTipo = this.value; guardarTurnosNube(); renderApp(); };
+
+          var iProy = el('input','inp-sm'); iProy.placeholder = 'Nombre proyecto...'; iProy.style.width = '110px'; iProy.value = p.proyecto || '';
+          iProy.style.display = (p.impTipo === 'PROYECTO') ? 'inline-block' : 'none';
+          iProy.onchange = function(){ pushUndoT(); p.proyecto = this.value.trim(); guardarTurnosNube(); };
+
+          var iTar = el('input','inp-num'); iTar.type = 'number'; iTar.step = '0.5'; iTar.placeholder = '€/h'; iTar.value = p.pOrd || 0;
+          iTar.onchange = function(){ pushUndoT(); p.pOrd = parseFloat(this.value) || 0; guardarTurnosNube(); };
+
+          extBar.append(iEmp, sImp, iProy, el('span','','€/h:'), iTar);
+          f.appendChild(extBar);
+        }
+        card.appendChild(f);
+      });
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  };
+  renderApp();
+})();
 
 </script>
 </body>
