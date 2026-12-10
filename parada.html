@@ -1246,9 +1246,187 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  var _tarifasOpen = false;
+
+  function initTarifasCfg(){
+    if(!st.tarifasCfg || typeof st.tarifasCfg !== 'object'){
+      st.tarifasCfg = {
+        interno: {ord: 25, ext: 35},
+        fogonero: {ord: 28, ext: 38},
+        externos: []
+      };
+    }
+    if(!Array.isArray(st.tarifasCfg.externos)) st.tarifasCfg.externos = [];
+  }
+
+  window.getTarifaPersona = function(p){
+    initTarifasCfg();
+    var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+    var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
+    var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+
+    if(esExt){
+      var emp = (tp.empresa || p.n || '').trim();
+      var itemE = st.tarifasCfg.externos.find(function(x){
+        return normTxt(x.nombre) === normTxt(p.n) || (emp && normTxt(x.nombre) === normTxt(emp));
+      });
+      if(itemE) return {ord: parseFloat(itemE.ord)||0, ext: parseFloat(itemE.ext)||0, esExt:true, esFog:false};
+      var baseO = parseFloat(tp.pOrd || p.pOrd) || 0;
+      return {ord: baseO, ext: parseFloat(tp.pExt || p.pExt) || baseO, esExt:true, esFog:false};
+    }
+
+    var esFog = normTxt(tp.taller || '').indexOf('calder') !== -1 || normTxt(p.n).indexOf('fogon') !== -1;
+    if(esFog) return {ord: parseFloat(st.tarifasCfg.fogonero.ord)||0, ext: parseFloat(st.tarifasCfg.fogonero.ext)||0, esExt:false, esFog:true};
+    return {ord: parseFloat(st.tarifasCfg.interno.ord)||0, ext: parseFloat(st.tarifasCfg.interno.ext)||0, esExt:false, esFog:false};
+  };
+
+  calcularCosteZona = function(z){
+    var totalMO = 0, moInt = 0, moExt = 0, totalExtra = 0;
+    if(z.off) return {total:0, totalMO:0, moInt:0, moExt:0, totalExtra:0};
+    (z.asig || []).forEach(function(a){
+      var p = st.p.find(function(x){ return x.id == a.id; });
+      if(!p) return;
+      var dh = desgloseHorasAsig(a), tf = getTarifaPersona(p);
+      var imp = (dh.ord * tf.ord) + (dh.ext * tf.ext);
+      totalMO += imp;
+      if(tf.esExt) moExt += imp; else moInt += imp;
+    });
+    (z.cExtra || []).forEach(function(ce){ totalExtra += (parseFloat(ce.imp) || 0); });
+    return {total: totalMO + totalExtra, totalMO: totalMO, moInt: moInt, moExt: moExt, totalExtra: totalExtra};
+  };
+  var _renderConCostesYTarifas = renderSinPush;
+  renderSinPush = function(){
+    _renderConCostesYTarifas();
+    if(vistaActual !== 'COSTES' && vistaActual !== 'RESUMEN_EXT') return;
+    initTarifasCfg();
+
+    var cont = document.getElementById('zonas');
+    if(!cont) return;
+
+    var boxTar = el('div','box no-p');
+    boxTar.style.cssText = 'grid-column:1 / -1;border-left:5px solid #16a34a;background:#f0fdf4';
+    var rHead = el('div','row');
+    var tit = el('strong','','💶 Configurar Tarifas €/h (Internos, Fogoneros y Externos) ' + (_tarifasOpen ? '▲' : '▼'));
+    tit.style.cursor = 'pointer';
+    tit.onclick = function(){ _tarifasOpen = !_tarifasOpen; renderSinPush(); };
+    rHead.appendChild(tit);
+    boxTar.appendChild(rHead);
+
+    if(_tarifasOpen){
+      var pBody = el('div');
+      pBody.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #86efac;display:flex;flex-direction:column;gap:8px;font-size:12px';
+
+      var rBase = el('div'); rBase.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;align-items:center';
+      [
+        {lbl:'👷 Personal Interno (General)', obj:st.tarifasCfg.interno, bg:'#e0f2fe'},
+        {lbl:'🔥 Fogoneros / Calderas', obj:st.tarifasCfg.fogonero, bg:'#fef3c7'}
+      ].forEach(function(item){
+        var bx = el('div'); bx.style.cssText = 'background:'+item.bg+';padding:6px 10px;border-radius:6px;border:1px solid #cbd5e1;display:flex;gap:6px;align-items:center';
+        var iO = el('input','ext-inp'); iO.type='number'; iO.step='0.5'; iO.value=item.obj.ord||0; iO.style.background='#fff';
+        iO.onchange = function(){ item.obj.ord = parseFloat(this.value)||0; draw(); };
+        var iE = el('input','ext-inp'); iE.type='number'; iE.step='0.5'; iE.value=item.obj.ext||0; iE.style.background='#fff';
+        iE.onchange = function(){ item.obj.ext = parseFloat(this.value)||0; draw(); };
+        bx.append(el('strong','',item.lbl+':'), el('span','','Ord:'), iO, el('span','','Ext:'), iE, el('span','','€/h'));
+        rBase.appendChild(bx);
+      });
+      pBody.appendChild(rBase);
+
+      var rAddE = el('div'); rAddE.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+      var sSelExt = el('select','area-sel');
+      sSelExt.appendChild(el('option','','🏢 Elegir externo/contrata o escribir nombre...'));
+      st.p.filter(function(p){ return !p.baja && p.ext; }).forEach(function(p){ sSelExt.appendChild(el('option','',p.n)); });
+      var iNomE = el('input'); iNomE.placeholder='Empresa o técnico externo...'; iNomE.style.padding='4px';
+      sSelExt.onchange = function(){ if(this.value) iNomE.value = this.value; };
+      var iOrdE = el('input'); iOrdE.type='number'; iOrdE.step='0.5'; iOrdE.placeholder='Ord €/h'; iOrdE.style.width='70px';
+      var iExtE = el('input'); iExtE.type='number'; iExtE.step='0.5'; iExtE.placeholder='Ext €/h'; iExtE.style.width='70px';
+      var bAddE = el('button','btn b2','+ Añadir Tarifa Externa');
+      bAddE.onclick = function(){
+        if(!iNomE.value.trim()) return msg('Indica el nombre de la empresa o técnico externo');
+        st.tarifasCfg.externos.push({id:'te'+Date.now(), nombre:iNomE.value.trim(), ord:parseFloat(iOrdE.value)||0, ext:parseFloat(iExtE.value)||0});
+        draw(); msg('Tarifa externa añadida', true);
+      };
+      rAddE.append(sSelExt, iNomE, iOrdE, iExtE, bAddE);
+      pBody.appendChild(rAddE);
+
+      var listE = el('div'); listE.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      st.tarifasCfg.externos.forEach(function(te, idx){
+        var ch = el('div'); ch.style.cssText = 'background:#fffbeb;border:1px solid #f59e0b;border-radius:6px;padding:4px 8px;display:flex;align-items:center;gap:5px';
+        var i1 = el('input','ext-inp'); i1.type='number'; i1.step='0.5'; i1.value=te.ord||0; i1.onchange=function(){te.ord=parseFloat(this.value)||0;draw();};
+        var i2 = el('input','ext-inp'); i2.type='number'; i2.step='0.5'; i2.value=te.ext||0; i2.onchange=function(){te.ext=parseFloat(this.value)||0;draw();};
+        var bX = el('b','',' ×'); bX.style.cssText='cursor:pointer;color:#dc2626'; bX.onclick=function(){st.tarifasCfg.externos.splice(idx,1);draw();};
+        ch.append(el('strong','','🏢 '+te.nombre+':'), el('span','','Ord:'), i1, el('span','','Ext:'), i2, el('span','','€/h'), bX);
+        listE.appendChild(ch);
+      });
+      pBody.appendChild(listE);
+      boxTar.appendChild(pBody);
+    }
+
+    if(vistaActual === 'COSTES'){
+      cont.innerHTML = '';
+      cont.appendChild(boxTar);
+
+      var totG = 0, totInt = 0, totExt = 0, totPres = 0;
+      st.z.forEach(function(z){ var c = calcularCosteZona(z); totG += c.total; totInt += c.moInt; totExt += c.moExt; totPres += c.totalExtra; });
+
+      var resBar = el('div');
+      resBar.style.cssText = 'grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px';
+      [
+        {t:'💰 COSTE TOTAL PARADA', v:totG.toFixed(2)+' €', col:'#5b21b6'},
+        {t:'👷 Mano de Obra Interna', v:totInt.toFixed(2)+' €', col:'#0284c7'},
+        {t:'🏢 Mano de Obra Externa', v:totExt.toFixed(2)+' €', col:'#d97706'},
+        {t:'📄 Presupuestos / Materiales', v:totPres.toFixed(2)+' €', col:'#0f766e'}
+      ].forEach(function(k){
+        var b = el('div','box'); b.style.borderLeft = '5px solid ' + k.col;
+        b.innerHTML = '<div style="font-size:11.5px;font-weight:700;color:#475569">'+k.t+'</div><div style="font-size:19px;font-weight:800;color:'+k.col+'">'+k.v+'</div>';
+        resBar.appendChild(b);
+      });
+      cont.appendChild(resBar);
+
+      st.z.forEach(function(z){
+        if(z.off) return;
+        var cz = calcularCosteZona(z), card = el('div','card');
+        var rTop = el('div','row');
+        rTop.append(el('strong','',z.n), el('span','cost-badge',cz.total.toFixed(2)+' €'));
+        card.appendChild(rTop);
+
+        var des = el('div'); des.style.cssText = 'font-size:11.5px;color:#475569;display:flex;gap:10px;flex-wrap:wrap';
+        des.innerHTML = '<span>👷 Int: <b>'+cz.moInt.toFixed(2)+'€</b></span><span>🏢 Ext: <b>'+cz.moExt.toFixed(2)+'€</b></span><span>📄 Presup: <b>'+cz.totalExtra.toFixed(2)+'€</b></span>';
+        card.appendChild(des);
+
+        (z.cExtra || []).forEach(function(ce, cIdx){
+          var rCe = el('div','row'); rCe.style.cssText = 'font-size:11.5px;background:#f8fafc;padding:3px 6px;border-radius:4px;border:1px solid #e2e8f0';
+          var bDel = el('b','no-p','×'); bDel.style.cssText='cursor:pointer;color:#dc2626';
+          bDel.onclick = function(){ z.cExtra.splice(cIdx, 1); draw(); };
+          rCe.append(el('span','','📄 ' + ce.concepto + ': ' + (parseFloat(ce.imp)||0).toFixed(2) + ' €'), bDel);
+          card.appendChild(rCe);
+        });
+
+        var rAddP = el('div','no-p'); rAddP.style.cssText = 'display:flex;gap:4px;margin-top:4px';
+        var iCon = el('input'); iCon.placeholder='Presupuesto / material...'; iCon.style.cssText='flex:1;padding:3px;font-size:11.5px';
+        var iImp = el('input'); iImp.type='number'; iImp.step='0.01'; iImp.placeholder='€'; iImp.style.cssText='width:68px;padding:3px;font-size:11.5px';
+        var bAdP = el('button','btn b7','+ €');
+        bAdP.onclick = function(){
+          if(!iCon.value.trim() || !iImp.value) return;
+          if(!Array.isArray(z.cExtra)) z.cExtra = [];
+          z.cExtra.push({id:'ce'+Date.now(), concepto:iCon.value.trim(), imp:parseFloat(iImp.value)||0});
+          draw();
+        };
+        rAddP.append(iCon, iImp, bAdP);
+        card.appendChild(rAddP);
+        cont.appendChild(card);
+      });
+    } else {
+      cont.insertBefore(boxTar, cont.children[1] || null);
+    }
+  };
+  if(vistaActual === 'COSTES' || vistaActual === 'RESUMEN_EXT') renderSinPush();
+})();
 </script>
 </body>
 </html>
+
+
 
 
 
