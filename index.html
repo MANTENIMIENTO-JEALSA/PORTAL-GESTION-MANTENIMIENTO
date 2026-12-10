@@ -874,6 +874,57 @@ function renderApp(){
   sincronizarTodo(false);
   setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus')) sincronizarTodo(false); }, 15000);
 })();
+(function(){
+  var _maxPersNube = 0;
+
+  var _guardBlindado = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 40){
+      msg('🛡️ Bloqueo de seguridad: plantilla incompleta, no se sobrescribe la nube');
+      return;
+    }
+    if(_maxPersNube >= 40 && (_maxPersNube - pst.personal.length) > 3){
+      msg('🛡️ Bloqueo de seguridad: no se permite borrar más de 3 operarios de golpe');
+      return;
+    }
+    _maxPersNube = Math.max(_maxPersNube, pst.personal.length);
+    _guardBlindado();
+  };
+
+  function verificarYRestaurarBoveda(){
+    if(pst && Array.isArray(pst.personal) && pst.personal.length >= 40){
+      _maxPersNube = Math.max(_maxPersNube, pst.personal.length);
+      return;
+    }
+    fetch(DB_BASE + "boveda_indestructible.json?t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(bov){
+        if(!bov || typeof bov !== "object") return;
+        var keys = Object.keys(bov).sort().reverse();
+        for(var i = 0; i < keys.length; i++){
+          var it = bov[keys[i]];
+          if(it && it.pst && Array.isArray(it.pst.personal) && it.pst.personal.length >= 40){
+            pst = it.pst;
+            normalizarPst();
+            _maxPersNube = pst.personal.length;
+            _lastTurnosStr = JSON.stringify(pst);
+            _nubeLista = true;
+            fetch(DB_BASE + "turnos2027.json", {method:"PUT", body:_lastTurnosStr})
+              .then(function(){ renderApp(); msg('✅ Restaurados ' + pst.personal.length + ' operarios desde Bóveda', true); });
+            break;
+          }
+        }
+      }).catch(function(){});
+  }
+
+  var _syncConCheckBov = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConCheckBov(av);
+    setTimeout(verificarYRestaurarBoveda, 600);
+  };
+  setTimeout(verificarYRestaurarBoveda, 800);
+})();
+
 </script>
 </body>
 </html>
