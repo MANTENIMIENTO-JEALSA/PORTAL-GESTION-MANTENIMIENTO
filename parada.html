@@ -216,7 +216,8 @@ function aplicarPlantillaUnicaDesdeTurnos(){
     nuevaP.push({
       id: idReal,
       n: tp.n,
-      area: mapAreaUnificada(tp.taller),
+      area: mapAreaUnificada((tp.taller === 'Externos' && tp.tallerDestino) ? tp.tallerDestino : tp.taller),
+
       ext: (tp.tipo === 'EXT' || tp.cat === 'EXTERNO'),
       pOrd: ant ? (ant.pOrd || 0) : 0,
       pExt: ant ? (ant.pExt || 0) : 0,
@@ -1125,7 +1126,8 @@ function renderNav(){
             costeNormal += imp;
           }
           detalleExt.push({
-            n: p.n, emp: tp.empresa || nombreEmpresa(p), tipo: esProy ? ('🟣 Proyecto: ' + nomProy) : '🟢 Gasto Normal',
+            n: p.n + (tp.tallerDestino ? ' [📍 ' + tp.tallerDestino + ']' : ''), emp: tp.empresa || nombreEmpresa(p), tipo: esProy ? ('🟣 Proyecto: ' + nomProy) : '🟢 Gasto Normal',
+
             tarifa: tarifa, h: hAsig, euros: imp, destinos: destinos
           });
         }
