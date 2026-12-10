@@ -1116,10 +1116,15 @@ function renderNav(){
         if(!esExt){
           activosInt.push({p:p, h:hAsig});
           hIntTot += hAsig;
+var tfInt = (typeof window.getTarifaPersona === 'function') ? window.getTarifaPersona(p) : {ord:0};
+costeNormal += (hAsig * tfInt.ord);
+
         } else {
           activosExt.push({p:p, tp:tp, h:hAsig});
           hExtOrdTot += hAsig;
-          var tarifa = parseFloat(tp.pOrd || p.pOrd) || 0;
+          var tfObj = (typeof window.getTarifaPersona === 'function') ? window.getTarifaPersona(p) : {ord: parseFloat(tp.pOrd || p.pOrd) || 0};
+var tarifa = tfObj.ord;
+
           var imp = hAsig * tarifa;
           var esProy = (tp.impTipo === 'PROYECTO');
           var nomProy = (tp.proyecto && tp.proyecto.trim()) ? tp.proyecto.trim() : 'Proyecto Sin Nombre';
