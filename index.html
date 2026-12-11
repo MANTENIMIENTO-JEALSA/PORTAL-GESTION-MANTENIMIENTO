@@ -1271,10 +1271,138 @@ function renderApp(){
     bx.insertBefore(bRec, bx.children[2] || null);
   };
 })();
+(function(){
+  var _proxAusOpen = false, _proxAusSems = 2, _verV = true, _verL = true, _verB = true;
 
+  var _evConExtDiario = evaluarSemana;
+  evaluarSemana = function(sem, listaT, filtroTip){
+    var res = _evConExtDiario(sem, listaT, filtroTip);
+    res.efectivos.M = []; res.efectivos.T = []; res.efectivos.N = []; res.efectivos.JP = []; res.efectivos.ausentes = [];
+
+    pst.personal.forEach(function(p){
+      var esExt = (p.tipo === 'EXT' || p.taller === 'Externos');
+      var talEfectivo = esExt ? (p.tallerDiario || '') : (p.taller || (p.rol === 'RESPONSABLE' ? 'Responsables' : 'Cierre'));
+      if(!talEfectivo || listaT.indexOf(talEfectivo) === -1) return;
+      if(filtroTip === 'PROPIOS' && esExt) return;
+      if(filtroTip === 'EXTERNOS' && !esExt) return;
+
+      var cod = sem.asig[p.id] || '', est = estadoPersonaEnSemana(p, sem);
+      if(est.tipo === 'BAJA' || est.tipo === 'V' || est.tipo === 'L'){
+        res.efectivos.ausentes.push({p:p, cod:cod, est:est, tal:talEfectivo, tip:esExt?'EXT':'PROPIO'});
+        return;
+      }
+      var info = {p:p, cod:cod, est:est, tal:talEfectivo, tip:esExt?'EXT':'PROPIO', puesto:(sem.puestos && sem.puestos[p.id])||''};
+      if(cod.indexOf('M') === 0) res.efectivos.M.push(info);
+      else if(cod.indexOf('T') === 0) res.efectivos.T.push(info);
+      else if(cod.indexOf('N') === 0) res.efectivos.N.push(info);
+      else if(cod.indexOf('JP') === 0) res.efectivos.JP.push(info);
+    });
+    return res;
+  };
+  var _renderTurnosPro = renderTurnos;
+  renderTurnos = function(root){
+    _renderTurnosPro(root);
+
+    var barAus = el('div','box no-p');
+    barAus.style.cssText = 'border-left:5px solid #d97706;background:#fffbeb;margin-bottom:8px';
+    var rTopA = el('div','row');
+    var leftA = el('div'); leftA.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    var titA = el('strong','','🔔 Próximas Ausencias (' + _proxAusSems + ' sem.) ' + (_proxAusOpen ? '▲' : '▼'));
+    titA.style.cursor = 'pointer';
+    titA.onclick = function(){ _proxAusOpen = !_proxAusOpen; renderApp(); };
+    leftA.appendChild(titA);
+
+    var sSems = el('select','inp-sm');
+    [1,2,3,4,8].forEach(function(n){ var o=new Option(n+' sem.',n); if(_proxAusSems===n)o.selected=true; sSems.appendChild(o); });
+    sSems.onchange = function(){ _proxAusSems = parseInt(this.value,10); _proxAusOpen = true; renderApp(); };
+    leftA.appendChild(sSems);
+
+    [
+      {l:'🏖️ Vac.', get:function(){return _verV;}, set:function(v){_verV=v;}},
+      {l:'📅 Lib.', get:function(){return _verL;}, set:function(v){_verL=v;}},
+      {l:'🚫 Bajas', get:function(){return _verB;}, set:function(v){_verB=v;}}
+    ].forEach(function(f){
+      var lb = el('label'); lb.style.cssText='display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:700;cursor:pointer';
+      var ck = el('input'); ck.type='checkbox'; ck.checked=f.get();
+      ck.onchange = function(){ f.set(this.checked); _proxAusOpen = true; renderApp(); };
+      lb.append(ck, el('span','',f.l)); leftA.appendChild(lb);
+    });
+    rTopA.appendChild(leftA);
+    barAus.appendChild(rTopA);
+
+    if(_proxAusOpen){
+      var listA = el('div'); listA.style.cssText='margin-top:8px;padding-top:6px;border-top:1px dashed #fcd34d;display:flex;flex-direction:column;gap:4px;font-size:12px';
+      var sIni = semSelIdx || 0, sFin = Math.min(51, sIni + _proxAusSems - 1), items = [];
+      for(var i=sIni; i<=sFin; i++){
+        var s = pst.semanas[i];
+        pst.personal.forEach(function(p){
+          if(talleresActivos.indexOf(p.taller)===-1 && talleresActivos.indexOf(p.tallerDiario)===-1) return;
+          var est = estadoPersonaEnSemana(p, s);
+          if((est.tipo==='V'||est.tipo==='PARCIAL'&&est.txt.indexOf('Vac')!==-1)&&_verV) items.push('S'+s.num+' · <b>'+p.n+'</b> ['+p.taller+']: 🏖️ '+est.txt);
+          else if((est.tipo==='L'||est.tipo==='PARCIAL'&&est.txt.indexOf('Lib')!==-1)&&_verL) items.push('S'+s.num+' · <b>'+p.n+'</b> ['+p.taller+']: 📅 '+est.txt);
+          else if(est.tipo==='BAJA'&&_verB) items.push('S'+s.num+' · <b>'+p.n+'</b> ['+p.taller+']: 🚫 '+est.txt);
+        });
+      }
+      if(!items.length) listA.appendChild(el('div','','🟢 Sin ausencias en las próximas '+_proxAusSems+' semanas para los talleres seleccionados.'));
+      else items.forEach(function(tx){ var d=el('div'); d.innerHTML=tx; listA.appendChild(d); });
+      barAus.appendChild(listA);
+    }
+    root.insertBefore(barAus, root.children[1] || null);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+      var ev = evaluarSemana(sem, talleresActivos, tipoPersFiltro);
+      var grid = root.querySelector('.grid');
+      if(grid && ev.efectivos.JP.length){
+        var cardJP = el('div','card'); cardJP.style.borderTop = '5px solid #7c3aed';
+        cardJP.appendChild(el('strong','','🟣 JORNADA PARTIDA / JP (' + ev.efectivos.JP.length + ')'));
+        ev.efectivos.JP.forEach(function(it){
+          var rP = el('div','fila-tec'); rP.style.background = '#f3e8ff';
+          rP.appendChild(el('strong','', '🟣 ' + it.p.n));
+          var selT = el('select','inp-sm'); ['M','T','N','N (D-V)','N (L-S)','JP',''].forEach(function(c){ var o=new Option(c||'Vacío',c); if(it.cod===c)o.selected=true; selT.appendChild(o); });
+          selT.onchange = function(){ pushUndoT(); sem.asig[it.p.id]=this.value; guardarTurnosNube(); renderApp(); };
+          rP.appendChild(selT); cardJP.appendChild(rP);
+        });
+        grid.appendChild(cardJP);
+      }
+    }
+
+    if(subVistaTurnos === 'PLANTILLA'){
+      root.querySelectorAll('.grid .card').forEach(function(card){
+        if(card.firstElementChild.textContent.indexOf('Externos') === -1) return;
+        card.querySelectorAll('.fila-tec').forEach(function(fila){
+          var nom = fila.querySelector('strong').textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢]\s*/,'').trim();
+          var pObj = pst.personal.find(function(x){ return x.n === nom; });
+          var extBar = fila.children[1];
+          if(!pObj || !extBar || extBar.querySelector('.sel-diario-ext')) return;
+
+          var sDiario = el('select','inp-sm sel-diario-ext');
+          sDiario.title = 'Incluir en cuadrante semanal diario';
+          sDiario.appendChild(new Option('📅 Diario: No incluir', ''));
+          TALLERES_LISTA.forEach(function(td){
+            if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
+              var o = new Option('📅 Diario: ' + td, td);
+              if((pObj.tallerDiario || '') === td) o.selected = true;
+              sDiario.appendChild(o);
+            }
+          });
+          sDiario.onchange = function(){
+            pushUndoT(); pObj.tallerDiario = this.value;
+            if(this.value) pst.semanas.forEach(function(s){ if(!s.asig[pObj.id]) s.asig[pObj.id] = 'M'; });
+            guardarTurnosNube(); renderApp();
+          };
+          extBar.insertBefore(sDiario, extBar.children[1] || null);
+        });
+      });
+    }
+  };
+  renderApp();
+})();
 </script>
 </body>
 </html>
+
+
 
 
 
