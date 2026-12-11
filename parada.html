@@ -1214,7 +1214,63 @@ function renderNav(){
       bodyInf.appendChild(pieF);
     }
 
-    bWa.onclick = function(){ if(navigator.clipboard) navigator.clipboard.writeText(waTxt).then(function(){msg('Informe copiado para WhatsApp',true);}); };
+        bWa.onclick = function(){
+      var totAll = datos.cNorm + datos.cProy;
+      var hTot = datos.hIntT + datos.hExtNorm + datos.hExtProy + datos.hExM;
+      var pctOk = totT > 0 ? Math.round((okT/totT)*100) : 0;
+      var txt = '';
+
+      if(tipo === 'PROY'){
+        txt += '🟣 *PRESUPUESTO PROYECTOS · ' + nomP.toUpperCase() + '*\n';
+        txt += '🏭 _Mantenimiento Jealsa Bodión_\n';
+        txt += '📅 *Fechas:* ' + fIni + ' al ' + fFin + '\n';
+        txt += '══════════════════════\n\n';
+        Object.keys(datos.porProy).forEach(function(pk, i){
+          var it = datos.porProy[pk];
+          txt += '📁 *' + (i+1) + '. ' + pk.toUpperCase() + '*\n';
+          txt += '   ⏱️ *Horas:* ' + it.h + ' h  |  💶 *Total:* *' + it.eur.toFixed(2) + ' €*\n';
+          it.detalles.forEach(function(d){
+            txt += '   ▪️ 🏢 *' + d.emp + '* (' + d.nom + '): ' + d.h + 'h × ' + d.tar + '€/h = *' + d.eur.toFixed(2) + ' €*\n';
+          });
+          txt += '\n';
+        });
+        txt += '══════════════════════\n';
+        txt += '🟣 *TOTAL A SOLICITAR PROYECTOS: ' + datos.cProy.toFixed(2) + ' €*';
+      } else {
+        var pctN = totAll > 0 ? Math.round((datos.cNorm/totAll)*100) : 0;
+        var pctP = totAll > 0 ? Math.round((datos.cProy/totAll)*100) : 0;
+        txt += '📊 *INFORME ECONÓMICO · ' + nomP.toUpperCase() + '*\n';
+        txt += '🏭 _Mantenimiento Jealsa Bodión_\n';
+        txt += '📅 *Periodo:* ' + fIni + ' al ' + fFin + '\n';
+        txt += '✅ *Avance Trabajos:* ' + okT + '/' + totT + ' (' + pctOk + '%)\n';
+        txt += '⏱️ *Horas Totales:* ' + hTot + ' h (Int: ' + datos.hIntT + 'h · Ext: ' + (datos.hExtNorm+datos.hExtProy) + 'h)\n';
+        txt += '══════════════════════\n\n';
+        txt += '📌 *DESGLOSE POR PARTIDAS:*\n';
+        txt += '1️⃣ 👷 *MO Interna:* ' + datos.eurInt.toFixed(2) + ' € _(' + datos.hIntT + 'h)_\n';
+        txt += '2️⃣ 🏢 *Externos Normal:* ' + datos.eurExtNorm.toFixed(2) + ' € _(' + datos.hExtNorm + 'h)_\n';
+        txt += '3️⃣ 🟣 *Externos Proyectos:* ' + datos.cProy.toFixed(2) + ' € _(' + datos.hExtProy + 'h)_\n';
+        if(datos.totPres > 0) txt += '4️⃣ 📄 *Presupuestos Zonas:* ' + datos.totPres.toFixed(2) + ' €\n';
+        if(datos.eurExM > 0) txt += '5️⃣ ⏱️ *Horas Extra:* ' + datos.eurExM.toFixed(2) + ' € _(' + datos.hExM + 'h)_\n';
+        txt += '\n🏢 *RESUMEN POR CONTRATA:*\n';
+        Object.keys(porEmpresa).filter(function(em){return porEmpresa[em].h>0;}).forEach(function(em){
+          var x = porEmpresa[em];
+          txt += '   ▪️ *' + em + ':* ' + x.eur.toFixed(2) + ' € _(' + x.pers + ' téc. · ' + x.h + 'h)_\n';
+        });
+        if(Object.keys(datos.porProy).length){
+          txt += '\n📁 *DETALLE PROYECTOS:*\n';
+          Object.keys(datos.porProy).forEach(function(pk){
+            var it = datos.porProy[pk];
+            txt += '   ▪️ *' + pk + ':* ' + it.eur.toFixed(2) + ' € _(' + it.h + 'h)_\n';
+          });
+        }
+        txt += '\n══════════════════════\n';
+        txt += '🟢 *Gasto Normal (' + pctN + '%):* ' + datos.cNorm.toFixed(2) + ' €\n';
+        txt += '🟣 *Proyectos (' + pctP + '%):* ' + datos.cProy.toFixed(2) + ' €\n';
+        txt += '💰 *COSTE GLOBAL PARADA: ' + totAll.toFixed(2) + ' €*';
+      }
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Parte ejecutivo copiado para WhatsApp', true); });
+    };
+.then(function(){msg('Informe copiado para WhatsApp',true);}); };
     bDl.onclick = function(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Segoe UI,sans-serif;padding:18px;color:#0f172a}</style></head><body>'+bodyInf.innerHTML+'</body></html>'],{type:'text/html'})); a.download=(tipo==='PROY'?'Informe_Proyectos_':'Desglose_Gastos_')+nomP.replace(/[^a-zA-Z0-9]/g,'_')+'.html'; a.click(); };
 
     var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
