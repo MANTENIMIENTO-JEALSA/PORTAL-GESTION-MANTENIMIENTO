@@ -1097,7 +1097,9 @@ function renderNav(){
       var costeNormal = 0, costeProyTotal = 0, porProyecto = {}, detalleExt = [];
 
       st.p.forEach(function(p){
-        if(p.baja) return;
+        var tieneHorasEnEstaParada = st.z.some(function(z){ return !z.off && (z.asig||[]).some(function(a){ return a.id === p.id; }); });
+if(p.baja && !tieneHorasEnEstaParada) return;
+
         var tp = persTurnos.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
         var areaEfectiva = mapAreaUnificada((tp.taller === 'Externos' && tp.tallerDestino) ? tp.tallerDestino : (tp.taller || p.area));
         if(_tallerResumen !== 'GENERAL' && areaEfectiva !== _tallerResumen) return;
@@ -1634,7 +1636,9 @@ var tarifa = tfObj.ord;
 
     var hInt = 0, hExt = 0, filasPersonal = [];
     st.p.forEach(function(p){
-      if(p.baja) return;
+      var tieneHorasEnEstaParada = st.z.some(function(z){ return !z.off && (z.asig||[]).some(function(a){ return a.id === p.id; }); });
+if(p.baja && !tieneHorasEnEstaParada) return;
+
       var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
       var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
       var tf = (typeof window.getTarifaPersona === 'function') ? window.getTarifaPersona(p) : {ord:0, ext:0};
