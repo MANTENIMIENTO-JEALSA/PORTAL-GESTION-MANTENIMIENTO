@@ -1521,6 +1521,104 @@ function renderApp(){
     });
   };
 })();
+(function(){
+  var _guardiasRotSel = [];
+
+  var _tConGuardias = renderTurnos;
+  renderTurnos = function(root){
+    _tConGuardias(root);
+
+    var tabsBar = root.querySelector('.tabs');
+    if(tabsBar && !tabsBar.querySelector('[data-sub="GUARDIAS"]')){
+      var bG = el('button','tab-btn'+(subVistaTurnos==='GUARDIAS'?' active':''),'🚨 Guardias Anuales');
+      bG.setAttribute('data-sub','GUARDIAS');
+      bG.onclick = function(){ subVistaTurnos = 'GUARDIAS'; renderApp(); };
+      tabsBar.appendChild(bG);
+    }
+
+    if(subVistaTurnos !== 'GUARDIAS') return;
+    while(root.children.length > 2) root.removeChild(root.lastChild);
+
+    var propList = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos'; });
+    if(!_guardiasRotSel.length){
+      _guardiasRotSel = propList.filter(function(p){ return p.rol === 'ENCARGADO' || p.taller === 'Cierre'; }).slice(0, 6).map(function(p){ return p.id; });
+    }
+
+    var boxRot = el('div','box no-p');
+    boxRot.style.cssText = 'border-left:5px solid #dc2626;background:#fef2f2;margin-bottom:10px';
+    boxRot.appendChild(el('strong','','🔁 Generador Rápido de Rueda de Guardias (52 Semanas):'));
+
+    var pillsP = el('div'); pillsP.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:8px 0';
+    propList.forEach(function(p){
+      var act = _guardiasRotSel.indexOf(p.id) !== -1;
+      var ch = el('button','btn '+(act?'b4':'b5'), (act?'☑️ ':'⬜ ') + p.n);
+      ch.style.cssText = 'padding:3px 8px;font-size:11px';
+      ch.onclick = function(){
+        var ix = _guardiasRotSel.indexOf(p.id);
+        if(ix >= 0) _guardiasRotSel.splice(ix, 1); else _guardiasRotSel.push(p.id);
+        renderApp();
+      };
+      pillsP.appendChild(ch);
+    });
+    boxRot.appendChild(pillsP);
+
+    var rAcc = el('div'); rAcc.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+    var sIni = el('select','inp-sm'); pst.semanas.forEach(function(s, i){ sIni.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ')', i)); });
+    var bGen = el('button','btn b2','⚡ Rellenar Rueda hasta S52');
+    bGen.onclick = function(){
+      if(!_guardiasRotSel.length) return msg('Marca al menos un operario arriba');
+      pushUndoT();
+      var start = parseInt(sIni.value, 10) || 0;
+      for(var i = start; i < 52; i++){
+        var pObj = pst.personal.find(function(x){ return x.id === _guardiasRotSel[(i - start) % _guardiasRotSel.length]; });
+        if(pObj) pst.semanas[i].guardia = pObj.n;
+      }
+      guardarTurnosNube(); renderApp(); msg('Rueda de guardias aplicada', true);
+    };
+    var bWaG = el('button','btn b8','📲 Copiar Guardias WhatsApp');
+    bWaG.onclick = function(){
+      var txt = '*🚨 CUADRANTE GUARDIAS 2027 · BODIÓN*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){ return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + '): ' + (s.guardia || 'Sin asignar'); }).join('\n');
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Cuadrante de guardias copiado', true); });
+    };
+    rAcc.append(sIni, bGen, bWaG);
+    boxRot.appendChild(rAcc);
+    root.appendChild(boxRot);
+
+    var conteo = {};
+    pst.semanas.forEach(function(s){ if(s.guardia) conteo[s.guardia] = (conteo[s.guardia] || 0) + 1; });
+    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px';
+    barEq.appendChild(el('strong','','⚖️ Reparto Anual:'));
+    Object.keys(conteo).sort(function(a,b){ return conteo[b]-conteo[a]; }).forEach(function(nom){
+      var sp = el('span','', nom + ': ' + conteo[nom] + ' sem.');
+      sp.style.cssText = 'background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-weight:700';
+      barEq.appendChild(sp);
+    });
+    root.appendChild(barEq);
+
+    var grid = el('div','grid');
+    pst.semanas.forEach(function(s){
+      var card = el('div','fila-tec');
+      var pAsig = s.guardia ? pst.personal.find(function(x){ return x.n.toLowerCase() === s.guardia.toLowerCase(); }) : null;
+      var est = pAsig ? estadoPersonaEnSemana(pAsig, s) : {tipo:'OK'};
+      var hayChoque = (est.tipo === 'BAJA' || est.tipo === 'V' || est.tipo === 'L');
+      card.style.cssText = 'background:' + (hayChoque ? '#fee2e2' : '#fff') + ';border:1px solid ' + (hayChoque ? '#dc2626' : '#cbd5e1') + ';border-left:5px solid ' + (hayChoque ? '#dc2626' : '#0284c7');
+
+      var izq = el('div');
+      izq.innerHTML = '<b>S' + s.num + '</b> (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')' + (hayChoque ? ' <span style="color:#dc2626;font-weight:800">⚠️ ' + est.txt + '</span>' : '');
+
+      var sel = el('select','inp-sm');
+      sel.appendChild(new Option('— Sin guardia —', ''));
+      propList.forEach(function(p){ var o = new Option(p.n, p.n); if(s.guardia === p.n) o.selected = true; sel.appendChild(o); });
+      sel.onchange = function(){ pushUndoT(); s.guardia = this.value; guardarTurnosNube(); renderApp(); };
+
+      card.append(izq, sel);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  };
+  renderApp();
+})();
 </script>
 </body>
 </html>
+

@@ -1409,8 +1409,102 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  function getColorProy(prName){
+    if(!st.coloresProyectos || typeof st.coloresProyectos !== 'object') st.coloresProyectos = {NORMAL:'#fffbeb'};
+    if(!prName) return st.coloresProyectos.NORMAL || '#fffbeb';
+    var k = String(prName).replace(/[.#$\[\]\/]/g,'_');
+    return st.coloresProyectos[k] || '#f3e8ff';
+  }
+
+  var _renderConColProy = renderSinPush;
+  renderSinPush = function(){
+    _renderConColProy();
+    if(vistaActual !== 'RESUMEN_EXT') return;
+    if(!st.coloresProyectos || typeof st.coloresProyectos !== 'object') st.coloresProyectos = {NORMAL:'#fffbeb'};
+
+    var cont = document.getElementById('zonas');
+    if(!cont) return;
+
+    var boxProy = cont.children[3];
+    if(boxProy && _proysOpen){
+      Array.from(boxProy.querySelectorAll('.row')).slice(1).forEach(function(r, idx){
+        var pk = st.proyectosParada[idx];
+        if(!pk || r.querySelector('.col-proy-inp')) return;
+        var k = String(pk).replace(/[.#$\[\]\/]/g,'_');
+        var bgAct = st.coloresProyectos[k] || '#f3e8ff';
+        r.style.background = bgAct;
+        var ic = el('input','no-p col-proy-inp'); ic.type = 'color'; ic.value = bgAct;
+        ic.style.cssText = 'width:26px;height:22px;border:none;background:none;cursor:pointer;margin-right:6px';
+        ic.onchange = function(){ st.coloresProyectos[k] = this.value; draw(); };
+        r.insertBefore(ic, r.firstChild);
+      });
+    }
+
+    var boxDet = cont.lastElementChild;
+    if(boxDet){
+      Array.from(boxDet.children).forEach(function(cardE){
+        var sel = cardE.querySelector ? cardE.querySelector('.sel-proy-ext') : null;
+        if(!sel) return;
+        var bgC = getColorProy(sel.value);
+        cardE.style.background = bgC;
+        if(sel.value) cardE.style.borderLeftColor = '#7c3aed';
+      });
+    }
+  };
+
+  var _subInfBase = mostrarSubInforme;
+  mostrarSubInforme = function(tipo, datos){
+    _subInfBase(tipo, datos);
+    var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
+    var fIni = st.d[0]?fmtES(st.d[0].f):'', fFin = st.d[st.d.length-1]?fmtES(st.d[st.d.length-1].f):'';
+    var div = document.getElementById('fichaZonaPrint');
+    var bWa = div ? div.querySelector('.btn.b2') : null;
+    if(!bWa) return;
+
+    bWa.onclick = function(){
+      var totAll = datos.cNorm + datos.cProy;
+      var txt = '';
+      if(tipo === 'PROY'){
+        txt += '🟣 *INFORME DE PROYECTOS · ' + nomP.toUpperCase() + '*\n';
+        txt += '📅 *Periodo:* ' + fIni + ' al ' + fFin + '\n';
+        txt += '━━━━━━━━━━━━━━━━━━━━\n\n';
+        Object.keys(datos.porProy).forEach(function(pk){
+          var it = datos.porProy[pk];
+          txt += '📁 *' + pk.toUpperCase() + '*\n';
+          txt += '💰 *Importe:* ' + it.eur.toFixed(2) + ' € (' + it.h + 'h)\n';
+          it.detalles.forEach(function(d){
+            txt += '   🏢 *' + d.emp + '* (' + d.nom + '): ' + d.h + 'h × ' + d.tar + '€/h = *' + d.eur.toFixed(2) + ' €*\n';
+          });
+          txt += '\n';
+        });
+        txt += '━━━━━━━━━━━━━━━━━━━━\n';
+        txt += '🟣 *PRESUPUESTO TOTAL PROYECTOS: ' + datos.cProy.toFixed(2) + ' €*';
+      } else {
+        var pctN = totAll > 0 ? Math.round((datos.cNorm/totAll)*100) : 0;
+        var pctP = totAll > 0 ? Math.round((datos.cProy/totAll)*100) : 0;
+        txt += '📊 *RESUMEN ECONÓMICO PARADA · ' + nomP.toUpperCase() + '*\n';
+        txt += '📅 *Periodo:* ' + fIni + ' al ' + fFin + '\n';
+        txt += '⏱️ *Horas Totales:* ' + (datos.hIntT + datos.hExtNorm + datos.hExtProy + datos.hExM) + ' h\n';
+        txt += '━━━━━━━━━━━━━━━━━━━━\n\n';
+        txt += '1️⃣ 👷 *Mano de Obra Interna:* ' + datos.eurInt.toFixed(2) + ' € (' + datos.hIntT + 'h)\n';
+        txt += '2️⃣ 🏢 *Externos Gasto Normal:* ' + datos.eurExtNorm.toFixed(2) + ' € (' + datos.hExtNorm + 'h)\n';
+        txt += '3️⃣ 🟣 *Externos en Proyectos:* ' + datos.cProy.toFixed(2) + ' € (' + datos.hExtProy + 'h)\n';
+        txt += '4️⃣ 📄 *Presupuestos en Máquinas:* ' + datos.totPres.toFixed(2) + ' €\n';
+        txt += '5️⃣ ⏱️ *Horas Extra Manuales:* ' + datos.eurExM.toFixed(2) + ' € (' + datos.hExM + 'h)\n\n';
+        txt += '━━━━━━━━━━━━━━━━━━━━\n';
+        txt += '🟢 *Total Gasto Normal:* ' + datos.cNorm.toFixed(2) + ' € (' + pctN + '%)\n';
+        txt += '🟣 *Total Proyectos:* ' + datos.cProy.toFixed(2) + ' € (' + pctP + '%)\n';
+        txt += '💰 *COSTE GLOBAL PARADA: ' + totAll.toFixed(2) + ' €*';
+      }
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Informe formateado copiado para WhatsApp', true); });
+    };
+  };
+  renderSinPush();
+})();
 </script>
 </body>
 </html>
+
 
 
