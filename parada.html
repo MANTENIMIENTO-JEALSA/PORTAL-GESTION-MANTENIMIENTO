@@ -1578,9 +1578,12 @@ var tarifa = tfObj.ord;
   };
   if(vistaActual === 'RESUMEN_EXT') renderSinPush();
 })();
-</script>
-</body>
-</html>
+(function(){
+  var _pushConProy = _fbPush;
+  _fbPush = function(){
+    _pushConProy();
+  };
+})();
 
 </script>
 </body>

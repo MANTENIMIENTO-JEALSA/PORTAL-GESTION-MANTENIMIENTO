@@ -539,7 +539,12 @@ function renderPanel(){
       gridT.appendChild(bxG);
 
       ['Responsables','Cierre','Estuchado','Lomera','Calderas','Suministros','Almacén','Servicios Auxiliares','Frigo Espiñeira'].forEach(function(tal){
-        var pers = datosTurnos.personal.filter(function(p){return (p.taller||(p.rol==='RESPONSABLE'?'Responsables':'Cierre'))===tal;});
+        var pers = datosTurnos.personal.filter(function(p){
+  var esE = (p.tipo === 'EXT' || p.taller === 'Externos');
+  var talEf = esE ? (p.tallerDiario || '') : (p.taller || (p.rol==='RESPONSABLE'?'Responsables':'Cierre'));
+  return talEf === tal;
+});
+
         if(!pers.length) return;
         var m=[],t=[],n=[],jp=[],aus=[];
         pers.forEach(function(p){

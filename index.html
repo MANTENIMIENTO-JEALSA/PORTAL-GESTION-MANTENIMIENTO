@@ -1398,6 +1398,48 @@ function renderApp(){
   };
   renderApp();
 })();
+(function(){
+  var _semConTallerTag = renderTurnos;
+  renderTurnos = function(root){
+    _semConTallerTag(root);
+    if(subVistaTurnos !== 'SEMANAL') return;
+
+    root.querySelectorAll('.grid .card').forEach(function(card){
+      var filas = Array.from(card.querySelectorAll('.fila-tec'));
+      if(!filas.length) return;
+
+      filas.sort(function(fA, fB){
+        var nA = fA.querySelector('strong').textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
+        var nB = fB.querySelector('strong').textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
+        var pA = pst.personal.find(function(x){ return x.n === nA; });
+        var pB = pst.personal.find(function(x){ return x.n === nB; });
+        var tA = pA ? ((pA.tipo==='EXT'||pA.taller==='Externos') ? (pA.tallerDiario||'Externos') : (pA.taller||'Cierre')) : 'Cierre';
+        var tB = pB ? ((pB.tipo==='EXT'||pB.taller==='Externos') ? (pB.tallerDiario||'Externos') : (pB.taller||'Cierre')) : 'Cierre';
+        var idxA = TALLERES_LISTA.indexOf(tA), idxB = TALLERES_LISTA.indexOf(tB);
+        if(idxA !== idxB) return idxA - idxB;
+        return 0;
+      });
+
+      filas.forEach(function(f){
+        var st = f.querySelector('strong');
+        if(!st || st.querySelector('.tag-tal-sem')) return;
+        var nom = st.textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
+        var pObj = pst.personal.find(function(x){ return x.n === nom; });
+        if(pObj){
+          var talReal = (pObj.tipo==='EXT'||pObj.taller==='Externos') ? (pObj.tallerDiario||'Externos') : (pObj.taller||'Cierre');
+          var sp = document.createElement('span');
+          sp.className = 'tag-tal-sem';
+          sp.textContent = ' [' + talReal + ']';
+          sp.style.cssText = 'font-size:10px;font-weight:700;color:#475569;margin-left:3px';
+          st.appendChild(sp);
+        }
+        card.appendChild(f);
+      });
+    });
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
+})();
+
 </script>
 </body>
 </html>
