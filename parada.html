@@ -1426,9 +1426,20 @@ function renderNav(){
     var cont = document.getElementById('zonas');
     if(!cont) return;
 
-    var boxProy = cont.children[3];
+       var boxProy = cont.children[3];
     if(boxProy && _proysOpen){
-      Array.from(boxProy.querySelectorAll('.row')).slice(1).forEach(function(r, idx){
+      var barNorm = el('div','row');
+      barNorm.style.cssText = 'padding:5px 8px;background:' + (st.coloresProyectos.NORMAL || '#fffbeb') + ';border:1px solid #fde68a;border-radius:5px;margin-top:6px;font-size:12px';
+      var icNorm = el('input','no-p'); icNorm.type = 'color'; icNorm.value = st.coloresProyectos.NORMAL || '#fffbeb';
+      icNorm.style.cssText = 'width:26px;height:22px;border:none;background:none;cursor:pointer;margin-right:6px';
+      icNorm.onchange = function(){ st.coloresProyectos.NORMAL = this.value; draw(); };
+      var izqN = el('div'); izqN.style.cssText = 'display:flex;align-items:center';
+      izqN.append(icNorm, el('strong','','🟢 Color Gasto Normal (Por defecto)'));
+      barNorm.appendChild(izqN);
+      boxProy.insertBefore(barNorm, boxProy.children[2] || null);
+
+      var filasProy = Array.from(boxProy.children).slice(3);
+      filasProy.forEach(function(r, idx){
         var pk = st.proyectosParada[idx];
         if(!pk || r.querySelector('.col-proy-inp')) return;
         var k = String(pk).replace(/[.#$\[\]\/]/g,'_');
