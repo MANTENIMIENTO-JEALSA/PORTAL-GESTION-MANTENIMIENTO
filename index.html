@@ -1399,6 +1399,9 @@ function renderApp(){
   renderApp();
 })();
 (function(){
+  function limpiarNomTag(s){
+    return String(s||'').replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'').replace(/\s*\[[^\]]+\]/g,'').trim().toLowerCase();
+  }
   var _semConTallerTag = renderTurnos;
   renderTurnos = function(root){
     _semConTallerTag(root);
@@ -1409,22 +1412,20 @@ function renderApp(){
       if(!filas.length) return;
 
       filas.sort(function(fA, fB){
-        var nA = fA.querySelector('strong').textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
-        var nB = fB.querySelector('strong').textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
-        var pA = pst.personal.find(function(x){ return x.n === nA; });
-        var pB = pst.personal.find(function(x){ return x.n === nB; });
+        var nA = limpiarNomTag(fA.querySelector('strong').textContent);
+        var nB = limpiarNomTag(fB.querySelector('strong').textContent);
+        var pA = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nA; });
+        var pB = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nB; });
         var tA = pA ? ((pA.tipo==='EXT'||pA.taller==='Externos') ? (pA.tallerDiario||'Externos') : (pA.taller||'Cierre')) : 'Cierre';
         var tB = pB ? ((pB.tipo==='EXT'||pB.taller==='Externos') ? (pB.tallerDiario||'Externos') : (pB.taller||'Cierre')) : 'Cierre';
-        var idxA = TALLERES_LISTA.indexOf(tA), idxB = TALLERES_LISTA.indexOf(tB);
-        if(idxA !== idxB) return idxA - idxB;
-        return 0;
+        return TALLERES_LISTA.indexOf(tA) - TALLERES_LISTA.indexOf(tB);
       });
 
       filas.forEach(function(f){
         var st = f.querySelector('strong');
         if(!st || st.querySelector('.tag-tal-sem')) return;
-        var nom = st.textContent.replace(/^[👑⭐🛠️🔧⚡🎓📚🏢🟣]\s*/,'').trim();
-        var pObj = pst.personal.find(function(x){ return x.n === nom; });
+        var nom = limpiarNomTag(st.textContent);
+        var pObj = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nom; });
         if(pObj){
           var talReal = (pObj.tipo==='EXT'||pObj.taller==='Externos') ? (pObj.tallerDiario||'Externos') : (pObj.taller||'Cierre');
           var sp = document.createElement('span');
@@ -1439,7 +1440,6 @@ function renderApp(){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
-
 </script>
 </body>
 </html>
