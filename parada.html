@@ -1355,6 +1355,7 @@ function renderNav(){
       });
       cont.appendChild(kW);
 
+          if(!st.coloresProyectos || typeof st.coloresProyectos !== 'object') st.coloresProyectos = {NORMAL:'#fffbeb'};
       var bProy = el('div','box'); bProy.style.cssText='grid-column:1 / -1;border-left:5px solid #7c3aed;background:#faf5ff';
       var rHP = el('div','row'), titP = el('strong','','📁 Proyectos de Parada ('+st.proyectosParada.length+') ' + (_proysOpen?'▲':'▼'));
       titP.style.cursor='pointer'; titP.onclick=function(){_proysOpen=!_proysOpen;renderSinPush();};
@@ -1364,11 +1365,24 @@ function renderNav(){
         var iNP = el('input'); iNP.placeholder='Nuevo proyecto...'; iNP.style.flex='1'; var bAP = el('button','btn b7','+ Crear');
         bAP.onclick = function(){ if(iNP.value.trim()&&st.proyectosParada.indexOf(iNP.value.trim())===-1){st.proyectosParada.push(iNP.value.trim());draw();} };
         rAP.append(iNP, bAP); bProy.appendChild(rAP);
+
+        var rNorm = el('div','row'); rNorm.style.cssText='padding:5px 8px;background:'+(st.coloresProyectos.NORMAL||'#fffbeb')+';border:1px solid #fde68a;border-radius:5px;margin-top:6px;font-size:12px';
+        var icN = el('input','no-p'); icN.type='color'; icN.value=st.coloresProyectos.NORMAL||'#fffbeb'; icN.style.cssText='width:26px;height:22px;border:none;background:none;cursor:pointer;margin-right:6px';
+        icN.onchange = function(){ st.coloresProyectos.NORMAL = this.value; draw(); };
+        var izqN = el('div'); izqN.style.cssText='display:flex;align-items:center'; izqN.append(icN, el('strong','','🟢 Color Gasto Normal (Por defecto)'));
+        rNorm.appendChild(izqN); bProy.appendChild(rNorm);
+
         st.proyectosParada.forEach(function(pk, idx){
-          var it = porProy[pk] || {h:0,eur:0,pers:[]}, r = el('div','row'); r.style.cssText='padding:5px 8px;background:#fff;border:1px solid #ddd6fe;border-radius:5px;margin-top:5px;font-size:12px';
+          var kCol = String(pk).replace(/[.#$\[\]\/]/g,'_'), bgP = st.coloresProyectos[kCol] || '#f3e8ff';
+          var it = porProy[pk] || {h:0,eur:0,pers:[]}, r = el('div','row'); r.style.cssText='padding:5px 8px;background:'+bgP+';border:1px solid #ddd6fe;border-radius:5px;margin-top:5px;font-size:12px';
+          var izqP = el('div'); izqP.style.cssText='display:flex;align-items:center';
+          var icP = el('input','no-p'); icP.type='color'; icP.value=bgP; icP.style.cssText='width:26px;height:22px;border:none;background:none;cursor:pointer;margin-right:6px';
+          icP.onchange = function(){ st.coloresProyectos[kCol] = this.value; draw(); };
+          var lblP = el('span'); lblP.innerHTML = '📁 <b>'+pk+'</b>'+(it.pers.length?' ('+it.pers.join(', ')+')':'');
+          izqP.append(icP, lblP);
           var bD = el('button','btn b4 no-p','×'); bD.style.padding='1px 6px'; bD.onclick=function(){st.proyectosParada.splice(idx,1);draw();};
           var der = el('div'); der.append(el('span','cost-badge',it.h+'h · '+it.eur.toFixed(2)+' € '), bD);
-          r.append(el('span','','📁 <b>'+pk+'</b>'+(it.pers.length?' ('+it.pers.join(', ')+')':'')), der); bProy.appendChild(r);
+          r.append(izqP, der); bProy.appendChild(r);
         });
       }
       cont.appendChild(bProy);
@@ -1392,7 +1406,10 @@ function renderNav(){
       var bDet = el('div','box'); bDet.style.gridColumn='1 / -1';
       bDet.appendChild(el('strong','','🏢 Ubicación y Asignación de Proyecto de Cada Externo ('+detExt.length+'):'));
       detExt.forEach(function(d){
-        var row = el('div'); row.style.cssText='padding:8px;border:1px solid #cbd5e1;border-left:5px solid #d97706;border-radius:6px;margin-top:6px;background:#fffbeb;font-size:12px';
+       var kC = d.prVal ? String(d.prVal).replace(/[.#$\[\]\/]/g,'_') : 'NORMAL';
+var bgCard = (st.coloresProyectos && st.coloresProyectos[kC]) ? st.coloresProyectos[kC] : (d.prVal ? '#f3e8ff' : '#fffbeb');
+var row = el('div'); row.style.cssText='padding:8px;border:1px solid #cbd5e1;border-left:5px solid '+(d.prVal?'#7c3aed':'#d97706')+';border-radius:6px;margin-top:6px;background:'+bgCard+';font-size:12px';
+
         var topR = el('div','row');
         var sPrCard = el('select','area-sel no-p sel-proy-ext'); sPrCard.style.cssText='border:2px solid #7c3aed;background:#faf5ff;color:#5b21b6;font-weight:800';
         sPrCard.appendChild(new Option('🟢 Gasto Normal', ''));
