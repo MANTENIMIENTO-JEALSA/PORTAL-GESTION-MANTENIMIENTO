@@ -1109,27 +1109,58 @@ function renderNav(){
     }
     cont.appendChild(boxTar);
   }
-  function mostrarSubInforme(tipo, datos){
+    function mostrarSubInforme(tipo, datos){
     var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
+    var fIni = st.d[0]?fmtES(st.d[0].f):'', fFin = st.d[st.d.length-1]?fmtES(st.d[st.d.length-1].f):'';
+    var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
     var div = document.getElementById('fichaZonaPrint'); div.innerHTML = '';
-    var bar = el('div','no-p'); bar.style.cssText = 'display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#0f172a;color:#fff;padding:10px;border-radius:6px;margin-bottom:12px';
+
+    var bar = el('div','no-p'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:14px';
     var bPr = el('button','btn b1','🖨️ Imprimir / PDF'); bPr.onclick = function(){ window.print(); };
-    var bWa = el('button','btn b2','📲 Copiar para WhatsApp');
-    var bCl = el('button','btn b4','✕ Volver'); bCl.onclick = function(){ document.body.classList.remove('modo-ficha-zona'); div.style.display='none'; document.getElementById('appMain').style.display='block'; };
-    var grp = el('div'); grp.style.cssText='display:flex;gap:6px'; grp.append(bPr, bWa, bCl);
+    var bWa = el('button','btn b2','📲 Copiar WhatsApp');
+    var bDl = el('button','btn b8','💾 Descargar (.html)');
+    var bCl = el('button','btn b4','✕ Volver');
+    bCl.onclick = function(){
+      document.body.classList.remove('modo-ficha-zona');
+      div.style.display = 'none';
+      document.getElementById('appMain').style.display = 'block';
+      var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'flex';
+    };
+    var grp = el('div'); grp.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; grp.append(bPr, bWa, bDl, bCl);
     bar.append(el('strong','', tipo==='PROY' ? '🟣 INFORME DE PROYECTOS Y EMPRESAS' : '📑 DESGLOSE TOTAL GASTOS PARADA'), grp);
     div.appendChild(bar);
 
-    var waTxt = '*' + (tipo==='PROY' ? 'INFORME PROYECTOS' : 'DESGLOSE TOTAL GASTOS') + ' · ' + nomP.toUpperCase() + '*\n\n';
+    var waTxt = '*' + (tipo==='PROY' ? 'INFORME PROYECTOS' : 'DESGLOSE TOTAL GASTOS') + ' · ' + nomP.toUpperCase() + '* (' + fIni + ' → ' + fFin + ')\n\n';
+    var extNormList = [], porAreaInt = {}, presList = [];
+
+    st.p.forEach(function(p){
+      var tieneH = st.z.some(function(z){ return !z.off && (z.asig||[]).some(function(a){ return a.id === p.id; }); });
+      if(p.baja && !tieneH) return;
+      if(_tallerResumen !== 'GENERAL' && p.area !== _tallerResumen) return;
+      var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
+      var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+      var hA = 0, maqs = [];
+      st.z.forEach(function(z){ if(!z.off)(z.asig||[]).forEach(function(a){ if(a.id===p.id){ var h=horasAsignacion(a); hA+=h; maqs.push(z.n+' ('+h+'h)'); } }); });
+      var tf = getTarifaPersona(p), imp = hA * tf.ord;
+      if(!esExt){
+        var arLbl = (AREAS.find(function(a){return a.id===p.area;})||{label:p.area}).label;
+        if(!porAreaInt[arLbl]) porAreaInt[arLbl] = {ops:0, h:0, eur:0};
+        porAreaInt[arLbl].ops++; porAreaInt[arLbl].h += hA; porAreaInt[arLbl].eur += imp;
+      } else if(!getProyDePersona(p, tp)){
+        extNormList.push({emp:(tp.empresa||'Contrata'), nom:p.n, h:hA, tar:tf.ord, eur:imp, maqs:maqs.join(', ')||'Sin máquina'});
+      }
+    });
+    st.z.forEach(function(z){ if(!z.off)(z.cExtra||[]).forEach(function(ce){ presList.push({z:z.n, con:ce.concepto, imp:parseFloat(ce.imp)||0}); }); });
     if(tipo === 'PROY'){
-      div.innerHTML += '<h2 style="margin:0 0 8px;color:#5b21b6">🟣 Presupuesto Proyectos · ' + nomP + ' (Total: ' + datos.cProy.toFixed(2) + ' €)</h2>';
+      div.innerHTML += '<div style="border-bottom:3px solid #7c3aed;padding-bottom:6px;margin-bottom:12px"><h2 style="margin:0;color:#5b21b6">🟣 INFORME DE PROYECTOS · ' + nomP + '</h2><div style="font-size:12.5px;color:#475569">📅 ' + fIni + ' → ' + fFin + ' · Presupuesto Total Proyectos: <b style="color:#5b21b6;font-size:15px">' + datos.cProy.toFixed(2) + ' €</b></div></div>';
       Object.keys(datos.porProy).forEach(function(pk){
-        var it = datos.porProy[pk], bx = el('div'); bx.style.cssText = 'border:1px solid #c4b5fd;border-left:5px solid #7c3aed;border-radius:6px;padding:9px;margin-bottom:10px';
-        bx.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:14px"><strong>📁 ' + pk + '</strong><strong>' + it.h + ' h · ' + it.eur.toFixed(2) + ' €</strong></div>';
+        var it = datos.porProy[pk], bx = el('div'); bx.style.cssText = 'border:1px solid #c4b5fd;border-left:6px solid #7c3aed;border-radius:6px;padding:10px;margin-bottom:10px;background:#faf5ff;page-break-inside:avoid';
+        bx.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #ddd6fe;padding-bottom:4px"><strong>📁 ' + pk + '</strong><strong style="color:#5b21b6">' + it.h + ' h · ' + it.eur.toFixed(2) + ' €</strong></div>';
         waTxt += '📁 *' + pk + '*: *' + it.eur.toFixed(2) + ' €* (' + it.h + 'h)\n';
         it.detalles.forEach(function(d){
-          var r = el('div','','   • 🏢 ' + d.emp + ' — ' + d.nom + ': ' + d.h + 'h × ' + d.tar + '€/h = ' + d.eur.toFixed(2) + ' €');
-          r.style.cssText = 'font-size:12px;margin-top:4px;padding-left:8px'; bx.appendChild(r);
+          var r = el('div','','   • 🏢 <b>' + d.emp + '</b> — ' + d.nom + ': ' + d.h + 'h × ' + d.tar + '€/h = <b>' + d.eur.toFixed(2) + ' €</b>');
+          r.style.cssText = 'font-size:12px;margin-top:5px;padding:4px 8px;background:#fff;border-radius:4px';
+          r.innerHTML = r.textContent; bx.appendChild(r);
           waTxt += '   • ' + d.emp + ' (' + d.nom + '): ' + d.eur.toFixed(2) + ' €\n';
         });
         div.appendChild(bx);
@@ -1137,24 +1168,43 @@ function renderNav(){
       if(!Object.keys(datos.porProy).length) div.appendChild(el('p','','No hay gastos asignados a proyectos todavía.'));
     } else {
       var totAll = datos.cNorm + datos.cProy;
-      div.innerHTML += '<h2 style="margin:0 0 8px;color:#1e3a8a">📑 Desglose Total Gastos · ' + nomP + ' (Total: ' + totAll.toFixed(2) + ' €)</h2>';
-      [
-        {tit:'1. 👷 Mano de Obra Interna', sub:datos.hIntT + ' horas ordinarias/extras', eur:datos.eurInt, col:'#0284c7'},
-        {tit:'2. 🏢 Externos (Gasto Normal)', sub:datos.hExtNorm + ' horas contratas ordinarias', eur:datos.eurExtNorm, col:'#d97706'},
-        {tit:'3. 🟣 Externos (Imputados a Proyectos)', sub:datos.hExtProy + ' horas en ' + Object.keys(datos.porProy).length + ' proyectos', eur:datos.cProy, col:'#7c3aed'},
-        {tit:'4. 📄 Presupuestos y Materiales en Máquinas', sub:'Partidas extra registradas en zonas', eur:datos.totPres, col:'#0f766e'},
-        {tit:'5. ⏱️ Horas Extra Manuales Registradas', sub:datos.hExM + ' horas extra sueltas', eur:datos.eurExM, col:'#dc2626'}
-      ].forEach(function(sec){
-        var bx = el('div'); bx.style.cssText = 'display:flex;justify-content:space-between;align-items:center;border:1px solid #cbd5e1;border-left:5px solid '+sec.col+';border-radius:6px;padding:9px 12px;margin-bottom:8px';
-        bx.innerHTML = '<div><strong style="font-size:13.5px">'+sec.tit+'</strong><div style="font-size:11.5px;color:#475569">'+sec.sub+'</div></div><strong style="font-size:16px;color:'+sec.col+'">'+sec.eur.toFixed(2)+' €</strong>';
-        div.appendChild(bx);
-        waTxt += '• *' + sec.tit + '*: ' + sec.eur.toFixed(2) + ' €\n';
-      });
-      waTxt += '\n💰 *TOTAL GENERAL PARADA: ' + totAll.toFixed(2) + ' €*';
+      div.innerHTML += '<div style="border-bottom:3px solid #1e3a8a;padding-bottom:6px;margin-bottom:12px"><h2 style="margin:0;color:#1e3a8a">📑 DESGLOSE TOTAL GASTOS PARADA · ' + nomP + '</h2><div style="font-size:13px">📅 ' + fIni + ' → ' + fFin + ' · <b>COSTE GLOBAL: <span style="color:#1e3a8a;font-size:16px">' + totAll.toFixed(2) + ' €</span></b> (Normal: ' + datos.cNorm.toFixed(2) + ' € · Proyectos: ' + datos.cProy.toFixed(2) + ' €)</div></div>';
+
+      var s1 = el('div'); s1.style.cssText = 'border:1px solid #bae6fd;border-left:5px solid #0284c7;border-radius:6px;padding:9px;margin-bottom:10px';
+      s1.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13.5px"><strong>1. 👷 Mano de Obra Interna (' + datos.hIntT + ' h)</strong><strong style="color:#0284c7">' + datos.eurInt.toFixed(2) + ' €</strong></div>' +
+        Object.keys(porAreaInt).map(function(ar){ var a=porAreaInt[ar]; return '<div style="font-size:12px;margin-top:3px;padding-left:8px">• ' + ar + ' (' + a.ops + ' operarios): ' + a.h + 'h → <b>' + a.eur.toFixed(2) + ' €</b></div>'; }).join('');
+      div.appendChild(s1); waTxt += '1. *MO Interna*: ' + datos.eurInt.toFixed(2) + ' €\n';
+
+      var s2 = el('div'); s2.style.cssText = 'border:1px solid #fde68a;border-left:5px solid #d97706;border-radius:6px;padding:9px;margin-bottom:10px';
+      s2.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13.5px"><strong>2. 🏢 Externos en Gasto Normal (' + datos.hExtNorm + ' h)</strong><strong style="color:#d97706">' + datos.eurExtNorm.toFixed(2) + ' €</strong></div>' +
+        (extNormList.length ? extNormList.map(function(e){ return '<div style="font-size:12px;margin-top:3px;padding-left:8px">• <b>' + e.emp + '</b> — ' + e.nom + ' [' + e.maqs + ']: ' + e.h + 'h × ' + e.tar + '€/h = <b>' + e.eur.toFixed(2) + ' €</b></div>'; }).join('') : '<div style="font-size:11.5px;color:#64748b;margin-top:3px">Sin externos en gasto normal</div>');
+      div.appendChild(s2); waTxt += '2. *Externos Normal*: ' + datos.eurExtNorm.toFixed(2) + ' €\n';
+
+      var s3 = el('div'); s3.style.cssText = 'border:1px solid #ddd6fe;border-left:5px solid #7c3aed;border-radius:6px;padding:9px;margin-bottom:10px;background:#faf5ff';
+      s3.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13.5px"><strong>3. 🟣 Externos en Proyectos (' + datos.hExtProy + ' h)</strong><strong style="color:#7c3aed">' + datos.cProy.toFixed(2) + ' €</strong></div>' +
+        (Object.keys(datos.porProy).length ? Object.keys(datos.porProy).map(function(pk){ var it=datos.porProy[pk]; return '<div style="font-size:12px;margin-top:4px;padding-left:8px"><b>📁 ' + pk + ' (' + it.eur.toFixed(2) + ' €):</b> ' + it.detalles.map(function(d){ return d.emp + ' (' + d.nom + ': ' + d.h + 'h · ' + d.eur.toFixed(2) + '€)'; }).join(', ') + '</div>'; }).join('') : '<div style="font-size:11.5px;color:#64748b;margin-top:3px">Sin gastos en proyectos</div>');
+      div.appendChild(s3); waTxt += '3. *Proyectos*: ' + datos.cProy.toFixed(2) + ' €\n';
+
+      var s4 = el('div'); s4.style.cssText = 'border:1px solid #99f6e4;border-left:5px solid #0f766e;border-radius:6px;padding:9px;margin-bottom:10px';
+      s4.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13.5px"><strong>4. 📄 Presupuestos y Materiales en Zonas</strong><strong style="color:#0f766e">' + datos.totPres.toFixed(2) + ' €</strong></div>' +
+        (presList.length ? presList.map(function(pr){ return '<div style="font-size:12px;margin-top:3px;padding-left:8px">• <b>' + pr.z + '</b> — ' + pr.con + ': <b>' + pr.imp.toFixed(2) + ' €</b></div>'; }).join('') : '<div style="font-size:11.5px;color:#64748b;margin-top:3px">Sin presupuestos extra registrados</div>');
+      div.appendChild(s4); waTxt += '4. *Presupuestos Zonas*: ' + datos.totPres.toFixed(2) + ' €\n';
+
+      var s5 = el('div'); s5.style.cssText = 'border:1px solid #fecaca;border-left:5px solid #dc2626;border-radius:6px;padding:9px;margin-bottom:10px';
+      s5.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:13.5px"><strong>5. ⏱️ Horas Extra Manuales (' + datos.hExM + ' h)</strong><strong style="color:#dc2626">' + datos.eurExM.toFixed(2) + ' €</strong></div>';
+      div.appendChild(s5); waTxt += '5. *Horas Extra*: ' + datos.eurExM.toFixed(2) + ' €\n\n💰 *TOTAL GENERAL: ' + totAll.toFixed(2) + ' €*';
     }
+
     bWa.onclick = function(){ if(navigator.clipboard) navigator.clipboard.writeText(waTxt).then(function(){msg('Informe copiado para WhatsApp',true);}); };
-    document.getElementById('appMain').style.display='none'; div.style.display='block'; document.body.classList.add('modo-ficha-zona'); window.scrollTo(0,0);
+    bDl.onclick = function(){ var cl=div.cloneNode(true); if(cl.firstElementChild)cl.firstElementChild.remove(); var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Segoe UI,sans-serif;padding:18px;color:#0f172a}</style></head><body>'+cl.innerHTML+'</body></html>'],{type:'text/html'})); a.download=(tipo==='PROY'?'Informe_Proyectos_':'Desglose_Gastos_')+nomP.replace(/[^a-zA-Z0-9]/g,'_')+'.html'; a.click(); };
+
+    var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
+    document.getElementById('appMain').style.display = 'none';
+    div.style.display = 'block';
+    document.body.classList.add('modo-ficha-zona');
+    window.scrollTo(0,0);
   };
+
   var _renderUnificado = renderSinPush;
   renderSinPush = function(){
     _renderUnificado();
