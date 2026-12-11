@@ -121,7 +121,10 @@ var AREAS = [
   {id:'CIERRE', label:'🥫 Cierre', short:'Cierre'},
   {id:'LOMERA', label:'🐟 Lomera', short:'Lomera'},
   {id:'EXTERIORES', label:'🏗️ Exteriores', short:'Ext'},
-  {id:'FRIGO', label:'❄️ Frigo', short:'Frigo'}
+  {id:'FRIGO', label:'❄️ Frigo', short:'Frigo'},
+{id:'FRIGO', label:'❄️ Frigo', short:'Frigo'},
+{id:'CURBERA', label:'🏭 Curbera', short:'Curbera'}
+
 ];
 
 var vistaActual = 'GENERAL', diaResumen = '2026-12-21', _cronoTaller = 'GENERAL', _cronoTec = '';
@@ -150,6 +153,8 @@ function mapAreaUnificada(raw){
   if(s.indexOf('lom') !== -1) return 'LOMERA';
   if(s.indexOf('frigo') !== -1) return 'FRIGO';
   if(s.indexOf('calder') !== -1 || s.indexOf('sumin') !== -1 || s.indexOf('resp') !== -1 || s.indexOf('aux') !== -1 || s.indexOf('ext') !== -1) return 'EXTERIORES';
+if(s.indexOf('curber') !== -1) return 'CURBERA';
+
   return 'CIERRE';
 }
 
