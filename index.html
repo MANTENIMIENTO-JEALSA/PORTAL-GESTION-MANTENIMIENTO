@@ -1450,206 +1450,6 @@ function renderApp(){
       if(Array.isArray(ix) && ix.length){
         _campListIdx = ix;
         if(!_campListIdx.some(function(c){ return c.id === _campSelPlantilla; })) _campSelPlantilla = _campListIdx[0].id;
-        if(moduloActivo === 'TURNOS' && subVistaTurnos === 'PLANTILLA') renderApp();
-      }
-    }).catch(function(){});
-
-  var _fixExtPorParada = renderTurnos;
-  renderTurnos = function(root){
-    _fixExtPorParada(root);
-    if(subVistaTurnos !== 'PLANTILLA') return;
-
-    root.querySelectorAll('.grid .card').forEach(function(card){
-      if(!card.firstElementChild || card.firstElementChild.textContent.indexOf('Externos') === -1) return;
-
-      var headCard = card.firstElementChild;
-      if(!headCard.querySelector('.sel-camp-ext')){
-        var sCamp = el('select','inp-sm sel-camp-ext');
-        sCamp.style.cssText = 'margin-left:6px;background:#fff7ed;border:1px solid #f59e0b;color:#9a3412;font-weight:800';
-        _campListIdx.forEach(function(c){
-          var o = new Option(c.nombre, c.id);
-          if(c.id === _campSelPlantilla) o.selected = true;
-          sCamp.appendChild(o);
-        });
-        sCamp.onchange = function(){ _campSelPlantilla = this.value; renderApp(); };
-        headCard.appendChild(sCamp);
-      }
-
-      card.querySelectorAll('.fila-tec').forEach(function(fila){
-        var st = fila.querySelector('strong');
-        var extBar = fila.children[1];
-        if(!st || !extBar || extBar.querySelector('.sel-diario-ext')) return;
-
-        var nomLimpio = st.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'').trim().toLowerCase();
-        var pObj = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nomLimpio; });
-        if(!pObj) return;
-        if(!pObj.destinosParada || typeof pObj.destinosParada !== 'object') pObj.destinosParada = {};
-
-        var sParada = extBar.querySelector('select');
-        var destActual = pObj.destinosParada[_campSelPlantilla] !== undefined ? pObj.destinosParada[_campSelPlantilla] : (pObj.tallerDestino || 'NO_VA');
-
-        if(sParada){
-          sParada.innerHTML = '';
-          sParada.style.cssText = 'border:1px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700';
-          sParada.appendChild(new Option('🚫 Parada: No va', 'NO_VA'));
-          TALLERES_LISTA.forEach(function(td){
-            if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
-              sParada.appendChild(new Option('🔧 Parada: ' + td, td));
-            }
-          });
-          sParada.value = destActual;
-          sParada.onchange = function(){
-            pushUndoT();
-            pObj.destinosParada[_campSelPlantilla] = this.value;
-            if(_campSelPlantilla === 'navidad_2026') pObj.tallerDestino = (this.value === 'NO_VA' ? '' : this.value);
-            guardarTurnosNube();
-            renderApp();
-          };
-        }
-
-        var sDiario = el('select','inp-sm sel-diario-ext');
-        sDiario.style.cssText = 'border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700';
-        sDiario.appendChild(new Option('📅 Diario: No incluir', ''));
-        TALLERES_LISTA.forEach(function(td){
-          if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
-            var o = new Option('📅 Diario: ' + td, td);
-            if((pObj.tallerDiario || '') === td) o.selected = true;
-            sDiario.appendChild(o);
-          }
-        });
-        sDiario.onchange = function(){
-          pushUndoT();
-          pObj.tallerDiario = this.value;
-          if(this.value) pst.semanas.forEach(function(s){ if(!s.asig[pObj.id]) s.asig[pObj.id] = 'M'; });
-          guardarTurnosNube();
-          renderApp();
-        };
-        extBar.insertBefore(sDiario, sParada || null);
-      });
-    });
-  };
-  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'PLANTILLA') renderApp();
-})();
-    var hExtrasMan = 0, eurExtrasMan = 0;
-    (st.horasExtraParada || []).forEach(function(ex){
-      var h = parseFloat(ex.horas)||0, eur = h * (parseFloat(ex.precio)||0);
-      hExtrasMan += h; eurExtrasMan += eur; totCoste += eur;
-      if(ex.impTipo === 'PROYECTO'){
-        var np = ex.proyecto || 'Proyecto Sin Nombre'; costeProy += eur;
-        if(!porProyecto[np]) porProyecto[np] = {h:0, eur:0};
-        porProyecto[np].h += h; porProyecto[np].eur += eur;
-      } else { costeNormal += eur; }
-    });
-    costeNormal += presExtra;
-
-    var pctAv = totTareas > 0 ? Math.round((okTareas/totTareas)*100) : 0;
-    wrapInf.innerHTML = '';
-
-    var barAcc = el('div','no-p');
-    barAcc.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:8px;margin-bottom:14px';
-    var bPr = el('button','btn b2','🖨️ Imprimir / Guardar PDF'); bPr.onclick = function(){ window.print(); };
-    var bDl = el('button','btn b8','💾 Descargar Informe (.html)');
-    bDl.onclick = function(){
-      var clone = wrapInf.cloneNode(true);
-      if(clone.firstElementChild) clone.firstElementChild.remove();
-      var htmlDoc = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Informe '+nomP+'</title><style>body{font-family:Segoe UI,sans-serif;padding:18px;color:#0f172a}.inf-sec{margin-top:14px;border:1px solid #cbd5e1;border-radius:8px;padding:10px}.inf-tit{font-size:15px;font-weight:800;color:#1e3a8a;border-bottom:2px solid #1e3a8a;padding-bottom:4px;margin-bottom:8px}.inf-tbl{width:100%;border-collapse:collapse;font-size:11px}.inf-tbl th,.inf-tbl td{border:1px solid #cbd5e1;padding:4px 6px;text-align:left}.inf-tbl th{background:#1e3a8a;color:#fff}</style></head><body>' + clone.innerHTML + '</body></html>';
-      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([htmlDoc],{type:'text/html;charset=utf-8'}));
-      a.download = 'Informe_Completo_' + nomP.replace(/[^a-zA-Z0-9]/g,'_') + '.html'; a.click();
-    };
-    var bCl = el('button','btn b4','✕ Volver a Parada');
-    bCl.onclick = function(){ document.body.classList.remove('modo-informe-total'); wrapInf.style.display='none'; document.getElementById('appMain').style.display='block'; };
-    var rB = el('div'); rB.style.cssText='display:flex;gap:6px;flex-wrap:wrap'; rB.append(bPr, bDl, bCl);
-    barAcc.append(el('strong','','📑 INFORME EJECUTIVO DE PARADA'), rB);
-    wrapInf.appendChild(barAcc);
-
-    var port = el('div','inf-sec');
-    port.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:8px">' +
-      '<div><div style="font-size:11px;font-weight:700;color:#64748b">JEALSA · MANTENIMIENTO BODIÓN</div><h1 style="margin:2px 0;font-size:21px;color:#1e3a8a">' + nomP + '</h1><div>📅 Periodo: <b>' + fIni + ' → ' + fFin + '</b> (' + st.d.length + ' días)</div></div>' +
-      '<div style="text-align:right;font-size:12px"><div>Fecha informe: <b>' + new Date().toLocaleDateString('es-ES') + '</b></div><div>Avance trabajos: <b>' + okTareas + '/' + totTareas + ' (' + pctAv + '%)</b></div></div></div>' +
-      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;text-align:center">' +
-      '<div style="background:#f0fdfa;padding:8px;border-radius:6px;border:1px solid #99f6e4"><div style="font-size:11px">⏱️ HORAS TOTALES</div><div style="font-size:17px;font-weight:800;color:#0f766e">' + (hInt+hExt+hExtrasMan) + ' h</div><div style="font-size:10px">Int: '+hInt+'h · Ext: '+hExt+'h · Extra: '+hExtrasMan+'h</div></div>' +
-      '<div style="background:#f0fdf4;padding:8px;border-radius:6px;border:1px solid #bbf7d0"><div style="font-size:11px">🟢 GASTO NORMAL</div><div style="font-size:17px;font-weight:800;color:#16a34a">' + costeNormal.toFixed(2) + ' €</div><div style="font-size:10px">MO Int/Ext + Presupuestos</div></div>' +
-      '<div style="background:#faf5ff;padding:8px;border-radius:6px;border:1px solid #e9d5ff"><div style="font-size:11px">🟣 TOTAL PROYECTOS</div><div style="font-size:17px;font-weight:800;color:#7c3aed">' + costeProy.toFixed(2) + ' €</div><div style="font-size:10px">' + Object.keys(porProyecto).length + ' proyectos</div></div>' +
-      '<div style="background:#eff6ff;padding:8px;border-radius:6px;border:1px solid #bfdbfe"><div style="font-size:11px">💰 COSTE GLOBAL PARADA</div><div style="font-size:17px;font-weight:800;color:#1e3a8a">' + totCoste.toFixed(2) + ' €</div><div style="font-size:10px">Presupuestos: ' + presExtra.toFixed(2) + ' €</div></div></div>';
-    wrapInf.appendChild(port);
-
-    if(Object.keys(porProyecto).length){
-      var secPr = el('div','inf-sec');
-      secPr.innerHTML = '<div class="inf-tit">1. DESGLOSE ECONÓMICO POR PROYECTO</div>';
-      var tP = el('table','inf-tbl');
-      tP.innerHTML = '<thead><tr><th>Proyecto</th><th>Horas Totales</th><th>Importe (€)</th></tr></thead><tbody>' +
-        Object.keys(porProyecto).map(function(k){ return '<tr><td><b>'+k+'</b></td><td>'+porProyecto[k].h+' h</td><td><b>'+porProyecto[k].eur.toFixed(2)+' €</b></td></tr>'; }).join('') + '</tbody>';
-      secPr.appendChild(tP); wrapInf.appendChild(secPr);
-    }
-
-    var secPer = el('div','inf-sec');
-    secPer.innerHTML = '<div class="inf-tit">2. PARTICIPACIÓN DE PERSONAL INTERNO Y EMPRESAS EXTERNAS (' + filasPersonal.length + ')</div>';
-    var tPer = el('table','inf-tbl');
-    tPer.innerHTML = '<thead><tr><th>Tipo</th><th>Operario</th><th>Empresa</th><th>Taller Destino</th><th>Imputación</th><th>Horas</th><th>Coste (€)</th><th>Máquinas y Fechas</th></tr></thead><tbody>' +
-      filasPersonal.map(function(f){
-        return '<tr><td>'+f.tipo+'</td><td><b>'+f.n+'</b></td><td>'+f.emp+'</td><td>'+f.area+'</td><td>'+f.impTag+'</td><td>'+f.h+'h</td><td>'+f.eur.toFixed(2)+' €</td><td>'+f.maqs+'</td></tr>';
-      }).join('') + '</tbody>';
-    secPer.appendChild(tPer); wrapInf.appendChild(secPer);
-
-    var secCr = el('div','inf-sec');
-    secCr.innerHTML = '<div class="inf-tit">3. CRONOGRAMA COMPLETO DE LA PARADA</div>';
-    var tCr = el('table','inf-tbl');
-    tCr.innerHTML = '<thead><tr><th>Operario</th>' + st.d.map(function(d){ return '<th style="'+(d.ok?'':'background:#991b1b')+'">'+(d.c||d.l)+'</th>'; }).join('') + '<th>Horas</th></tr></thead><tbody>' +
-      st.p.filter(function(p){ return !p.baja; }).map(function(p){
-        var hP = 0;
-        var tds = st.d.map(function(d){
-          var zD = zActivas.find(function(z){ return (z.asig||[]).some(function(a){ return a.id===p.id && d.f>=a.ini && d.f<=a.fin; }); });
-          if(!d.ok) return '<td style="background:#fee2e2;color:#b91c1c">—</td>';
-          if(zD){ hP+=8; return '<td style="background:#e0f2fe;font-weight:700">'+nombreCortoZona(zD.n)+'</td>'; }
-          return '<td>·</td>';
-        }).join('');
-        return '<tr><td><b>'+p.n+'</b></td>' + tds + '<td><b>'+hP+'h</b></td></tr>';
-      }).join('') + '</tbody>';
-    secCr.appendChild(tCr); wrapInf.appendChild(secCr);
-
-    var secZ = el('div','inf-sec');
-    secZ.innerHTML = '<div class="inf-tit">4. DETALLE DE TRABAJOS, REPUESTOS Y PRESUPUESTOS POR ZONA (' + zActivas.length + ' activas)</div>';
-    zActivas.forEach(function(z){
-      var cz = (typeof calcularCosteZona === 'function') ? calcularCosteZona(z) : {total:0};
-      var tecs = (z.asig||[]).map(function(a){ var p=st.p.find(function(x){return x.id===a.id;}); return p?(p.n+' ('+fmtES(a.ini)+'→'+fmtES(a.fin)+')'):''; }).filter(Boolean).join(', ');
-      var trs = (z.t||[]).map(function(t){ return '<div>'+(t.ok?'☑️':'⬜')+' '+t.txt+(t.ext?' <b>[EXT]</b>':'')+'</div>'; }).join('') || '<div>Sin tareas</div>';
-      var pres = (z.cExtra||[]).map(function(ce){ return ce.concepto+': '+(parseFloat(ce.imp)||0).toFixed(2)+'€'; }).join(' | ');
-      var divZ = el('div');
-      divZ.style.cssText = 'border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;margin-top:7px;font-size:11.5px;page-break-inside:avoid';
-      divZ.innerHTML = '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:4px 6px;border-radius:4px"><strong>🔧 '+z.n+' ['+z.area+'] ('+fmtES(z.ini)+' → '+fmtES(z.fin)+')</strong><strong>Coste zona: '+cz.total.toFixed(2)+' €</strong></div>' +
-        '<div style="margin-top:4px"><b>👷 Equipo:</b> '+(tecs||'Sin asignar')+'</div>' +
-        '<div style="margin-top:4px">'+trs+'</div>' +
-        (pres ? '<div style="margin-top:4px;color:#5b21b6"><b>📄 Presupuestos:</b> '+pres+'</div>' : '') +
-        (z.nota ? '<div style="margin-top:4px;background:#fffbeb;padding:4px;border-radius:4px"><b>📝 Notas / Repuestos:</b> '+z.nota+'</div>' : '');
-      secZ.appendChild(divZ);
-    });
-    wrapInf.appendChild(secZ);
-
-    document.getElementById('appMain').style.display = 'none';
-    wrapInf.style.display = 'block';
-    document.body.classList.add('modo-informe-total');
-    window.scrollTo(0,0);
-  };
-
-  var cabBtns = document.querySelector('#cabeceraPrincipal .no-p');
-  if(cabBtns && !document.getElementById('btnInformeTotal')){
-    var bInf = el('button','btn b7','📑 Informe Total Parada');
-    bInf.id = 'btnInformeTotal';
-    bInf.title = 'Generar informe ejecutivo completo de toda la parada';
-    bInf.onclick = generarInformeTotalParada;
-    cabBtns.appendChild(bInf);
-  }
-})();
-(function(){
-  var _campListIdx = [{id:'navidad_2026', nombre:'🎄 Parada Navidad 2026 (Original)'}];
-  var _campSelPlantilla = 'navidad_2026';
-
-  fetch(DB_BASE + "paradas_lista_v1.json?t=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ return r.json(); })
-    .then(function(ix){
-      if(Array.isArray(ix) && ix.length){
-        _campListIdx = ix;
-        if(!_campListIdx.some(function(c){ return c.id === _campSelPlantilla; })) _campSelPlantilla = _campListIdx[0].id;
       }
     }).catch(function(){});
 
@@ -1675,9 +1475,11 @@ function renderApp(){
         var pObj = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nomL; });
         if(!pObj) return;
         if(!pObj.destinosParada || typeof pObj.destinosParada !== 'object') pObj.destinosParada = {};
-        var sPar = extBar.querySelectorAll('select')[1] || extBar.querySelector('select');
+        var sels = extBar.querySelectorAll('select');
+        var sPar = sels.length > 1 ? sels[1] : sels[0];
         if(sPar){
           sPar.innerHTML = '';
+          sPar.style.cssText = 'border:1px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700';
           sPar.appendChild(new Option('🚫 Parada: No va', 'NO_VA'));
           TALLERES_LISTA.forEach(function(td){ if(td!=='Guardia Emergencias'&&td!=='Externos'&&td!=='Responsables') sPar.appendChild(new Option('🔧 Parada: '+td, td)); });
           sPar.value = pObj.destinosParada[_campSelPlantilla] !== undefined ? pObj.destinosParada[_campSelPlantilla] : (pObj.tallerDestino || 'NO_VA');
@@ -1691,12 +1493,6 @@ function renderApp(){
     });
   };
 })();
-
 </script>
 </body>
 </html>
-
-
-
-
-
