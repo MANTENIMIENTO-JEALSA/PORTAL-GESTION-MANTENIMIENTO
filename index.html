@@ -1453,7 +1453,7 @@ function renderApp(){
       }
     }).catch(function(){});
 
-  var _tConCampExt = renderTurnos;
+   var _tConCampExt = renderTurnos;
   renderTurnos = function(root){
     _tConCampExt(root);
     if(subVistaTurnos !== 'PLANTILLA') return;
@@ -1468,6 +1468,7 @@ function renderApp(){
         sCamp.onchange = function(){ _campSelPlantilla = this.value; renderApp(); };
         headC.appendChild(sCamp);
       }
+
       card.querySelectorAll('.fila-tec').forEach(function(fila){
         var st = fila.querySelector('strong'), extBar = fila.children[1];
         if(!st || !extBar) return;
@@ -1475,20 +1476,47 @@ function renderApp(){
         var pObj = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nomL; });
         if(!pObj) return;
         if(!pObj.destinosParada || typeof pObj.destinosParada !== 'object') pObj.destinosParada = {};
-        var sels = extBar.querySelectorAll('select');
-        var sPar = sels.length > 1 ? sels[1] : sels[0];
-        if(sPar){
-          sPar.innerHTML = '';
-          sPar.style.cssText = 'border:1px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700';
-          sPar.appendChild(new Option('🚫 Parada: No va', 'NO_VA'));
-          TALLERES_LISTA.forEach(function(td){ if(td!=='Guardia Emergencias'&&td!=='Externos'&&td!=='Responsables') sPar.appendChild(new Option('🔧 Parada: '+td, td)); });
-          sPar.value = pObj.destinosParada[_campSelPlantilla] !== undefined ? pObj.destinosParada[_campSelPlantilla] : (pObj.tallerDestino || 'NO_VA');
-          sPar.onchange = function(){
-            pushUndoT(); pObj.destinosParada[_campSelPlantilla] = this.value;
-            if(_campSelPlantilla === 'navidad_2026') pObj.tallerDestino = (this.value === 'NO_VA' ? '' : this.value);
-            guardarTurnosNube(); renderApp();
-          };
-        }
+
+        extBar.innerHTML = '';
+
+        var iEmp = el('input','inp-sm'); iEmp.placeholder='Empresa...'; iEmp.style.width='85px'; iEmp.value=pObj.empresa||'';
+        iEmp.onchange = function(){ pushUndoT(); pObj.empresa=this.value.trim(); guardarTurnosNube(); };
+
+        var sDiario = el('select','inp-sm');
+        sDiario.style.cssText = 'border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700';
+        sDiario.appendChild(new Option('📅 Diario: No incluir', ''));
+        TALLERES_LISTA.forEach(function(td){
+          if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
+            var o = new Option('📅 Diario: ' + td, td);
+            if((pObj.tallerDiario || '') === td) o.selected = true;
+            sDiario.appendChild(o);
+          }
+        });
+        sDiario.onchange = function(){
+          pushUndoT();
+          pObj.tallerDiario = this.value;
+          if(this.value) pst.semanas.forEach(function(s){ if(!s.asig[pObj.id]) s.asig[pObj.id] = 'M'; });
+          guardarTurnosNube(); renderApp();
+          msg(this.value ? ('Añadido al cuadrante diario de ' + this.value) : 'Quitado del cuadrante diario', true);
+        };
+
+        var sPar = el('select','inp-sm');
+        sPar.style.cssText = 'border:1px solid #d97706;background:#fffbeb;color:#92400e;font-weight:700';
+        sPar.appendChild(new Option('🚫 Parada: No va', 'NO_VA'));
+        TALLERES_LISTA.forEach(function(td){
+          if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
+            sPar.appendChild(new Option('🔧 Parada: ' + td, td));
+          }
+        });
+        sPar.value = pObj.destinosParada[_campSelPlantilla] !== undefined ? pObj.destinosParada[_campSelPlantilla] : (pObj.tallerDestino || 'NO_VA');
+        sPar.onchange = function(){
+          pushUndoT();
+          pObj.destinosParada[_campSelPlantilla] = this.value;
+          if(_campSelPlantilla === 'navidad_2026') pObj.tallerDestino = (this.value === 'NO_VA' ? '' : this.value);
+          guardarTurnosNube(); renderApp();
+        };
+
+        extBar.append(iEmp, sDiario, sPar);
       });
     });
   };
