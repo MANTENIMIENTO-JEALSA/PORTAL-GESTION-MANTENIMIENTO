@@ -1440,6 +1440,55 @@ function renderApp(){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
+(function(){
+  var _fixExtSelectors = renderTurnos;
+  renderTurnos = function(root){
+    _fixExtSelectors(root);
+    if(subVistaTurnos !== 'PLANTILLA') return;
+
+    root.querySelectorAll('.grid .card').forEach(function(card){
+      if(!card.firstElementChild || card.firstElementChild.textContent.indexOf('Externos') === -1) return;
+      card.querySelectorAll('.fila-tec').forEach(function(fila){
+        var st = fila.querySelector('strong');
+        var extBar = fila.children[1];
+        if(!st || !extBar || extBar.querySelector('.sel-diario-ext')) return;
+
+        var nomLimpio = st.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'').trim().toLowerCase();
+        var pObj = pst.personal.find(function(x){ return x.n.toLowerCase().trim() === nomLimpio; });
+        if(!pObj) return;
+
+        var sParada = extBar.querySelector('select');
+        if(sParada){
+          Array.from(sParada.options).forEach(function(opt){
+            if(opt.value === '') opt.textContent = '🔧 Parada: Sin destino';
+            else opt.textContent = '🔧 Parada: ' + opt.value;
+          });
+        }
+
+        var sDiario = el('select','inp-sm sel-diario-ext');
+        sDiario.style.cssText = 'border:1px solid #0284c7;background:#f0f9ff;color:#0369a1;font-weight:700';
+        sDiario.appendChild(new Option('📅 Diario: No incluir', ''));
+        TALLERES_LISTA.forEach(function(td){
+          if(td !== 'Guardia Emergencias' && td !== 'Externos' && td !== 'Responsables'){
+            var o = new Option('📅 Diario: ' + td, td);
+            if((pObj.tallerDiario || '') === td) o.selected = true;
+            sDiario.appendChild(o);
+          }
+        });
+        sDiario.onchange = function(){
+          pushUndoT();
+          pObj.tallerDiario = this.value;
+          if(this.value) pst.semanas.forEach(function(s){ if(!s.asig[pObj.id]) s.asig[pObj.id] = 'M'; });
+          guardarTurnosNube();
+          renderApp();
+        };
+        extBar.insertBefore(sDiario, sParada || null);
+      });
+    });
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'PLANTILLA') renderApp();
+})();
+
 </script>
 </body>
 </html>
