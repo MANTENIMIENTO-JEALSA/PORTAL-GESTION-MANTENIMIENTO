@@ -1413,8 +1413,120 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  function keyFest(pid, fecha){
+    return String(pid).replace(/[.#$\[\]\/]/g,'_') + '__' + String(fecha).replace(/[.#$\[\]\/]/g,'_');
+  }
+
+  function getHorasFestivo(pid, fecha){
+    if(!st.festivosTrabajados || typeof st.festivosTrabajados !== 'object') return 0;
+    return parseFloat(st.festivosTrabajados[keyFest(pid, fecha)]) || 0;
+  }
+
+  var _horasAsigOrig = horasAsignacion;
+  horasAsignacion = function(a){
+    var tot = _horasAsigOrig(a);
+    if(a && a.id && a.ini && a.fin && st.festivosTrabajados){
+      st.d.forEach(function(d){
+        if(!d.ok && d.f >= a.ini && d.f <= a.fin){
+          var hf = getHorasFestivo(a.id, d.f);
+          if(hf > 0) tot += hf;
+        }
+      });
+    }
+    return tot;
+  };
+
+  var _desgloseOrig = desgloseHorasAsig;
+  desgloseHorasAsig = function(a){
+    var res = _desgloseOrig(a);
+    if(a && a.id && a.ini && a.fin && st.festivosTrabajados){
+      st.d.forEach(function(d){
+        if(!d.ok && d.f >= a.ini && d.f <= a.fin){
+          var hf = getHorasFestivo(a.id, d.f);
+          if(hf > 0) res.ext += hf;
+        }
+      });
+    }
+    return res;
+  };
+  var _renderConFestClick = renderSinPush;
+  renderSinPush = function(){
+    _renderConFestClick();
+    if(vistaActual !== 'CRONOGRAMA') return;
+
+    var q = document.getElementById('bus').value.toLowerCase();
+    var visC = st.p.filter(function(p){
+      return !p.baja && (_cronoTaller==='GENERAL'||p.area===_cronoTaller) && (!_cronoTec||p.id===_cronoTec) && (!q||p.n.toLowerCase().indexOf(q)!==-1);
+    });
+    var totLab = st.d.filter(function(d){ return d.ok; }).length, maxH = totLab * 8;
+
+    document.querySelectorAll('table.crono tbody tr').forEach(function(tr, rIdx){
+      var pObj = visC[rIdx];
+      if(!pObj) return;
+      var tds = tr.querySelectorAll('td');
+      var hExtraTotalFila = 0;
+
+      st.d.forEach(function(d, dIdx){
+        var td = tds[dIdx + 1];
+        if(!td || d.ok) return;
+
+        var hf = getHorasFestivo(pObj.id, d.f);
+        hExtraTotalFila += hf;
+        td.style.cursor = 'pointer';
+        td.title = 'Clic para elegir horas extra/festivas en ' + d.l;
+
+        if(hf > 0){
+          td.style.cssText = 'background:#f59e0b;color:#fff;font-weight:800;cursor:pointer;font-size:10px';
+          td.textContent = '✅ +' + hf + 'h';
+        }
+
+        td.onclick = function(ev){
+          ev.stopPropagation();
+          if(td.querySelector('select')) return;
+          var sel = el('select','');
+          sel.style.cssText = 'font-size:10px;padding:1px;border-radius:4px;font-weight:700;width:62px';
+          [0, 4, 5, 6, 8, 10, 12, -1].forEach(function(v){
+            var lbl = v === 0 ? '0h (No)' : (v === -1 ? 'Otra...' : '+' + v + 'h');
+            var o = new Option(lbl, v);
+            if(v === hf) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.onclick = function(e){ e.stopPropagation(); };
+          sel.onchange = function(){
+            var val = parseFloat(this.value);
+            if(val === -1){
+              var custom = prompt('¿Cuántas horas extra hizo ' + pObj.n + ' el ' + d.l + '?:', hf || 8);
+              if(custom === null){ renderSinPush(); return; }
+              val = parseFloat(custom) || 0;
+            }
+            if(!st.festivosTrabajados || typeof st.festivosTrabajados !== 'object') st.festivosTrabajados = {};
+            var k = keyFest(pObj.id, d.f);
+            if(val > 0) st.festivosTrabajados[k] = val;
+            else delete st.festivosTrabajados[k];
+            draw();
+          };
+          sel.onblur = function(){ renderSinPush(); };
+          td.innerHTML = '';
+          td.appendChild(sel);
+          sel.focus();
+        };
+      });
+
+      if(hExtraTotalFila > 0 && tds.length > st.d.length + 1){
+        var tdTot = tds[st.d.length + 1];
+        var hBase = parseFloat(tdTot.textContent) || 0;
+        var hFinal = hBase + hExtraTotalFila;
+        var pct = maxH > 0 ? Math.round((hFinal / maxH) * 100) : 0;
+        tdTot.innerHTML = '<b>' + hFinal + 'h</b> (' + pct + '%) <span style="color:#d97706;font-size:9.5px">[+' + hExtraTotalFila + 'h ext]</span>';
+      }
+    });
+  };
+  if(vistaActual === 'CRONOGRAMA') renderSinPush();
+})();
 </script>
 </body>
 </html>
+
 
 
