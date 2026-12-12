@@ -893,17 +893,19 @@ function renderNav(){
     var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
     document.getElementById('appMain').style.display = 'none'; divFicha.style.display = 'block'; document.body.classList.add('modo-ficha-zona'); window.scrollTo(0,0);
   };
-  window.abrirDossierEjecutivo = function(){
+   window.abrirDossierEjecutivo = function(){
     var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
     var fIni = st.d[0]?fmtES(st.d[0].f):'', fFin = st.d[st.d.length-1]?fmtES(st.d[st.d.length-1].f):'';
     var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
     var zAct = st.z.filter(function(z){ return !z.off; });
-    var totT = 0, okT = 0, totCoste = 0, eurInt = 0, eurExtN = 0, eurProy = 0, totPres = 0, porProy = {}, hInt = 0, hExt = 0, filasP = [];
+    var totT = 0, okT = 0, porArea = {}, totCoste = 0, eurInt = 0, eurExtN = 0, eurProy = 0, totPres = 0, porProy = {}, hInt = 0, hExt = 0, filasP = [];
 
     zAct.forEach(function(z){
-      (z.t||[]).forEach(function(t){ totT++; if(t.ok) okT++; });
-      var cz = calcularCosteZona(z); totCoste += cz.total; totPres += cz.totalExtra;
+      if(!porArea[z.area]) porArea[z.area] = {tot:0, ok:0, eur:0};
+      (z.t||[]).forEach(function(t){ totT++; porArea[z.area].tot++; if(t.ok){ okT++; porArea[z.area].ok++; } });
+      var cz = calcularCosteZona(z); totCoste += cz.total; totPres += cz.totalExtra; porArea[z.area].eur += cz.total;
     });
+
     st.p.forEach(function(p){
       var tieneH = zAct.some(function(z){ return (z.asig||[]).some(function(a){ return a.id === p.id; }); });
       if(p.baja && !tieneH) return;
@@ -925,24 +927,21 @@ function renderNav(){
     divDos.innerHTML = '';
     var wrap = el('div','dos-wrap');
     var bar = el('div','no-p'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;margin-bottom:16px';
-    var bPr = el('button','btn b2','🖨️ Imprimir / PDF'); bPr.onclick = function(){ window.print(); };
+    var bPr = el('button','btn b2','🖨️ Imprimir / Guardar PDF'); bPr.onclick = function(){ window.print(); };
+    var bDl = el('button','btn b8','💾 Descargar Presentación (.html)');
+    bDl.onclick = function(){ var cl=wrap.cloneNode(true); if(cl.firstElementChild)cl.firstElementChild.remove(); var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Segoe UI,sans-serif;background:#f8fafc;padding:18px;color:#0f172a}.dos-wrap{max-width:1100px;margin:0 auto}.dos-card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:14px}.dos-h2{font-size:15px;font-weight:800;color:#1e3a8a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;margin:0 0 10px;display:flex;justify-content:space-between}.dos-bar-bg{background:#e2e8f0;height:14px;border-radius:7px;overflow:hidden;flex:1}.dos-bar-fill{height:100%;border-radius:7px}.dos-tbl{width:100%;border-collapse:collapse;font-size:11.5px}.dos-tbl th,.dos-tbl td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}.dos-tbl th{background:#1e3a8a;color:#fff}</style></head><body>'+cl.innerHTML+'</body></html>'],{type:'text/html'})); a.download='Dossier_'+nomP.replace(/[^a-zA-Z0-9]/g,'_')+'.html'; a.click(); };
     var bCl = el('button','btn b4','✕ Volver'); bCl.onclick = function(){ document.body.classList.remove('modo-dossier'); divDos.style.display='none'; document.getElementById('appMain').style.display='block'; var tn=document.getElementById('topNavBar'); if(tn)tn.style.display='flex'; };
-    var rB = el('div'); rB.style.cssText='display:flex;gap:8px'; rB.append(bPr, bCl);
-    bar.append(el('strong','','📑 DOSSIER EJECUTIVO DE PARADA'), rB); wrap.appendChild(bar);
+    var rB = el('div'); rB.style.cssText='display:flex;gap:8px;flex-wrap:wrap'; rB.append(bPr, bDl, bCl);
+    bar.append(el('strong','','📑 DOSSIER EJECUTIVO DE CIERRE DE PARADA'), rB); wrap.appendChild(bar);
 
     var port = el('div','dos-card'); port.style.borderTop = '6px solid #1e3a8a';
-    port.innerHTML = '<h1 style="margin:0 0 6px;font-size:21px;color:#1e3a8a">' + nomP + '</h1><div>📅 <b>' + fIni + ' → ' + fFin + '</b> · Avance: <b>' + okT + '/' + totT + ' (' + pctOk + '%)</b> · Horas: <b>' + (hInt+hExt) + 'h</b> · Normal: <b>' + eurNormTot.toFixed(2) + ' €</b> · Proyectos: <b>' + eurProy.toFixed(2) + ' €</b> · <b>TOTAL: ' + totCoste.toFixed(2) + ' €</b></div>';
+    port.innerHTML = '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:2px solid #e2e8f0;padding-bottom:12px"><div><div style="font-size:11px;font-weight:800;color:#64748b">JEALSA · MANTENIMIENTO BODIÓN · INFORME DE DIRECCIÓN</div><h1 style="margin:4px 0;font-size:24px;color:#1e3a8a">' + nomP + '</h1><div>📅 Periodo: <b>' + fIni + ' al ' + fFin + '</b> (' + st.d.length + ' días)</div></div><div style="text-align:right;font-size:12px;background:#f1f5f9;padding:8px 12px;border-radius:8px"><div>Emitido: <b>' + new Date().toLocaleDateString('es-ES') + '</b></div><div>Zonas Activas: <b>' + zAct.length + ' máquinas</b></div></div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">' +
+      '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#1e40af">✅ CUMPLIMIENTO TRABAJOS</div><div style="font-size:22px;font-weight:800;color:#1d4ed8">' + pctOk + '%</div><div style="font-size:11px;color:#3b82f6">' + okT + ' de ' + totT + ' tareas finalizadas</div></div>' +
+      '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#115e59">⏱️ HORAS TOTALES INVERTIDAS</div><div style="font-size:22px;font-weight:800;color:#0f766e">' + (hInt+hExt) + ' h</div><div style="font-size:11px;color:#0d9488">Int: '+hInt+'h · Ext: '+hExt+'h</div></div>' +
+      '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#166534">🟢 GASTO ORDINARIO (OPEX)</div><div style="font-size:22px;font-weight:800;color:#16a34a">' + eurNormTot.toFixed(2) + ' €</div><div style="font-size:11px;color:#15803d">MO Int/Ext + Presupuestos</div></div>' +
+      '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#5b21b6">🟣 INVERSIÓN PROYECTOS (CAPEX)</div><div style="font-size:22px;font-weight:800;color:#7c3aed">' + eurProy.toFixed(2) + ' €</div><div style="font-size:11px;color:#6d28d9">Total Parada: <b>' + totCoste.toFixed(2) + ' €</b></div></div></div>';
     wrap.appendChild(port);
-
-    var cardPer = el('div','dos-card'); cardPer.innerHTML = '<div class="dos-h2"><span>👷 EQUIPO HUMANO (' + filasP.length + ')</span></div>';
-    var tPer = el('table','dos-tbl');
-    tPer.innerHTML = '<thead><tr><th>Tipo</th><th>Operario</th><th>Empresa</th><th>Área</th><th>Imputación</th><th>Horas</th><th>Coste</th><th>Máquinas</th></tr></thead><tbody>' + filasP.map(function(f){ return '<tr><td>'+(f.esExt?'🏢 Ext':'👷 Int')+'</td><td><b>'+f.n+'</b></td><td>'+f.emp+'</td><td>'+f.area+'</td><td>'+f.imp+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>'; }).join('') + '</tbody>';
-    cardPer.appendChild(tPer); wrap.appendChild(cardPer);
-
-    divDos.appendChild(wrap);
-    var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
-    document.getElementById('appMain').style.display = 'none'; divDos.style.display = 'block'; document.body.classList.add('modo-dossier'); window.scrollTo(0,0);
-  };
   var _renderFinalUnificado = renderSinPush;
   renderSinPush = function(){
     _renderFinalUnificado();
