@@ -1618,6 +1618,50 @@ function renderApp(){
   };
   renderApp();
 })();
+(function(){
+  function ejecutarCopiaDiariaAutomatica(){
+    var hoy = new Date().toISOString().slice(0, 10);
+    if(localStorage.getItem('bodion_bk_nube_ok') !== hoy){
+      fetch(DB_BASE + "copias_diarias/" + hoy + ".json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(existe){
+          if(existe){ localStorage.setItem('bodion_bk_nube_ok', hoy); return; }
+          return fetch(DB_BASE + ".json?t=" + Date.now(), {cache:"no-store"})
+            .then(function(r2){ return r2.json(); })
+            .then(function(todo){
+              if(!todo || !todo.turnos2027) return;
+              delete todo.copias_diarias;
+              delete todo.boveda_indestructible;
+              fetch(DB_BASE + "copias_diarias/" + hoy + ".json", {method:"PUT", body:JSON.stringify(todo)})
+                .then(function(){ localStorage.setItem('bodion_bk_nube_ok', hoy); });
+            });
+        }).catch(function(){});
+    }
+
+    if(usuarioActivo && usuarioActivo.rol === 'ADMIN' && localStorage.getItem('bodion_bk_pc_ok') !== hoy){
+      fetch(DB_BASE + ".json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(todo){
+          if(!todo || !todo.turnos2027) return;
+          delete todo.copias_diarias;
+          delete todo.boveda_indestructible;
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(todo, null, 2)], {type:'application/json'}));
+          a.download = 'BACKUP_BODION_' + hoy + '.json';
+          a.click();
+          localStorage.setItem('bodion_bk_pc_ok', hoy);
+          msg('📦 Copia diaria guardada en tu carpeta de descargas / OneDrive', true);
+        }).catch(function(){});
+    }
+  }
+
+  var _syncConBk = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConBk(av);
+    setTimeout(ejecutarCopiaDiariaAutomatica, 1200);
+  };
+})();
+
 </script>
 </body>
 </html>
