@@ -893,7 +893,7 @@ function renderNav(){
     var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
     document.getElementById('appMain').style.display = 'none'; divFicha.style.display = 'block'; document.body.classList.add('modo-ficha-zona'); window.scrollTo(0,0);
   };
-    window.abrirDossierEjecutivo = function(){
+     window.abrirDossierEjecutivo = function(){
     var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
     var fIni = st.d[0]?fmtES(st.d[0].f):'', fFin = st.d[st.d.length-1]?fmtES(st.d[st.d.length-1].f):'';
     var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
@@ -923,23 +923,38 @@ function renderNav(){
       filasP.push({esExt:esExt, n:p.n, emp:empN, area:(AREAS.find(function(a){return a.id===p.area;})||{label:p.area}).label, imp:esExt?(prName?'🟣 '+prName:'🟢 Gasto Normal'):'🔵 Plantilla Propia', h:hP, eur:impP, maqs:maqs.join(' | ')||'Sin asignación'});
     });
 
-    var eurNormTot = eurInt + eurExtN + totPres, pctOk = totT > 0 ? Math.round((okT/totT)*100) : 0;
+    var hExM = 0, eurExM = 0;
+    (st.horasExtraParada || []).forEach(function(ex){
+      var h = parseFloat(ex.horas)||0, eur = h * (parseFloat(ex.precio)||0); hExM += h; totCoste += eur;
+      if(ex.impTipo === 'PROYECTO'){ var np=ex.proyecto||'Proyecto Sin Nombre'; eurProy+=eur; if(!porProy[np])porProy[np]={h:0,eur:0,emps:{}}; porProy[np].h+=h; porProy[np].eur+=eur; porProy[np].emps['Horas Extra']=(porProy[np].emps['Horas Extra']||0)+eur; }
+      else eurExM += eur;
+    });
+
+    var eurNormTot = eurInt + eurExtN + totPres + eurExM, pctOk = totT > 0 ? Math.round((okT/totT)*100) : 0;
     divDos.innerHTML = '';
     var wrap = el('div','dos-wrap');
     var bar = el('div','no-p'); bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;margin-bottom:16px';
-    var bPr = el('button','btn b2','🖨️ Imprimir / PDF'); bPr.onclick = function(){ window.print(); };
+    var bPr = el('button','btn b2','🖨️ Imprimir / Guardar PDF'); bPr.onclick = function(){ window.print(); };
+    var bDl = el('button','btn b8','💾 Descargar Presentación (.html)');
+    bDl.onclick = function(){ var cl=wrap.cloneNode(true); if(cl.firstElementChild)cl.firstElementChild.remove(); var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:Segoe UI,sans-serif;background:#f8fafc;padding:18px;color:#0f172a}.dos-wrap{max-width:1100px;margin:0 auto}.dos-card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:14px}.dos-h2{font-size:15px;font-weight:800;color:#1e3a8a;border-bottom:2px solid #e2e8f0;padding-bottom:6px;margin:0 0 10px;display:flex;justify-content:space-between}.dos-bar-bg{background:#e2e8f0;height:14px;border-radius:7px;overflow:hidden;flex:1}.dos-bar-fill{height:100%;border-radius:7px}.dos-tbl{width:100%;border-collapse:collapse;font-size:11.5px}.dos-tbl th,.dos-tbl td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}.dos-tbl th{background:#1e3a8a;color:#fff}</style></head><body>'+cl.innerHTML+'</body></html>'],{type:'text/html'})); a.download='Dossier_'+nomP.replace(/[^a-zA-Z0-9]/g,'_')+'.html'; a.click(); };
     var bCl = el('button','btn b4','✕ Volver'); bCl.onclick = function(){ document.body.classList.remove('modo-dossier'); divDos.style.display='none'; document.getElementById('appMain').style.display='block'; var tn=document.getElementById('topNavBar'); if(tn)tn.style.display='flex'; };
-    var rB = el('div'); rB.style.cssText='display:flex;gap:8px'; rB.append(bPr, bCl);
-    bar.append(el('strong','','📑 DOSSIER EJECUTIVO DE PARADA'), rB); wrap.appendChild(bar);
-
+    var rB = el('div'); rB.style.cssText='display:flex;gap:8px;flex-wrap:wrap'; rB.append(bPr, bDl, bCl);
+    bar.append(el('strong','','📑 DOSSIER EJECUTIVO DE CIERRE DE PARADA'), rB); wrap.appendChild(bar);
     var port = el('div','dos-card'); port.style.borderTop = '6px solid #1e3a8a';
-    port.innerHTML = '<h1 style="margin:0 0 6px;font-size:22px;color:#1e3a8a">' + nomP + '</h1><div>📅 <b>' + fIni + ' → ' + fFin + '</b> · Avance: <b>' + okT + '/' + totT + ' (' + pctOk + '%)</b> · Horas: <b>' + (hInt+hExt) + 'h</b> · Normal: <b>' + eurNormTot.toFixed(2) + ' €</b> · Proyectos: <b>' + eurProy.toFixed(2) + ' €</b> · <b>TOTAL: ' + totCoste.toFixed(2) + ' €</b></div>';
+    port.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;border-bottom:2px solid #e2e8f0;padding-bottom:12px">' +
+      '<div><div style="font-size:11px;font-weight:800;color:#64748b;letter-spacing:1px">JEALSA · MANTENIMIENTO BODIÓN · INFORME DE DIRECCIÓN</div><h1 style="margin:4px 0;font-size:24px;color:#1e3a8a">' + nomP + '</h1><div style="font-size:13px;color:#334155">📅 Periodo de ejecución: <b>' + fIni + ' al ' + fFin + '</b> (' + st.d.length + ' días)</div></div>' +
+      '<div style="text-align:right;font-size:12px;background:#f1f5f9;padding:8px 12px;border-radius:8px"><div>Emitido: <b>' + new Date().toLocaleDateString('es-ES') + '</b></div><div>Zonas Activas: <b>' + zAct.length + ' máquinas</b></div></div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:12px">' +
+      '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#1e40af">✅ CUMPLIMIENTO TRABAJOS</div><div style="font-size:22px;font-weight:800;color:#1d4ed8">' + pctOk + '%</div><div style="font-size:11px;color:#3b82f6">' + okT + ' de ' + totT + ' tareas finalizadas</div></div>' +
+      '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#115e59">⏱️ HORAS TOTALES INVERTIDAS</div><div style="font-size:22px;font-weight:800;color:#0f766e">' + (hInt+hExt+hExM) + ' h</div><div style="font-size:11px;color:#0d9488">Int: '+hInt+'h · Ext: '+hExt+'h · Extra: '+hExM+'h</div></div>' +
+      '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#166534">🟢 GASTO ORDINARIO (OPEX)</div><div style="font-size:22px;font-weight:800;color:#16a34a">' + eurNormTot.toFixed(2) + ' €</div><div style="font-size:11px;color:#15803d">MO Int/Ext + Presupuestos</div></div>' +
+      '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:10px"><div style="font-size:11px;font-weight:700;color:#5b21b6">🟣 INVERSIÓN PROYECTOS (CAPEX)</div><div style="font-size:22px;font-weight:800;color:#7c3aed">' + eurProy.toFixed(2) + ' €</div><div style="font-size:11px;color:#6d28d9">Total Parada: <b>' + totCoste.toFixed(2) + ' €</b></div></div></div>';
     wrap.appendChild(port);
 
     var cardVis = el('div','dos-card');
     cardVis.innerHTML = '<div class="dos-h2"><span>📊 1. AVANCE POR TALLER Y REPARTO ECONÓMICO</span></div>';
-    var gridG = el('div'); gridG.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px';
-    var colAv = el('div'); colAv.innerHTML = '<div style="font-size:12.5px;font-weight:800;margin-bottom:8px">🏭 Grado de Ejecución por Área</div>';
+    var gridG = el('div'); gridG.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px';
+    var colAv = el('div'); colAv.innerHTML = '<div style="font-size:12.5px;font-weight:800;margin-bottom:8px;color:#334155">🏭 Grado de Ejecución por Área</div>';
     AREAS.forEach(function(ar){
       if(ar.id === 'GENERAL' || ar.id === 'PENDIENTES') return;
       var dA = porArea[ar.id] || {tot:0, ok:0, eur:0}; if(!dA.tot && !dA.eur) return;
@@ -948,8 +963,8 @@ function renderNav(){
       r.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:2px"><span><b>'+ar.label+'</b> ('+dA.ok+'/'+dA.tot+')</span><span><b>'+pA+'%</b> · '+dA.eur.toFixed(0)+'€</span></div><div class="dos-bar-bg"><div class="dos-bar-fill" style="width:'+pA+'%;background:'+(pA===100?'#16a34a':'#0284c7')+'"></div></div>';
       colAv.appendChild(r);
     });
-    var colCost = el('div'); colCost.innerHTML = '<div style="font-size:12.5px;font-weight:800;margin-bottom:8px">💶 Distribución del Presupuesto (' + totCoste.toFixed(2) + ' €)</div>';
-    [{l:'👷 MO Interna',v:eurInt,c:'#0284c7'},{l:'🏢 Externos Normal',v:eurExtN,c:'#d97706'},{l:'🟣 Proyectos',v:eurProy,c:'#7c3aed'},{l:'📄 Presupuestos',v:totPres,c:'#0f766e'}].forEach(function(it){
+    var colCost = el('div'); colCost.innerHTML = '<div style="font-size:12.5px;font-weight:800;margin-bottom:8px;color:#334155">💶 Distribución del Presupuesto (' + totCoste.toFixed(2) + ' €)</div>';
+    [{l:'👷 Mano de Obra Interna',v:eurInt,c:'#0284c7'},{l:'🏢 Contratas Gasto Normal',v:eurExtN,c:'#d97706'},{l:'🟣 Inversión en Proyectos',v:eurProy,c:'#7c3aed'},{l:'📄 Presupuestos / Materiales',v:totPres,c:'#0f766e'},{l:'⏱️ Horas Extra Manuales',v:eurExM,c:'#dc2626'}].forEach(function(it){
       if(it.v <= 0) return;
       var pctC = totCoste > 0 ? Math.round((it.v/totCoste)*100) : 0;
       var r = el('div'); r.style.marginBottom = '8px';
@@ -957,27 +972,186 @@ function renderNav(){
       colCost.appendChild(r);
     });
     gridG.append(colAv, colCost); cardVis.appendChild(gridG); wrap.appendChild(cardVis);
+    var cardPr = el('div','dos-card');
+    cardPr.innerHTML = '<div class="dos-h2"><span>🟣 2. DESGLOSE DE PROYECTOS Y CONTRATAS</span><span>' + eurProy.toFixed(2) + ' €</span></div>';
+    if(Object.keys(porProy).length){
+      var tP = el('table','dos-tbl');
+      tP.innerHTML = '<thead><tr><th>Proyecto</th><th>Empresas Participantes</th><th>Horas</th><th>Importe Total</th></tr></thead><tbody>' +
+        Object.keys(porProy).map(function(pk){
+          var it = porProy[pk];
+          var empsTxt = Object.keys(it.emps).map(function(e){ return e + ' (' + it.emps[e].toFixed(2) + '€)'; }).join(', ');
+          return '<tr><td><b>📁 '+pk+'</b></td><td>'+empsTxt+'</td><td>'+it.h+' h</td><td><b>'+it.eur.toFixed(2)+' €</b></td></tr>';
+        }).join('') + '</tbody>';
+      cardPr.appendChild(tP);
+    } else { cardPr.appendChild(el('div','','Sin partidas imputadas a proyectos en esta parada.')); }
+    wrap.appendChild(cardPr);
 
-    var cardPer = el('div','dos-card'); cardPer.innerHTML = '<div class="dos-h2"><span>👷 2. EQUIPO HUMANO (' + filasP.length + ')</span></div>';
+    var cardPer = el('div','dos-card');
+    cardPer.innerHTML = '<div class="dos-h2"><span>👷 3. EQUIPO HUMANO: PERSONAL INTERNO Y CONTRATAS (' + filasP.length + ')</span></div>';
     var tPer = el('table','dos-tbl');
-    tPer.innerHTML = '<thead><tr><th>Tipo</th><th>Operario</th><th>Empresa</th><th>Área</th><th>Imputación</th><th>Horas</th><th>Coste</th><th>Máquinas</th></tr></thead><tbody>' + filasP.map(function(f){ return '<tr><td>'+(f.esExt?'🏢 Ext':'👷 Int')+'</td><td><b>'+f.n+'</b></td><td>'+f.emp+'</td><td>'+f.area+'</td><td>'+f.imp+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>'; }).join('') + '</tbody>';
-    cardPer.appendChild(tPer); wrap.appendChild(cardPer);
+    tPer.innerHTML = '<thead><tr><th>Tipo</th><th>Operario</th><th>Empresa</th><th>Área</th><th>Imputación</th><th>Horas</th><th>Coste (€)</th><th>Máquinas y Fechas</th></tr></thead><tbody>' +
+      filasP.map(function(f){
+        return '<tr><td>'+(f.esExt?'🏢 Ext':'👷 Int')+'</td><td><b>'+f.n+'</b></td><td>'+f.emp+'</td><td>'+f.area+'</td><td>'+f.imp+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>';
+      }).join('') + '</tbody>';
+    cardPer.appendChild(tPer);
+    wrap.appendChild(cardPer);
+
+    var cardZ = el('div','dos-card');
+    cardZ.innerHTML = '<div class="dos-h2"><span>🔧 4. MEMORIA TÉCNICA DE TRABAJOS Y REPUESTOS POR MÁQUINA (' + zAct.length + ')</span></div>';
+    zAct.forEach(function(z){
+      var cz = calcularCosteZona(z);
+      var trs = (z.t||[]).map(function(t){ return '<div>'+(t.ok?'✅':'⬜')+' '+t.txt+(t.ext?' <b>[EXTERNA]</b>':'')+'</div>'; }).join('') || '<div>Sin tareas registradas</div>';
+      var pres = (z.cExtra||[]).map(function(ce){ return ce.concepto+': '+(parseFloat(ce.imp)||0).toFixed(2)+'€'; }).join(' | ');
+      var dz = el('div'); dz.style.cssText = 'border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;margin-top:7px;font-size:11.5px;page-break-inside:avoid';
+      dz.innerHTML = '<div style="display:flex;justify-content:space-between;background:#f1f5f9;padding:4px 7px;border-radius:4px"><strong>🔧 '+z.n+' ['+z.area+'] ('+fmtES(z.ini)+' → '+fmtES(z.fin)+')</strong><strong>Coste: '+cz.total.toFixed(2)+' €</strong></div>' +
+        '<div style="margin-top:4px">'+trs+'</div>' +
+        (pres ? '<div style="margin-top:4px;color:#5b21b6"><b>📄 Presupuestos:</b> '+pres+'</div>' : '') +
+        (z.nota ? '<div style="margin-top:4px;background:#fffbeb;padding:4px;border-radius:4px"><b>📝 Notas / Repuestos:</b> '+z.nota+'</div>' : '');
+      cardZ.appendChild(dz);
+    });
+    wrap.appendChild(cardZ);
+
+    var pie = el('div','dos-card'); pie.style.cssText = 'display:flex;justify-content:space-between;font-size:12px;font-weight:700;padding-top:18px';
+    pie.innerHTML = '<span>Elaborado por: ___________________________<br><small style="color:#64748b">Responsable Mantenimiento Bodión</small></span><span>VºBº Dirección Técnica: ___________________________<br><small style="color:#64748b">Jealsa Rianxeira</small></span>';
+    wrap.appendChild(pie);
 
     divDos.appendChild(wrap);
     var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
     document.getElementById('appMain').style.display = 'none'; divDos.style.display = 'block'; document.body.classList.add('modo-dossier'); window.scrollTo(0,0);
   };
-
-  var _rFinal = renderSinPush;
+  var _renderFinalUnificado = renderSinPush;
   renderSinPush = function(){
-    _rFinal(); initTarifasYProys();
+    _renderFinalUnificado();
+    initTarifasYProys();
+
     var cab = document.querySelector('#cabeceraPrincipal .no-p');
     if(cab && !document.getElementById('btnDossierEjecutivo')){
-      var bD = el('button','btn b7','📑 Informe Total Parada'); bD.id = 'btnDossierEjecutivo'; bD.onclick = abrirDossierEjecutivo; cab.appendChild(bD);
+      var bD = el('button','btn b7','📑 Informe Total Parada'); bD.id = 'btnDossierEjecutivo'; bD.onclick = abrirDossierEjecutivo;
+      cab.appendChild(bD);
     }
+
     var tabsBar = document.getElementById('tabsBar');
     if(tabsBar && !document.getElementById('tabResExt')){
-      var bRes = el('button','tab-btn tab-cost'+(vistaActual==='RESUMEN_EXT'?' active':''),'📊 Resumen y Costes (Ext/Proy)'); bRes.id = 'tabResExt'; bRes.onclick = function(){ vistaActual = 'RESUMEN_EXT'; renderSinPush(); }; tabsBar.appendChild(bRes);
+      var bRes = el('button','tab-btn tab-cost'+(vistaActual==='RESUMEN_EXT'?' active':''),'📊 Resumen y Costes (Ext/Proy)');
+      bRes.id = 'tabResExt'; bRes.onclick = function(){ vistaActual = 'RESUMEN_EXT'; renderSinPush(); };
+      tabsBar.appendChild(bRes);
+    }
+
+    if(vistaActual === 'CRONOGRAMA'){
+      var q = document.getElementById('bus').value.toLowerCase();
+      var visC = st.p.filter(function(p){ return !p.baja && (_cronoTaller==='GENERAL'||p.area===_cronoTaller) && (!_cronoTec||p.id===_cronoTec) && (!q||p.n.toLowerCase().indexOf(q)!==-1); });
+      var totLab = st.d.filter(function(d){ return d.ok; }).length, maxH = totLab * 8;
+      document.querySelectorAll('table.crono tbody tr').forEach(function(tr, rIdx){
+        var pObj = visC[rIdx]; if(!pObj) return;
+        var tds = tr.querySelectorAll('td'), hExF = 0;
+        st.d.forEach(function(d, dIdx){
+          var td = tds[dIdx + 1]; if(!td || d.ok) return;
+          var hf = getHorasFestivo(pObj.id, d.f); hExF += hf; td.style.cursor = 'pointer';
+          if(hf > 0){ td.style.cssText = 'background:#f59e0b;color:#fff;font-weight:800;cursor:pointer;font-size:10px'; td.textContent = '✅ +' + hf + 'h'; }
+          td.onclick = function(ev){
+            ev.stopPropagation(); if(td.querySelector('select')) return;
+            var sel = el('select',''); sel.style.cssText = 'font-size:10px;padding:1px;border-radius:4px;font-weight:700;width:62px';
+            [0, 4, 5, 6, 8, 10, 12, -1].forEach(function(v){ var o = new Option(v===0?'0h (No)':(v===-1?'Otra...':'+'+v+'h'), v); if(v===hf)o.selected=true; sel.appendChild(o); });
+            sel.onclick = function(e){ e.stopPropagation(); };
+            sel.onchange = function(){
+              var val = parseFloat(this.value);
+              if(val === -1){ var c = prompt('Horas extra:', hf || 8); if(c === null){ renderSinPush(); return; } val = parseFloat(c) || 0; }
+              if(!st.festivosTrabajados || typeof st.festivosTrabajados !== 'object') st.festivosTrabajados = {};
+              var k = keySafe(pObj.id) + '__' + keySafe(d.f);
+              if(val > 0) st.festivosTrabajados[k] = val; else delete st.festivosTrabajados[k];
+              draw();
+            };
+            sel.onblur = function(){ renderSinPush(); };
+            td.innerHTML = ''; td.appendChild(sel); sel.focus();
+          };
+        });
+        if(hExF > 0 && tds.length > st.d.length + 1){
+          var tdTot = tds[st.d.length + 1], hB = parseFloat(tdTot.textContent) || 0, hFin = hB + hExF;
+          tdTot.innerHTML = '<b>' + hFin + 'h</b> (' + (maxH>0?Math.round((hFin/maxH)*100):0) + '%) <span style="color:#d97706;font-size:9.5px">[+' + hExF + 'h]</span>';
+        }
+      });
+    }
+    var cont = document.getElementById('zonas');
+    if(vistaActual === 'RESUMEN_EXT'){
+      cont.innerHTML = '';
+      var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+      var actInt=0, actExt=0, hIntT=0, hExtNorm=0, hExtProy=0, eurInt=0, eurExtNorm=0, cProy=0, totPres=0, porProy={}, detExt=[];
+      st.z.forEach(function(z){ if(!z.off)(z.cExtra||[]).forEach(function(ce){ totPres += (parseFloat(ce.imp)||0); }); });
+
+      st.p.forEach(function(p){
+        var tieneH = st.z.some(function(z){ return !z.off && (z.asig||[]).some(function(a){ return a.id === p.id; }); });
+        if(p.baja && !tieneH) return;
+        var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
+        if(_tallerResumen !== 'GENERAL' && p.area !== _tallerResumen) return;
+        var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+        var hA=0, dests=[];
+        st.z.forEach(function(z){ if(!z.off)(z.asig||[]).forEach(function(a){ if(a.id===p.id){ var h=horasAsignacion(a); hA+=h; dests.push(z.n+' ('+fmtES(a.ini)+'→'+fmtES(a.fin)+' · '+h+'h)'); } }); });
+        var tf = getTarifaPersona(p), imp = hA * tf.ord;
+        if(!esExt){ actInt++; hIntT+=hA; eurInt+=imp; }
+        else {
+          actExt++;
+          var empN = (tp.empresa && tp.empresa.trim()) ? tp.empresa.trim() : 'Contrata';
+          var prVal = getProyDePersona(p, tp);
+          if(prVal){
+            hExtProy+=hA; cProy+=imp;
+            if(!porProy[prVal]) porProy[prVal] = {h:0, eur:0, pers:[], detalles:[]};
+            porProy[prVal].h += hA; porProy[prVal].eur += imp; porProy[prVal].pers.push(p.n);
+            porProy[prVal].detalles.push({emp:empN, nom:p.n, h:hA, tar:tf.ord, eur:imp});
+          } else { hExtNorm+=hA; eurExtNorm+=imp; }
+          detExt.push({id:p.id, n:p.n, emp:empN, prVal:prVal, tar:tf.ord, h:hA, eur:imp, dests:dests});
+        }
+      });
+
+      var cNorm = eurInt + eurExtNorm + totPres;
+      var datosInf = {hIntT:hIntT, eurInt:eurInt, hExtNorm:hExtNorm, eurExtNorm:eurExtNorm, hExtProy:hExtProy, cProy:cProy, totPres:totPres, hExM:0, eurExM:0, cNorm:cNorm, porProy:porProy};
+
+      var topB = el('div','box row'); topB.style.gridColumn='1 / -1';
+      var izqT = el('div'); izqT.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      izqT.appendChild(el('strong','','📊 Resumen:'));
+      var sTal = el('select','area-sel'); AREAS.forEach(function(ar){ var o=el('option','',ar.id==='GENERAL'?'🏭 Todos los talleres':ar.label); o.value=ar.id; if(_tallerResumen===ar.id)o.selected=true; sTal.appendChild(o); });
+      sTal.onchange = function(){ _tallerResumen = this.value; renderSinPush(); };
+      izqT.appendChild(sTal);
+      var derB = el('div','no-p'); derB.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+      var bInfG = el('button','btn b1','📑 Desglose Total Gastos'); bInfG.onclick=function(){mostrarSubInforme('TOTAL',datosInf);};
+      var bInfP = el('button','btn b7','🟣 Informe Proyectos'); bInfP.onclick=function(){mostrarSubInforme('PROY',datosInf);};
+      derB.append(bInfG, bInfP); topB.append(izqT, derB); cont.appendChild(topB);
+
+      var bProy = el('div','box'); bProy.style.cssText='grid-column:1 / -1;border-left:5px solid #7c3aed;background:#faf5ff';
+      var rHP = el('div','row'), titP = el('strong','','📁 Proyectos de Parada ('+st.proyectosParada.length+') ' + (_proysOpen?'▲':'▼'));
+      titP.style.cursor='pointer'; titP.onclick=function(){_proysOpen=!_proysOpen;renderSinPush();};
+      rHP.appendChild(titP); bProy.appendChild(rHP);
+      if(_proysOpen){
+        var rAP = el('div','no-p'); rAP.style.cssText='display:flex;gap:5px;margin-top:8px';
+        var iNP = el('input'); iNP.placeholder='Nuevo proyecto...'; iNP.style.flex='1'; var bAP = el('button','btn b7','+ Crear');
+        bAP.onclick = function(){ if(iNP.value.trim()&&st.proyectosParada.indexOf(iNP.value.trim())===-1){st.proyectosParada.push(iNP.value.trim());draw();} };
+        rAP.append(iNP, bAP); bProy.appendChild(rAP);
+        st.proyectosParada.forEach(function(pk, idx){
+          var kCol = keySafe(pk), bgP = st.coloresProyectos[kCol] || '#f3e8ff', it = porProy[pk] || {h:0,eur:0,pers:[]}, r = el('div','row');
+          r.style.cssText='padding:5px 8px;background:'+bgP+';border:1px solid #ddd6fe;border-radius:5px;margin-top:5px;font-size:12px';
+          var izqP = el('div'); izqP.style.cssText='display:flex;align-items:center';
+          var icP = el('input','no-p'); icP.type='color'; icP.value=bgP; icP.style.cssText='width:26px;height:22px;border:none;background:none;cursor:pointer;margin-right:6px';
+          icP.onchange = function(){ st.coloresProyectos[kCol] = this.value; draw(); };
+          var lblP = el('span'); lblP.innerHTML = '📁 <b>'+pk+'</b>'+(it.pers.length?' ('+it.pers.join(', ')+')':'');
+          izqP.append(icP, lblP);
+          var bD = el('button','btn b4 no-p','×'); bD.style.padding='1px 6px'; bD.onclick=function(){st.proyectosParada.splice(idx,1);draw();};
+          var der = el('div'); der.append(el('span','cost-badge',it.h+'h · '+it.eur.toFixed(2)+' € '), bD);
+          r.append(izqP, der); bProy.appendChild(r);
+        });
+      }
+      cont.appendChild(bProy);
+
+      detExt.forEach(function(d){
+        var kC = d.prVal ? keySafe(d.prVal) : 'NORMAL', bgCard = st.coloresProyectos[kC] || (d.prVal ? '#f3e8ff' : '#fffbeb');
+        var row = el('div','box'); row.style.cssText='grid-column:1 / -1;border-left:5px solid '+(d.prVal?'#7c3aed':'#d97706')+';background:'+bgCard+';font-size:12px';
+        var topR = el('div','row'), sPrCard = el('select','area-sel no-p sel-proy-ext');
+        sPrCard.appendChild(new Option('🟢 Gasto Normal', ''));
+        st.proyectosParada.forEach(function(pr){ var o=new Option('🟣 Proyecto: '+pr, pr); if(d.prVal===pr)o.selected=true; sPrCard.appendChild(o); });
+        sPrCard.onchange = function(){ st.asigProyectos[keySafe(d.id)] = this.value; draw(); };
+        var der = el('div'); der.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap'; der.append(sPrCard, el('span','', d.h+'h × '+d.tar+'€/h = '+d.eur.toFixed(2)+' €'));
+        topR.append(el('strong','','🏢 '+d.n+' ('+d.emp+')'), der);
+        row.append(topR, el('div','', d.dests.length ? '📍 '+d.dests.join(' | ') : '⚪ Sin máquina asignada'));
+        cont.appendChild(row);
+      });
     }
   };
   renderSinPush();
