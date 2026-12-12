@@ -1722,9 +1722,75 @@ function renderNav(){
   var _rConDossier = renderSinPush;
   renderSinPush = function(){ _rConDossier(); inyectarBotonDossier(); };
 })();
+(function(){
+  var stMobFix = document.createElement('style');
+  stMobFix.textContent = 'body.modo-dossier .mob-bar,body.modo-ficha-zona .mob-bar{display:none!important}' +
+    '@media(max-width:768px){' +
+    '#dossierEjecutivo,#fichaZonaPrint{position:static!important;min-height:auto!important;height:auto!important;overflow:visible!important;-webkit-overflow-scrolling:touch;padding:10px!important}' +
+    '.dos-tbl{display:block;overflow-x:auto;white-space:nowrap}' +
+    '}';
+  document.head.appendChild(stMobFix);
+
+  var _pullSinParpadeo = _fbPull;
+  _fbPull = function(av){
+    if(!av && (document.body.classList.contains('modo-dossier') || document.body.classList.contains('modo-ficha-zona'))) return;
+    _pullSinParpadeo(av);
+  };
+
+  var _subInfMob = mostrarSubInforme;
+  mostrarSubInforme = function(tipo, datos){
+    _subInfMob(tipo, datos);
+    var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
+    var fIni = st.d[0]?fmtES(st.d[0].f):'', fFin = st.d[st.d.length-1]?fmtES(st.d[st.d.length-1].f):'';
+    var div = document.getElementById('fichaZonaPrint');
+    var bWa = div ? div.querySelector('.btn.b2') : null;
+    if(!bWa) return;
+
+    bWa.onclick = function(){
+      var totAll = datos.cNorm + datos.cProy, hTot = datos.hIntT + datos.hExtNorm + datos.hExtProy + datos.hExM;
+      var txt = '';
+      if(tipo === 'PROY'){
+        txt += '🟣 *PROYECTOS · ' + nomP.toUpperCase() + '*\n';
+        txt += '📅 ' + fIni + ' → ' + fFin + '\n';
+        txt += '━━━━━━━━━━━━━━\n';
+        Object.keys(datos.porProy).forEach(function(pk, i){
+          var it = datos.porProy[pk];
+          txt += '\n📁 *' + (i+1) + '. ' + pk + '*\n';
+          txt += '⏱️ ' + it.h + 'h  ·  💶 *' + it.eur.toFixed(2) + ' €*\n';
+          it.detalles.forEach(function(d){
+            txt += '  • *' + d.emp + '* (' + d.nom + ')\n';
+            txt += '    ' + d.h + 'h × ' + d.tar + '€/h = *' + d.eur.toFixed(2) + ' €*\n';
+          });
+        });
+        txt += '\n━━━━━━━━━━━━━━\n';
+        txt += '🟣 *TOTAL PROYECTOS:*\n*' + datos.cProy.toFixed(2) + ' €*';
+      } else {
+        var pctN = totAll > 0 ? Math.round((datos.cNorm/totAll)*100) : 0;
+        var pctP = totAll > 0 ? Math.round((datos.cProy/totAll)*100) : 0;
+        txt += '📊 *RESUMEN PARADA*\n';
+        txt += '*' + nomP.toUpperCase() + '*\n';
+        txt += '📅 ' + fIni + ' → ' + fFin + '\n';
+        txt += '⏱️ Total: *' + hTot + ' h*\n';
+        txt += '━━━━━━━━━━━━━━\n';
+        txt += '1️⃣ 👷 *MO Interna:*\n   ' + datos.eurInt.toFixed(2) + ' € (' + datos.hIntT + 'h)\n';
+        txt += '2️⃣ 🏢 *Ext. Normal:*\n   ' + datos.eurExtNorm.toFixed(2) + ' € (' + datos.hExtNorm + 'h)\n';
+        txt += '3️⃣ 🟣 *Ext. Proyectos:*\n   ' + datos.cProy.toFixed(2) + ' € (' + datos.hExtProy + 'h)\n';
+        if(datos.totPres > 0) txt += '4️⃣ 📄 *Presupuestos:*\n   ' + datos.totPres.toFixed(2) + ' €\n';
+        if(datos.eurExM > 0) txt += '5️⃣ ⏱️ *Horas Extra:*\n   ' + datos.eurExM.toFixed(2) + ' € (' + datos.hExM + 'h)\n';
+        txt += '━━━━━━━━━━━━━━\n';
+        txt += '🟢 *Gasto Normal (' + pctN + '%):*\n   *' + datos.cNorm.toFixed(2) + ' €*\n';
+        txt += '🟣 *Proyectos (' + pctP + '%):*\n   *' + datos.cProy.toFixed(2) + ' €*\n';
+        txt += '━━━━━━━━━━━━━━\n';
+        txt += '💰 *COSTE GLOBAL:*\n   *' + totAll.toFixed(2) + ' €*';
+      }
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Copiado para WhatsApp móvil y PC', true); });
+    };
+  };
+})();
 </script>
 </body>
 </html>
+
 
 
 
