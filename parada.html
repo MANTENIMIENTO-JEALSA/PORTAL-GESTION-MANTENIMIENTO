@@ -986,15 +986,32 @@ function renderNav(){
     } else { cardPr.appendChild(el('div','','Sin partidas imputadas a proyectos en esta parada.')); }
     wrap.appendChild(cardPr);
 
-    var cardPer = el('div','dos-card');
-    cardPer.innerHTML = '<div class="dos-h2"><span>👷 3. EQUIPO HUMANO: PERSONAL INTERNO Y CONTRATAS (' + filasP.length + ')</span></div>';
-    var tPer = el('table','dos-tbl');
-    tPer.innerHTML = '<thead><tr><th>Tipo</th><th>Operario</th><th>Empresa</th><th>Área</th><th>Imputación</th><th>Horas</th><th>Coste (€)</th><th>Máquinas y Fechas</th></tr></thead><tbody>' +
-      filasP.map(function(f){
-        return '<tr><td>'+(f.esExt?'🏢 Ext':'👷 Int')+'</td><td><b>'+f.n+'</b></td><td>'+f.emp+'</td><td>'+f.area+'</td><td>'+f.imp+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>';
+       var internosList = filasP.filter(function(f){ return !f.esExt; });
+    var externosList = filasP.filter(function(f){ return !!f.esExt; });
+
+    var cardInt = el('div','dos-card');
+    cardInt.innerHTML = '<div class="dos-h2"><span>👷 3A. PERSONAL INTERNO DE PLANTA (' + internosList.length + ' operarios)</span></div>';
+    var tInt = el('table','dos-tbl');
+    tInt.innerHTML = '<thead><tr><th>Operario</th><th>Taller</th><th>Horas</th><th>Coste (€)</th><th>Máquinas y Fechas</th></tr></thead><tbody>' +
+      internosList.map(function(f){
+        return '<tr><td><b>👷 '+f.n+'</b></td><td>'+f.area+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>';
       }).join('') + '</tbody>';
-    cardPer.appendChild(tPer);
-    wrap.appendChild(cardPer);
+    cardInt.appendChild(tInt);
+    wrap.appendChild(cardInt);
+
+    var cardExt = el('div','dos-card');
+    cardExt.innerHTML = '<div class="dos-h2"><span>🏢 3B. PERSONAL EXTERNO Y CONTRATAS (' + externosList.length + ' técnicos)</span></div>';
+    if(externosList.length){
+      var tExt = el('table','dos-tbl');
+      tExt.innerHTML = '<thead><tr><th>Operario</th><th>Empresa / Contrata</th><th>Taller</th><th>Imputación</th><th>Horas</th><th>Coste (€)</th><th>Máquinas y Fechas</th></tr></thead><tbody>' +
+        externosList.map(function(f){
+          return '<tr><td><b>🏢 '+f.n+'</b></td><td><b>'+f.emp+'</b></td><td>'+f.area+'</td><td>'+f.imp+'</td><td>'+f.h+'h</td><td><b>'+f.eur.toFixed(2)+' €</b></td><td>'+f.maqs+'</td></tr>';
+        }).join('') + '</tbody>';
+      cardExt.appendChild(tExt);
+    } else {
+      cardExt.appendChild(el('div','','Sin personal externo asignado en esta parada.'));
+    }
+    wrap.appendChild(cardExt);
 
        var cardZ = el('div','dos-card');
     cardZ.innerHTML = '<div class="dos-h2"><span>🔧 4. MEMORIA TÉCNICA DE TRABAJOS Y REPUESTOS POR MÁQUINA (' + zAct.length + ')</span></div>';
@@ -1382,6 +1399,9 @@ function renderNav(){
       activo.innerHTML = limpiarEmojisParaPdf(_htmlOriginalPrint);
     }
   });
+  var stNoUrl = document.createElement('style');
+  stNoUrl.textContent = '@page { size: A4; margin: 8mm; }';
+  document.head.appendChild(stNoUrl);
 
   window.addEventListener('afterprint', function(){
     var activo = document.body.classList.contains('modo-dossier') ? document.getElementById('dossierEjecutivo') :
@@ -1396,6 +1416,3 @@ function renderNav(){
 </body>
 </html>
 
-</script>
-</body>
-</html>
