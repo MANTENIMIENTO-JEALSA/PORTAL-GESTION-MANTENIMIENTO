@@ -1816,7 +1816,6 @@ function renderNav(){
     head.style.cssText = 'border-bottom:3px solid #0284c7;padding-bottom:8px;margin-bottom:12px';
     head.innerHTML = '<h2 style="margin:0;color:#0369a1">' + nomP + ' · ' + (filtroArea==='GENERAL'?'Todas las Áreas':filtroArea) + '</h2><div style="font-size:12.5px;color:#475569">📅 ' + fIni + ' → ' + fFin + ' · <b>' + zList.length + ' zonas activas</b></div>';
     div.appendChild(head);
-
     var waTxt = '📋 *PLAN DE TRABAJOS · ' + nomP.toUpperCase() + '*\n📅 ' + fIni + ' → ' + fFin + '\n━━━━━━━━━━━━━━\n';
 
     zList.forEach(function(z){
@@ -1864,25 +1863,6 @@ function renderNav(){
   var _rConList = renderSinPush;
   renderSinPush = function(){ _rConList(); inyectarBtnListado(); };
 })();
-(function(){
-  function ponerBtnListado(){
-    var cab = document.querySelector('#cabeceraPrincipal .no-p');
-    if(cab && !document.getElementById('btnListadoTrabajos')){
-      var bL = el('button','btn b8','📋 Listado Trabajos y Equipos');
-      bL.id = 'btnListadoTrabajos';
-      bL.onclick = function(){ if(typeof abrirListadoOperativoTrabajos === 'function') abrirListadoOperativoTrabajos(); };
-      cab.insertBefore(bL, document.getElementById('btnDossierEjecutivo') || null);
-    }
-  }
-  ponerBtnListado();
-  var _rBtnL = renderSinPush;
-  renderSinPush = function(){ _rBtnL(); ponerBtnListado(); };
-})();
 </script>
 </body>
 </html>
-
-
-
-
-
