@@ -1348,7 +1348,35 @@ function renderNav(){
     });
   };
 })();
+(function(){
+  var stNoFlicker = document.createElement('style');
+  stNoFlicker.textContent =
+    '#dossierEjecutivo,#fichaZonaPrint{min-height:0!important;height:auto!important;overflow:visible!important;transform:none!important;will-change:auto!important}' +
+    '@media print{' +
+      'html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.top-nav,.mob-bar,.no-p,#appMain{display:none!important}' +
+      'body.modo-dossier #dossierEjecutivo,body.modo-ficha-zona #fichaZonaPrint{display:block!important;position:static!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;zoom:0.86}' +
+      'body:not(.modo-dossier):not(.modo-ficha-zona) #appMain{display:block!important;zoom:0.86}' +
+      '.dos-tbl{display:table!important;width:100%!important;white-space:normal!important;overflow:visible!important}' +
+      '.dos-card,.card{break-inside:avoid!important;page-break-inside:avoid!important}' +
+    '}';
+  document.head.appendChild(stNoFlicker);
 
+  var _origPrint = window.print;
+  window.print = function(){
+    window._bloqueoPrintActivo = true;
+    setTimeout(function(){
+      _origPrint.call(window);
+      setTimeout(function(){ window._bloqueoPrintActivo = false; }, 1500);
+    }, 120);
+  };
+
+  var _fbPullStop = _fbPull;
+  _fbPull = function(av){
+    if(!av && (window._bloqueoPrintActivo || document.body.classList.contains('modo-dossier') || document.body.classList.contains('modo-ficha-zona'))) return;
+    _fbPullStop(av);
+  };
+})();
 </script>
 </body>
 </html>
