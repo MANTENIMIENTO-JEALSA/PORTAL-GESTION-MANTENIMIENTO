@@ -1349,26 +1349,33 @@ function renderNav(){
   };
 })();
 (function(){
-  var _origPrintClean = window.print;
+  var sPdf = document.createElement('script');
+  sPdf.src = 'https://cloudflare.com';
+  document.head.appendChild(sPdf);
+
+  var _origPrintFinal = window.print;
   window.print = function(){
     var esMovil = /iPhone|iPad|iPod|Android|Mobi/i.test(navigator.userAgent);
     var activo = document.body.classList.contains('modo-dossier') ? document.getElementById('dossierEjecutivo') :
                  (document.body.classList.contains('modo-ficha-zona') ? document.getElementById('fichaZonaPrint') : null);
 
-    if(esMovil && activo){
+    if(esMovil && activo && window.html2pdf){
+      msg('⏳ Generando archivo PDF limpio...', true);
       var clon = activo.cloneNode(true);
+      clon.style.cssText = 'display:block;background:#fff;padding:10px;width:780px;max-width:780px';
       clon.querySelectorAll('.no-p').forEach(function(e){ e.remove(); });
-      var w = window.open('', '_blank');
-      if(w){
-        w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Informe Bodion</title><style>body{font-family:Segoe UI,system-ui,sans-serif;padding:12px;color:#0f172a;background:#fff}.dos-card{border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:10px;page-break-inside:avoid}.dos-h2{font-size:14px;font-weight:800;color:#1e3a8a;border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin:0 0 8px;display:flex;justify-content:space-between}.dos-bar-bg{background:#e2e8f0;height:12px;border-radius:6px;overflow:hidden;flex:1}.dos-bar-fill{height:100%}.dos-tbl{width:100%;border-collapse:collapse;font-size:10.5px}.dos-tbl th,.dos-tbl td{border:1px solid #cbd5e1;padding:4px}.dos-tbl th{background:#1e3a8a;color:#fff}</style></head><body>' + clon.innerHTML + '<script>setTimeout(function(){window.print();},400);<\/script></body></html>');
-        w.document.close();
-        return;
-      }
+      html2pdf().set({
+        margin: 6,
+        filename: 'Informe_Parada_Bodion.pdf',
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(clon).save();
+      return;
     }
-    _origPrintClean.call(window);
+    _origPrintFinal.call(window);
   };
 })();
 </script>
 </body>
 </html>
-
