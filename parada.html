@@ -1864,10 +1864,20 @@ function renderNav(){
   var _rConList = renderSinPush;
   renderSinPush = function(){ _rConList(); inyectarBtnListado(); };
 })();
-</script>
-</body>
-</html>
-
+(function(){
+  function ponerBtnListado(){
+    var cab = document.querySelector('#cabeceraPrincipal .no-p');
+    if(cab && !document.getElementById('btnListadoTrabajos')){
+      var bL = el('button','btn b8','📋 Listado Trabajos y Equipos');
+      bL.id = 'btnListadoTrabajos';
+      bL.onclick = function(){ if(typeof abrirListadoOperativoTrabajos === 'function') abrirListadoOperativoTrabajos(); };
+      cab.insertBefore(bL, document.getElementById('btnDossierEjecutivo') || null);
+    }
+  }
+  ponerBtnListado();
+  var _rBtnL = renderSinPush;
+  renderSinPush = function(){ _rBtnL(); ponerBtnListado(); };
+})();
 </script>
 </body>
 </html>
