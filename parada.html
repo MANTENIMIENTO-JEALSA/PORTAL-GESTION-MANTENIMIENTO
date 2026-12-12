@@ -1349,32 +1349,23 @@ function renderNav(){
   };
 })();
 (function(){
-  var stNoFlicker = document.createElement('style');
-  stNoFlicker.textContent =
-    '#dossierEjecutivo,#fichaZonaPrint{min-height:0!important;height:auto!important;overflow:visible!important;transform:none!important;will-change:auto!important}' +
-    '@media print{' +
-      'html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.top-nav,.mob-bar,.no-p,#appMain{display:none!important}' +
-      'body.modo-dossier #dossierEjecutivo,body.modo-ficha-zona #fichaZonaPrint{display:block!important;position:static!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;zoom:0.86}' +
-      'body:not(.modo-dossier):not(.modo-ficha-zona) #appMain{display:block!important;zoom:0.86}' +
-      '.dos-tbl{display:table!important;width:100%!important;white-space:normal!important;overflow:visible!important}' +
-      '.dos-card,.card{break-inside:avoid!important;page-break-inside:avoid!important}' +
-    '}';
-  document.head.appendChild(stNoFlicker);
-
-  var _origPrint = window.print;
+  var _origPrintClean = window.print;
   window.print = function(){
-    window._bloqueoPrintActivo = true;
-    setTimeout(function(){
-      _origPrint.call(window);
-      setTimeout(function(){ window._bloqueoPrintActivo = false; }, 1500);
-    }, 120);
-  };
+    var esMovil = /iPhone|iPad|iPod|Android|Mobi/i.test(navigator.userAgent);
+    var activo = document.body.classList.contains('modo-dossier') ? document.getElementById('dossierEjecutivo') :
+                 (document.body.classList.contains('modo-ficha-zona') ? document.getElementById('fichaZonaPrint') : null);
 
-  var _fbPullStop = _fbPull;
-  _fbPull = function(av){
-    if(!av && (window._bloqueoPrintActivo || document.body.classList.contains('modo-dossier') || document.body.classList.contains('modo-ficha-zona'))) return;
-    _fbPullStop(av);
+    if(esMovil && activo){
+      var clon = activo.cloneNode(true);
+      clon.querySelectorAll('.no-p').forEach(function(e){ e.remove(); });
+      var w = window.open('', '_blank');
+      if(w){
+        w.document.write('<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Informe Bodion</title><style>body{font-family:Segoe UI,system-ui,sans-serif;padding:12px;color:#0f172a;background:#fff}.dos-card{border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:10px;page-break-inside:avoid}.dos-h2{font-size:14px;font-weight:800;color:#1e3a8a;border-bottom:2px solid #e2e8f0;padding-bottom:4px;margin:0 0 8px;display:flex;justify-content:space-between}.dos-bar-bg{background:#e2e8f0;height:12px;border-radius:6px;overflow:hidden;flex:1}.dos-bar-fill{height:100%}.dos-tbl{width:100%;border-collapse:collapse;font-size:10.5px}.dos-tbl th,.dos-tbl td{border:1px solid #cbd5e1;padding:4px}.dos-tbl th{background:#1e3a8a;color:#fff}</style></head><body>' + clon.innerHTML + '<script>setTimeout(function(){window.print();},400);<\/script></body></html>');
+        w.document.close();
+        return;
+      }
+    }
+    _origPrintClean.call(window);
   };
 })();
 </script>
