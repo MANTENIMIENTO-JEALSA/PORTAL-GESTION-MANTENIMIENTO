@@ -1364,6 +1364,38 @@ function renderNav(){
   '}';
   document.head.appendChild(stPdfMovil);
 })();
+(function(){
+  var _htmlOriginalPrint = null;
+  function limpiarEmojisParaPdf(html){
+    return html
+      .replace(/[✅☑️]/g, '[OK]')
+      .replace(/[⬜]/g, '[ ]')
+      .replace(/[🔧🏭👷🏢🟣🟢🔵📄⏱️📁📊💶📑📋🗓️📅⚠️🚨]/g, '▪')
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+  }
+
+  window.addEventListener('beforeprint', function(){
+    var activo = document.body.classList.contains('modo-dossier') ? document.getElementById('dossierEjecutivo') :
+                 (document.body.classList.contains('modo-ficha-zona') ? document.getElementById('fichaZonaPrint') : null);
+    if(activo && !_htmlOriginalPrint){
+      _htmlOriginalPrint = activo.innerHTML;
+      activo.innerHTML = limpiarEmojisParaPdf(_htmlOriginalPrint);
+    }
+  });
+
+  window.addEventListener('afterprint', function(){
+    var activo = document.body.classList.contains('modo-dossier') ? document.getElementById('dossierEjecutivo') :
+                 (document.body.classList.contains('modo-ficha-zona') ? document.getElementById('fichaZonaPrint') : null);
+    if(activo && _htmlOriginalPrint){
+      activo.innerHTML = _htmlOriginalPrint;
+      _htmlOriginalPrint = null;
+    }
+  });
+})();
+</script>
+</body>
+</html>
+
 </script>
 </body>
 </html>
