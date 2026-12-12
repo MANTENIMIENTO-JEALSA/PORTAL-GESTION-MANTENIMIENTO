@@ -412,6 +412,38 @@ function abrirModalHistorial(){
     var bExp=el('button','btn b3','📦 Descargar Copia Completa al PC (.json)'); bExp.style.cssText='width:100%;margin:8px 0;padding:8px';
     bExp.onclick=function(){ fetch(DB_BASE+".json?t="+Date.now()).then(function(r){return r.json();}).then(function(d){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'})); a.download='BACKUP_BODION_'+new Date().toISOString().slice(0,10)+'.json'; a.click(); msg('Copia descargada',true); }); };
     bx.appendChild(bExp);
+    var boxR = el('div');
+    boxR.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-left:5px solid #1e3a8a;border-radius:7px;padding:9px;margin-bottom:8px;font-size:12px';
+    boxR.appendChild(el('strong','','♻️ Restaurar Copia Automática por Día (Firebase):'));
+    var filaR = el('div'); filaR.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px';
+    var selF = el('select','inp-sm'); selF.style.flex = '1'; selF.appendChild(new Option('⏳ Buscando copias diarias...', ''));
+    var bRest = el('button','btn b1','♻️ Restaurar Día'); bRest.disabled = true;
+
+    fetch(DB_BASE + "copias_diarias.json?shallow=true&t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(keysObj){
+        selF.innerHTML = '';
+        var fechas = keysObj ? Object.keys(keysObj).sort().reverse() : [];
+        if(!fechas.length){ selF.appendChild(new Option('Sin copias diarias guardadas todavía', '')); return; }
+        fechas.forEach(function(f){ selF.appendChild(new Option('📅 Copia del ' + fmtES(f) + ' (' + f + ')', f)); });
+        bRest.disabled = false;
+      }).catch(function(){ selF.innerHTML = '<option>Error cargando fechas</option>'; });
+
+    bRest.onclick = function(){
+      var fSel = selF.value; if(!fSel) return;
+      if(!confirm('⚠️ ¿Restaurar TODOS los datos al estado exacto del ' + fmtES(fSel) + '?')) return;
+      fetch(DB_BASE + "copias_diarias/" + fSel + ".json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(copia){
+          if(!copia || !copia.turnos2027) return msg('La copia de ese día está vacía');
+          var nodos = ['turnos2027','cuadrante','paradas_lista_v1','paradas_camp','planificacion2027','repuestos_bodion','agenda_bodion','cfg_plantilla_bodion','usuarios_bodion'];
+          Promise.all(nodos.map(function(n){
+            return copia[n] === undefined ? Promise.resolve() : fetch(DB_BASE + n + ".json", {method:'PUT', body:JSON.stringify(copia[n])});
+          })).then(function(){ alert('✅ Restauración completada al día ' + fmtES(fSel)); location.reload(); });
+        }).catch(function(){ msg('Error al restaurar'); });
+    };
+    filaR.append(selF, bRest); boxR.appendChild(filaR); bx.appendChild(boxR);
+
     var uBox=el('div'); uBox.style.cssText='background:#f8fafc;padding:9px;border-radius:7px;border:1px solid #cbd5e1;margin-bottom:8px';
     uBox.appendChild(el('strong','','👥 Usuarios y Permisos:'));
     listaUsuarios.forEach(function(u,idx){
