@@ -1661,6 +1661,63 @@ function renderApp(){
     setTimeout(ejecutarCopiaDiariaAutomatica, 1200);
   };
 })();
+(function(){
+  var _histConRestDia = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConRestDia();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('boxRestaurarDia')) return;
+
+    var boxR = el('div');
+    boxR.id = 'boxRestaurarDia';
+    boxR.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;border-left:5px solid #1e3a8a;border-radius:7px;padding:9px;margin-bottom:8px;font-size:12px';
+    boxR.appendChild(el('strong','','♻️ Restaurar Copia Automática por Día (Firebase):'));
+
+    var fila = el('div');
+    fila.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px';
+    var selF = el('select','inp-sm');
+    selF.style.flex = '1';
+    selF.appendChild(new Option('⏳ Buscando fechas guardadas...', ''));
+
+    var bRest = el('button','btn b1','♻️ Restaurar Día');
+    bRest.disabled = true;
+
+    fetch(DB_BASE + "copias_diarias.json?shallow=true&t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(keysObj){
+        selF.innerHTML = '';
+        var fechas = keysObj ? Object.keys(keysObj).sort().reverse() : [];
+        if(!fechas.length){ selF.appendChild(new Option('Sin copias diarias todavía', '')); return; }
+        fechas.forEach(function(f){ selF.appendChild(new Option('📅 Copia del ' + fmtES(f) + ' (' + f + ')', f)); });
+        bRest.disabled = false;
+      }).catch(function(){ selF.innerHTML = '<option>Error cargando fechas</option>'; });
+
+    bRest.onclick = function(){
+      var fSel = selF.value;
+      if(!fSel) return;
+      if(!confirm('⚠️ ¿Restaurar TODOS los datos (Turnos, Paradas, Planificación, Repuestos) al estado exacto del ' + fmtES(fSel) + '?')) return;
+      fetch(DB_BASE + "copias_diarias/" + fSel + ".json?t=" + Date.now(), {cache:"no-store"})
+        .then(function(r){ return r.json(); })
+        .then(function(copia){
+          if(!copia || !copia.turnos2027) return msg('La copia de ese día está vacía o dañada');
+          var nodos = ['turnos2027','cuadrante','paradas_lista_v1','paradas_camp','planificacion2027','repuestos_bodion','agenda_bodion','cfg_plantilla_bodion','usuarios_bodion'];
+          var promesas = nodos.map(function(n){
+            if(copia[n] === undefined) return Promise.resolve();
+            return fetch(DB_BASE + n + ".json", {method:'PUT', body:JSON.stringify(copia[n])});
+          });
+          Promise.all(promesas).then(function(){
+            alert('✅ Restauración completa al día ' + fmtES(fSel) + '. La página se recargará ahora.');
+            location.reload();
+          });
+        }).catch(function(){ msg('Error al restaurar la copia'); });
+    };
+
+    fila.append(selF, bRest);
+    boxR.appendChild(fila);
+    bx.insertBefore(boxR, bx.children[2] || null);
+  };
+})();
 
 </script>
 </body>
