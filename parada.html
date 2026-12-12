@@ -1161,6 +1161,79 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  var stMobCab = document.createElement('style');
+  stMobCab.textContent = '@media(max-width:768px){' +
+    '#cabeceraPrincipal .no-p .btn-group:first-child{display:none!important}' +
+    '#cabeceraPrincipal .no-p{gap:4px!important}' +
+    '#cabeceraPrincipal .no-p .btn{padding:6px 8px!important;font-size:11.5px!important}' +
+    '}';
+  document.head.appendChild(stMobCab);
+
+  window.pasarPendientesADiario = function(){
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return msg('🔒 Introduce tu PIN para traspasar tareas');
+    var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
+    var pendList = [];
+    st.z.forEach(function(z){
+      if(z.off) return;
+      (z.t || []).forEach(function(t){
+        if(!t.ok) pendList.push({area:z.area, zona:z.n, txt:t.txt, ext:!!t.ext});
+      });
+    });
+    if(!pendList.length) return msg('🎉 ¡Todas las tareas de la parada están completadas!');
+    if(!confirm('⚠️ Se han encontrado ' + pendList.length + ' tareas pendientes (⬜) en ' + nomP + '.\n\n¿Enviarlas al tablón de Tareas Pendientes de Inicio para hacerlas en diario?')) return;
+
+    fetch(DB_BASE + 'repuestos_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        var lista = Array.isArray(arr) ? arr : [];
+        var hoy = new Date().toISOString().slice(0,10);
+        pendList.forEach(function(it, idx){
+          lista.unshift({
+            id: 'pend_par_' + Date.now() + '_' + idx,
+            fecha: hoy,
+            taller: it.area,
+            maq: it.zona,
+            rep: '⚠️ [Pendiente ' + nomP + '] ' + it.txt + (it.ext ? ' [EXT]' : ''),
+            estado: 'PENDIENTE',
+            urg: true
+          });
+        });
+        return fetch(DB_BASE + 'repuestos_bodion.json', {method:'PUT', body:JSON.stringify(lista)});
+      })
+      .then(function(){ msg('✅ ' + pendList.length + ' tareas pendientes enviadas a Inicio → Repuestos/Pendientes', true); })
+      .catch(function(){ msg('⚠️ Error al enviar pendientes'); });
+  };
+  var _listOpOrig = abrirListadoOperativoTrabajos;
+  abrirListadoOperativoTrabajos = function(){
+    _listOpOrig();
+    var div = document.getElementById('fichaZonaPrint');
+    var bar = div ? div.firstElementChild : null;
+    var grp = bar ? bar.querySelector('div') : null;
+    if(grp && !document.getElementById('btnPasarPend')){
+      var bPend = el('button','btn b6','⚠️ Pasar Pendientes a Diario');
+      bPend.id = 'btnPasarPend';
+      bPend.title = 'Enviar todas las tareas sin marcar (⬜) al tablón de Inicio/Repuestos para hacer en diario';
+      bPend.onclick = pasarPendientesADiario;
+      grp.insertBefore(bPend, grp.lastElementChild || null);
+    }
+  };
+
+  var _dosOrig = abrirDossierEjecutivo;
+  abrirDossierEjecutivo = function(){
+    _dosOrig();
+    var div = document.getElementById('dossierEjecutivo');
+    var bar = div ? div.querySelector('.no-p') : null;
+    var grp = bar ? bar.querySelector('div') : null;
+    if(grp && !document.getElementById('btnPasarPendDos')){
+      var bPend2 = el('button','btn b6','⚠️ Pasar Pendientes a Diario');
+      bPend2.id = 'btnPasarPendDos';
+      bPend2.onclick = pasarPendientesADiario;
+      grp.insertBefore(bPend2, grp.lastElementChild || null);
+    }
+  };
+})();
 </script>
 </body>
 </html>
+
