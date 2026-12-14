@@ -1935,6 +1935,14 @@ function renderApp(){
         _modoRutaActivo = true; renderApp();
       };
       nav.insertBefore(bR, nav.firstChild);
+    var mobTop = document.querySelector('.mob-top-acc');
+    if(mobTop && !document.getElementById('btnMiRutaMob')){
+      var bRM = el('button','btn ' + (_modoRutaActivo ? 'b6' : 'b3'), _modoRutaActivo ? '👁️ Todo' : '👷 Mi Ruta');
+      bRM.id = 'btnMiRutaMob';
+      bRM.onclick = bR.onclick;
+      mobTop.insertBefore(bRM, mobTop.firstChild);
+    }
+
     }
 
     if(!_modoRutaActivo || !_miTecId) return;
