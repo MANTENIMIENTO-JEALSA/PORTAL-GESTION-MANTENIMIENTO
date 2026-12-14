@@ -1855,7 +1855,59 @@ function renderApp(){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
+(function(){
+  var _homeConWaHoy = renderHome;
+  renderHome = function(root){
+    _homeConWaHoy(root);
 
+    var paneles = root.querySelectorAll('.hoy-panel');
+    var pHoy = paneles[paneles.length - 1];
+    var rTopH = pHoy ? pHoy.firstElementChild : null;
+    if(!rTopH || document.getElementById('btnWaFotoHoy')) return;
+
+    var bWaHoy = el('button','btn b2 no-p','📲 Enviar Foto Planta Hoy WA');
+    bWaHoy.id = 'btnWaFotoHoy';
+    bWaHoy.onclick = function(){
+      var hoyIso = new Date().toISOString().slice(0,10);
+      var semHoy = pst.semanas.find(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; }) || pst.semanas[0];
+      var txt = '*🏭 FOTO DE PLANTA HOY · ' + fmtES(hoyIso) + ' (Sem. ' + semHoy.num + ')*\n';
+      if(semHoy.guardia) txt += '🚨 *Guardia:* ' + semHoy.guardia + '\n';
+      txt += '\n';
+
+      TALLERES_LISTA.forEach(function(tal){
+        if(tal === 'Guardia Emergencias' || tal === 'Externos') return;
+        var evT = evaluarSemana(semHoy, [tal], 'TODOS');
+        var hayGente = ['M','T','N','JP'].some(function(k){ return evT.efectivos[k] && evT.efectivos[k].length; }) || (evT.efectivos.ausentes && evT.efectivos.ausentes.length);
+        if(!hayGente) return;
+
+        txt += '*🏭 ' + tal.toUpperCase() + '*\n';
+        [
+          {k:'M', l:'☀️ M'},
+          {k:'T', l:'🌤️ T'},
+          {k:'N', l:'🌙 N'},
+          {k:'JP', l:'🟣 JP'}
+        ].forEach(function(tr){
+          var arr = evT.efectivos[tr.k] || [];
+          if(arr.length) txt += '  ' + tr.l + ': ' + arr.map(function(x){ return x.p.n + (x.tip === 'EXT' ? ' [EXT]' : ''); }).join(', ') + '\n';
+        });
+        if(evT.efectivos.ausentes && evT.efectivos.ausentes.length){
+          txt += '  🏖️ Aus: ' + evT.efectivos.ausentes.map(function(a){ return a.p.n + ' (' + a.est.txt + ')'; }).join(', ') + '\n';
+        }
+        txt += '\n';
+      });
+
+      if(navigator.clipboard){
+        navigator.clipboard.writeText(txt.trim()).then(function(){
+          msg('Foto de Planta Hoy copiada para WhatsApp', true);
+        });
+      } else {
+        prompt('Copia la Foto de Planta (Ctrl+C):', txt.trim());
+      }
+    };
+    rTopH.appendChild(bWaHoy);
+  };
+  if(moduloActivo === 'HOME' && _nubeLista) renderApp();
+})();
 
 </script>
 </body>
