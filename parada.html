@@ -1519,6 +1519,21 @@ function renderNav(){
     };
   }
 })();
+(function(){
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.textContent.indexOf('Volver') !== -1){
+      document.body.classList.remove('modo-dossier', 'modo-ficha-zona', 'modo-informe-total');
+      var fz = document.getElementById('fichaZonaPrint'); if(fz) fz.style.display = 'none';
+      var de = document.getElementById('dossierEjecutivo'); if(de) de.style.display = 'none';
+      var iw = document.getElementById('informeTotalWrap'); if(iw) iw.style.display = 'none';
+      var am = document.getElementById('appMain'); if(am) am.style.display = 'block';
+      var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'flex';
+    }
+  });
+})();
+
 </script>
 </body>
 </html>
