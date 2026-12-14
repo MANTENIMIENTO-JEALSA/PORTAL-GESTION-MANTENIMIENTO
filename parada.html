@@ -1566,6 +1566,72 @@ function renderNav(){
   };
   if(vistaActual === 'CRONOGRAMA') renderSinPush();
 })();
+(function(){
+  var PERMISOS_DEF = [
+    {id:'LOTO', lbl:'⚡ LOTO / Bloqueo', bg:'#fef08a', col:'#854d0e', br:'#eab308'},
+    {id:'FUEGO', lbl:'🔥 Trabajo Caliente', bg:'#fee2e2', col:'#991b1b', br:'#dc2626'},
+    {id:'ALTURA', lbl:'🪜 Trabajo Altura', bg:'#e0f2fe', col:'#075985', br:'#0284c7'},
+    {id:'CONFINADO', lbl:'🕳️ Esp. Confinado', bg:'#f3e8ff', col:'#6b21a8', br:'#7c3aed'}
+  ];
+
+  var _renderConPermisos = renderSinPush;
+  renderSinPush = function(){
+    _renderConPermisos();
+    if(!AREAS.some(function(a){ return a.id === vistaActual; }) && vistaActual !== 'PENDIENTES') return;
+
+    var q = document.getElementById('bus').value.toLowerCase(), ocultarAn = document.getElementById('chkOcultar').checked;
+    var zVis = st.z.filter(function(z){
+      if(vistaActual!=='GENERAL' && vistaActual!=='PENDIENTES' && z.area!==vistaActual) return false;
+      if(ocultarAn && z.off) return false;
+      var np = z.asig.map(function(a){ var f=st.p.find(function(p){return p.id==a.id;}); return f?f.n:''; }).join('');
+      var nt = z.t.map(function(x){ return x.txt; }).join('');
+      return !q || (z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q) !== -1;
+    });
+
+    document.querySelectorAll('#zonas .card').forEach(function(card, idx){
+      var zObj = zVis[idx];
+      if(!zObj || card.querySelector('.bar-permisos-z')) return;
+      if(!Array.isArray(zObj.permisos)) zObj.permisos = [];
+
+      var barP = el('div','bar-permisos-z');
+      barP.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:4px 6px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:5px';
+
+      PERMISOS_DEF.forEach(function(pm){
+        var act = zObj.permisos.indexOf(pm.id) !== -1;
+        var pill = el('span','', (act ? '☑️ ' : '+ ') + pm.lbl);
+        pill.style.cssText = 'padding:2px 6px;border-radius:10px;font-size:10.5px;font-weight:700;cursor:pointer;border:1px solid ' + (act ? pm.br : '#cbd5e1') + ';background:' + (act ? pm.bg : '#fff') + ';color:' + (act ? pm.col : '#64748b');
+        if(!act) pill.classList.add('no-p');
+        pill.onclick = function(ev){
+          ev.stopPropagation();
+          var i = zObj.permisos.indexOf(pm.id);
+          if(i === -1) zObj.permisos.push(pm.id); else zObj.permisos.splice(i, 1);
+          draw();
+        };
+        barP.appendChild(pill);
+      });
+
+      card.insertBefore(barP, card.children[1] || null);
+    });
+  };
+
+  var _impFichaOrig = window.imprimirFichaIndividualZona;
+  window.imprimirFichaIndividualZona = function(z){
+    _impFichaOrig(z);
+    if(Array.isArray(z.permisos) && z.permisos.length){
+      var fz = document.getElementById('fichaZonaPrint');
+      var head = fz ? fz.children[1] : null;
+      if(head){
+        var avP = el('div');
+        avP.style.cssText = 'background:#fef2f2;border:2px solid #dc2626;color:#991b1b;padding:7px 10px;border-radius:6px;margin-bottom:10px;font-weight:800;font-size:12.5px';
+        var nombresP = z.permisos.map(function(id){ var f=PERMISOS_DEF.find(function(x){return x.id===id;}); return f?f.lbl:id; }).join('  ·  ');
+        avP.textContent = '⚠️ PERMISOS DE SEGURIDAD OBLIGATORIOS: ' + nombresP;
+        fz.insertBefore(avP, head.nextSibling);
+      }
+    }
+  };
+
+  renderSinPush();
+})();
 
 </script>
 </body>

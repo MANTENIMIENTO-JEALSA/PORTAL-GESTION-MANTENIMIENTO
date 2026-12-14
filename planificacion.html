@@ -668,6 +668,82 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
   };
   renderPanel();
 })();
+(function(){
+  var _panelConRecurrencia = renderPanel;
+  renderPanel = function(){
+    _panelConRecurrencia();
+    if(!formAbierto || editId) return;
+
+    var pan = document.getElementById('panelLateral');
+    var btnSave = pan ? pan.querySelector('button.btn.b2') : null;
+    if(!btnSave || document.getElementById('selRecurrenciaPlan')) return;
+
+    var rRec = el('div');
+    rRec.style.cssText = 'display:flex;gap:6px;align-items:center;background:#eff6ff;padding:5px 7px;border-radius:5px;border:1px solid #bfdbfe';
+    rRec.appendChild(el('strong','','🔁 Repetición automática:'));
+
+    var sRec = el('select','inp');
+    sRec.id = 'selRecurrenciaPlan';
+    sRec.style.flex = '1';
+    [
+      {v:'1', l:'Una sola vez (sin repetir)'},
+      {v:'MENSUAL', l:'📅 Mensual (todo el año)'},
+      {v:'TRIMESTRAL', l:'🗓️ Trimestral (cada 3 meses)'},
+      {v:'SEMESTRAL', l:'📆 Semestral (cada 6 meses)'},
+      {v:'ANUAL', l:'🔄 Anual (3 años seguidos)'}
+    ].forEach(function(op){ sRec.appendChild(new Option(op.l, op.v)); });
+    rRec.appendChild(sRec);
+
+    btnSave.parentNode.insertBefore(rRec, btnSave);
+
+    var origSave = btnSave.onclick;
+    btnSave.onclick = function(){
+      var rep = sRec.value;
+      if(rep === '1'){ origSave(); return; }
+
+      var fBox = btnSave.parentNode;
+      var inps = fBox.querySelectorAll('input');
+      var tit = inps[0] ? inps[0].value.trim() : '';
+      if(!tit) return msg('Escribe un título');
+
+      var f1Str = inps[1] ? inps[1].value : diaSel;
+      var f2Str = inps[2] ? (inps[2].value || f1Str) : f1Str;
+      var p1 = f1Str.split('-'), p2 = f2Str.split('-');
+      var d1 = new Date(+p1[0], +p1[1]-1, +p1[2]);
+      var durDias = Math.max(0, Math.round((new Date(+p2[0], +p2[1]-1, +p2[2]) - d1) / 86400000));
+
+      var pasoMeses = rep === 'MENSUAL' ? 1 : (rep === 'TRIMESTRAL' ? 3 : (rep === 'SEMESTRAL' ? 6 : 12));
+      var limiteAnio = rep === 'ANUAL' ? (d1.getFullYear() + 2) : d1.getFullYear();
+
+      pushUndo();
+      var baseEv = {
+        cat: fBox.querySelectorAll('select')[0].value,
+        paradaId: fBox.querySelectorAll('select')[1].value || '',
+        avisoDias: parseInt(inps[3].value, 10) || 7,
+        zona: fBox.querySelectorAll('select')[2].value,
+        maquina: inps[4].value.trim(),
+        resp: inps[5].value.trim(),
+        horasEst: parseFloat(inps[6].value) || 0,
+        estado: fBox.querySelectorAll('select')[3].value,
+        nota: fBox.querySelector('textarea').value.trim()
+      };
+
+      var creados = 0, cur = new Date(d1.getTime());
+      while(cur.getFullYear() <= limiteAnio && creados < 24){
+        var finCur = new Date(cur.getTime()); finCur.setDate(finCur.getDate() + durDias);
+        var iso1 = cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0')+'-'+String(cur.getDate()).padStart(2,'0');
+        var iso2 = finCur.getFullYear()+'-'+String(finCur.getMonth()+1).padStart(2,'0')+'-'+String(finCur.getDate()).padStart(2,'0');
+        eventos.push(Object.assign({}, baseEv, {id:'ev'+Date.now()+'_'+creados, titulo:tit, ini:iso1, fin:iso2, chk:[]}));
+        creados++;
+        cur.setMonth(cur.getMonth() + pasoMeses);
+      }
+
+      formAbierto = false; editId = null;
+      savePlan(); render();
+      msg('Creadas ' + creados + ' actuaciones recurrentes', true);
+    };
+  };
+})();
 
 </script>
 </body>

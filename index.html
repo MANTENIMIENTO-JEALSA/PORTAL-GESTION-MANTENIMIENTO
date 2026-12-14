@@ -1908,6 +1908,90 @@ function renderApp(){
   };
   if(moduloActivo === 'HOME' && _nubeLista) renderApp();
 })();
+(function(){
+  var _miTecId = localStorage.getItem('bodion_mi_ruta_id') || '';
+  var _modoRutaActivo = (_miTecId && !usuarioActivo);
+
+  var _appConRuta = renderApp;
+  renderApp = function(){
+    _appConRuta();
+    if(!_nubeLista) return;
+
+    var nav = document.getElementById('topNavBtns');
+    if(nav && !document.getElementById('btnMiRuta')){
+      var bR = el('button','nbtn', _modoRutaActivo ? '👁️ Ver Todo el Portal' : '👷 Mi Hoja de Ruta');
+      bR.id = 'btnMiRuta';
+      bR.style.background = _modoRutaActivo ? '#d97706' : '#0f766e';
+      bR.style.color = '#fff';
+      bR.onclick = function(){
+        if(_modoRutaActivo){ _modoRutaActivo = false; renderApp(); return; }
+        if(!_miTecId){
+          var q = prompt('Escribe tu nombre o apellido para ver tu hoja de ruta:');
+          if(!q) return;
+          var f = pst.personal.find(function(x){ return x.n.toLowerCase().indexOf(q.toLowerCase().trim()) !== -1; });
+          if(!f) return msg('Operario no encontrado');
+          _miTecId = f.id; localStorage.setItem('bodion_mi_ruta_id', f.id);
+        }
+        _modoRutaActivo = true; renderApp();
+      };
+      nav.insertBefore(bR, nav.firstChild);
+    }
+
+    if(!_modoRutaActivo || !_miTecId) return;
+    var pObj = pst.personal.find(function(x){ return x.id === _miTecId; });
+    if(!pObj) return;
+
+    var root = document.getElementById('appRoot');
+    root.innerHTML = '';
+
+    var hoyIso = new Date().toISOString().slice(0,10);
+    var idxHoy = pst.semanas.findIndex(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; });
+    if(idxHoy === -1) idxHoy = 0;
+    var sal = saldoPersona(pObj);
+
+    var boxTop = el('div','box');
+    boxTop.style.cssText = 'border-left:6px solid #0f766e;background:#f0fdfa';
+    var rH = el('div','row');
+    var bCamb = el('button','btn b5','🔄 Cambiar Operario');
+    bCamb.onclick = function(){ localStorage.removeItem('bodion_mi_ruta_id'); _miTecId = ''; _modoRutaActivo = false; renderApp(); };
+    var bVerTodo = el('button','btn b8','👁️ Ver Todo el Portal');
+    bVerTodo.onclick = function(){ _modoRutaActivo = false; renderApp(); };
+    var grpB = el('div'); grpB.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; grpB.append(bCamb, bVerTodo);
+    rH.append(el('strong','','👷 MI HOJA DE RUTA · ' + pObj.n + ' (' + pObj.taller + ')'), grpB);
+    boxTop.appendChild(rH);
+
+    var kpis = el('div');
+    kpis.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:10px';
+    var semAct = pst.semanas[idxHoy], estAct = estadoPersonaEnSemana(pObj, semAct);
+    var tAct = estAct.tipo !== 'OK' ? estAct.txt : ('Turno ' + (semAct.asig[pObj.id] || '-'));
+    [
+      {t:'📅 Esta Semana (S'+semAct.num+')', v:tAct, bg:'#e0f2fe', c:'#0369a1'},
+      {t:'🏖️ Vacaciones Libres', v:sal.vacRest + ' / ' + sal.vacTot + ' d.', bg:'#dcfce7', c:'#166534'},
+      {t:'📆 Días Libres', v:sal.libRest + ' / ' + sal.libTot + ' d.', bg:'#ccfbf1', c:'#115e59'}
+    ].forEach(function(k){
+      var d = el('div'); d.style.cssText = 'background:'+k.bg+';color:'+k.c+';padding:8px;border-radius:7px;text-align:center;font-weight:800';
+      d.innerHTML = '<div style="font-size:11px">'+k.t+'</div><div style="font-size:15px;margin-top:2px">'+k.v+'</div>';
+      kpis.appendChild(d);
+    });
+    boxTop.appendChild(kpis);
+    root.appendChild(boxTop);
+
+    var boxSems = el('div','box');
+    boxSems.appendChild(el('strong','','📆 Mis Próximos Turnos (4 Semanas):'));
+    for(var i = idxHoy; i <= Math.min(51, idxHoy + 3); i++){
+      var s = pst.semanas[i], est = estadoPersonaEnSemana(pObj, s), cod = est.tipo !== 'OK' ? est.txt : (s.asig[pObj.id] || '-');
+      var r = el('div','row'); r.style.cssText = 'padding:6px 8px;border-bottom:1px dashed #cbd5e1;font-size:13px;margin-top:4px';
+      r.innerHTML = '<span><b>Semana ' + s.num + '</b> (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')</span><span class="t-badge t-' + cod.split(' ')[0] + '">' + cod + '</span>';
+      boxSems.appendChild(r);
+    }
+    root.appendChild(boxSems);
+
+    var bPar = el('button','btn b6','🔧 Ver Mis Tareas en Parada');
+    bPar.style.cssText = 'width:100%;padding:12px;font-size:14px';
+    bPar.onclick = function(){ window.location.href = 'parada.html'; };
+    root.appendChild(bPar);
+  };
+})();
 
 </script>
 </body>
