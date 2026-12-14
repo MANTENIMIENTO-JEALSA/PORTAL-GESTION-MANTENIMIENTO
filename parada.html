@@ -1421,31 +1421,51 @@ function renderNav(){
   document.head.appendChild(stFixPrintMain);
 })();
 (function(){
-  var stPrintGrid = document.createElement('style');
-  stPrintGrid.textContent = '@media print {' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas { display:block !important; width:100% !important; overflow:visible !important; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas::after { content:""; display:table; clear:both; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card {' +
-      'display:block !important; float:left !important; width:48% !important; box-sizing:border-box !important;' +
-      'margin:0 1% 8px 1% !important; padding:5px 7px !important; font-size:9px !important; line-height:1.25 !important;' +
-      'border:1px solid #94a3b8 !important; break-inside:avoid !important; page-break-inside:avoid !important;' +
-    '}' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card:nth-child(odd) { clear:left !important; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card li {' +
-      'display:block !important; padding:1.5px 3px !important; margin-bottom:2px !important; font-size:9px !important; break-inside:avoid !important;' +
-    '}' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card li input[type="checkbox"] {' +
-      'width:10px !important; height:10px !important; min-height:10px !important; margin:0 4px 0 0 !important; vertical-align:middle !important;' +
-    '}' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card > select,' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card > div:last-of-type input[placeholder] { display:none !important; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .fechas,' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .asig-row { display:block !important; padding:2px 4px !important; font-size:8.5px !important; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas input[type="date"] { font-size:8.5px !important; padding:0 !important; width:72px !important; border:none !important; background:transparent !important; color:inherit !important; }' +
-  '}';
-  document.head.appendChild(stPrintGrid);
+  var btnPdfTop = document.querySelector('#cabeceraPrincipal button[onclick*="print"]');
+  if(btnPdfTop){
+    btnPdfTop.removeAttribute('onclick');
+    btnPdfTop.onclick = function(){
+      var nomP = document.getElementById('titParada').textContent.replace(/^[^\wÀ-ÿ]+/,'').trim();
+      var filtroArea = AREAS.some(function(a){ return a.id === vistaActual && a.id !== 'GENERAL'; }) ? vistaActual : 'GENERAL';
+      var ocultarAn = document.getElementById('chkOcultar').checked;
+      var q = document.getElementById('bus').value.toLowerCase();
+
+      var zVis = st.z.filter(function(z){
+        if(filtroArea !== 'GENERAL' && z.area !== filtroArea) return false;
+        if(ocultarAn && z.off) return false;
+        var np = z.asig.map(function(a){ var f=st.p.find(function(p){return p.id==a.id;}); return f?f.n:''; }).join('');
+        var nt = z.t.map(function(x){ return x.txt; }).join('');
+        return !q || (z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q) !== -1;
+      });
+
+      var div = document.getElementById('fichaZonaPrint');
+      div.innerHTML = '';
+      var bar = el('div','no-p'); bar.style.cssText = 'display:flex;justify-content:space-between;background:#0f172a;color:#fff;padding:10px 14px;border-radius:6px;margin-bottom:12px';
+      var bP = el('button','btn b1','Imprimir / Guardar PDF'); bP.onclick = function(){ window.print(); };
+      var bV = el('button','btn b4','Volver'); bV.onclick = function(){ document.body.classList.remove('modo-ficha-zona'); div.style.display='none'; document.getElementById('appMain').style.display='block'; var tn=document.getElementById('topNavBar'); if(tn)tn.style.display='flex'; };
+      var g = el('div'); g.style.cssText = 'display:flex;gap:6px'; g.append(bP, bV);
+      bar.append(el('strong','','Vista Limpia para Impresora / Acrobat'), g);
+      div.appendChild(bar);
+
+      var wrap = el('div');
+      wrap.innerHTML = '<h3 style="margin:0 0 8px;border-bottom:2px solid #1e3a8a;padding-bottom:4px">' + nomP + ' (' + filtroArea + ')</h3>';
+      zVis.forEach(function(z){
+        var tecs = (z.asig||[]).map(function(a){ var p=st.p.find(function(x){return x.id===a.id;}); return p ? (p.n + ' (' + fmtES(a.ini).slice(0,5) + '-' + fmtES(a.fin).slice(0,5) + ')') : ''; }).filter(Boolean).join(', ') || 'Sin asignar';
+        var trs = (z.t||[]).map(function(t){ return '<div>' + (t.ok?'[X] ':'[ ] ') + t.txt + (t.ext?' [EXT]':'') + '</div>'; }).join('') || '<div>Sin tareas</div>';
+        var bx = el('div');
+        bx.style.cssText = 'display:inline-block;width:48%;vertical-align:top;box-sizing:border-box;border:1px solid #94a3b8;padding:6px 8px;margin:0 1% 8px 0;font-size:10px;page-break-inside:avoid';
+        bx.innerHTML = '<div style="font-weight:800;border-bottom:1px solid #cbd5e1;padding-bottom:2px;margin-bottom:3px">' + z.n + ' (' + fmtES(z.ini).slice(0,5) + ' al ' + fmtES(z.fin).slice(0,5) + ')</div>' +
+          '<div style="margin-bottom:3px"><b>Tecnicos:</b> ' + tecs + '</div>' + trs +
+          (z.nota ? '<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:2px"><b>Nota:</b> ' + z.nota + '</div>' : '');
+        wrap.appendChild(bx);
+      });
+      div.appendChild(wrap);
+      var tn = document.getElementById('topNavBar'); if(tn) tn.style.display = 'none';
+      document.getElementById('appMain').style.display = 'none'; div.style.display = 'block'; document.body.classList.add('modo-ficha-zona');
+      setTimeout(function(){ window.print(); }, 250);
+    };
+  }
 })();
 </script>
 </body>
 </html>
-
