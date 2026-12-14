@@ -1750,6 +1750,61 @@ function renderApp(){
     bx.insertBefore(boxR, bx.children[2] || null);
   };
 })();
+(function(){
+  var _semConWaBtn = renderTurnos;
+  renderTurnos = function(root){
+    _semConWaBtn(root);
+    if(subVistaTurnos !== 'SEMANAL') return;
+
+    var navS = root.querySelector('.box.row');
+    if(!navS || document.getElementById('btnWaSemanal')) return;
+
+    var bWa = el('button','btn b2 no-p','📲 Parte Turnos WA');
+    bWa.id = 'btnWaSemanal';
+    bWa.onclick = function(){
+      var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+      var ev = evaluarSemana(sem, talleresActivos, tipoPersFiltro);
+      var txt = '*📅 CUADRANTE TURNOS · SEMANA ' + sem.num + '* (' + fmtES(sem.ini).slice(0,5) + ' → ' + fmtES(sem.fin).slice(0,5) + ')\n';
+      txt += '🏭 *Talleres:* ' + talleresActivos.join(', ') + '\n';
+      if(sem.guardia) txt += '🚨 *Guardia Finde:* ' + sem.guardia + '\n';
+      txt += '\n';
+
+      [
+        {k:'M', tit:'☀️ *MAÑANA*'},
+        {k:'T', tit:'🌤️ *TARDE*'},
+        {k:'N', tit:'🌙 *NOCHE*'},
+        {k:'JP', tit:'🟣 *JORNADA PARTIDA*'}
+      ].forEach(function(tr){
+        var lista = ev.efectivos[tr.k] || [];
+        if(!lista.length) return;
+        txt += tr.tit + ' (' + lista.length + '):\n';
+        lista.forEach(function(it){
+          var puesto = (sem.puestos && sem.puestos[it.p.id]) ? ' — ' + sem.puestos[it.p.id] : '';
+          var extTag = (it.tip === 'EXT') ? ' [EXT]' : '';
+          txt += '• ' + it.p.n + extTag + puesto + '\n';
+        });
+        txt += '\n';
+      });
+
+      if(ev.efectivos.ausentes && ev.efectivos.ausentes.length){
+        txt += '🏖️ *VACACIONES / BAJAS / LIBRES:*\n';
+        ev.efectivos.ausentes.forEach(function(a){
+          txt += '• ' + a.p.n + ': ' + a.est.txt + '\n';
+        });
+      }
+
+      if(navigator.clipboard){
+        navigator.clipboard.writeText(txt).then(function(){
+          msg('Parte semanal copiado para WhatsApp', true);
+        });
+      } else {
+        prompt('Copia el cuadrante (Ctrl+C):', txt);
+      }
+    };
+    navS.appendChild(bWa);
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
+})();
 
 </script>
 </body>
