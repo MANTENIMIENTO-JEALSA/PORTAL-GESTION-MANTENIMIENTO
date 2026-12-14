@@ -2027,6 +2027,60 @@ function renderApp(){
   };
   if(moduloActivo === 'HOME' && _nubeLista) renderApp();
 })();
+(function(){
+  // 1. Escudo anti-cortes de Wi-Fi/4G en planta
+  var _syncConRed = sincronizarTodo;
+  sincronizarTodo = function(av){
+    if(!navigator.onLine){
+      if(av) msg('⚠️ Sin cobertura en planta (sincronización pausada)');
+      return;
+    }
+    _syncConRed(av);
+  };
+  window.addEventListener('online', function(){ msg('📶 Cobertura recuperada', true); sincronizarTodo(false); });
+
+  // 2. Pulido de cabecera móvil + Bloqueo toques accidentales en Matriz 52 Semanas + Enlace filtrado a Paradas
+  var _mobEditMatriz = false;
+  var stMobPolish = document.createElement('style');
+  stMobPolish.textContent = '@media(max-width:768px){' +
+    '.nav-brand{font-size:12.5px!important}' +
+    '.mob-top-acc .btn{padding:4px 6px!important;font-size:10.5px!important}' +
+    'body:not(.mob-matriz-edit) table.mat-t td:not(.nom-fijo){pointer-events:none!important}' +
+    '}';
+  document.head.appendChild(stMobPolish);
+
+  var _appConPolish = renderApp;
+  renderApp = function(){
+    _appConPolish();
+    if(!_nubeLista) return;
+
+    // En "Mi Hoja de Ruta", pasar el nombre del técnico al abrir Paradas
+    var idRuta = localStorage.getItem('bodion_mi_ruta_id') || '';
+    if(idRuta){
+      var pR = pst.personal.find(function(x){ return x.id === idRuta; });
+      var bPar = Array.from(document.querySelectorAll('#appRoot button')).find(function(b){ return b.textContent.indexOf('Ver Mis Tareas en Parada') !== -1; });
+      if(bPar && pR){
+        bPar.onclick = function(){ window.location.href = 'parada.html?tec=' + encodeURIComponent(pR.n); };
+      }
+    }
+
+    // En Matriz 52 Semanas (móvil), añadir botón para activar/bloquear edición táctil
+    if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ' && window.innerWidth <= 768){
+      var topM = document.querySelector('#appRoot .box.row');
+      if(topM && !document.getElementById('btnLockMatrizMob')){
+        var bLockM = el('button','btn ' + (_mobEditMatriz ? 'b6' : 'b5'), _mobEditMatriz ? '🔓 Matriz Editable' : '🔒 Activar Edición Táctil');
+        bLockM.id = 'btnLockMatrizMob';
+        bLockM.onclick = function(){
+          _mobEditMatriz = !_mobEditMatriz;
+          document.body.classList.toggle('mob-matriz-edit', _mobEditMatriz);
+          renderApp();
+        };
+        topM.appendChild(bLockM);
+      }
+    }
+  };
+  if(_nubeLista) renderApp();
+})();
 
 </script>
 </body>

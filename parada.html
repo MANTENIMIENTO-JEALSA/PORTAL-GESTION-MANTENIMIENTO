@@ -1721,6 +1721,40 @@ function renderNav(){
     }
   }, true);
 })();
+(function(){
+  // 1. Escudo anti-cortes de cobertura en planta
+  var _pullConRed = _fbPull;
+  _fbPull = function(av){
+    if(!navigator.onLine){
+      if(av) msg('⚠️ Sin cobertura en planta (sincronización pausada)');
+      return;
+    }
+    _pullConRed(av);
+  };
+  window.addEventListener('online', function(){ msg('📶 Cobertura recuperada', true); _fbPull(false); });
+
+  // 2. Filtro automático si el operario entra desde "Mi Hoja de Ruta" (?tec=Nombre)
+  var tecParam = new URLSearchParams(window.location.search).get('tec');
+  if(tecParam){
+    var busInp = document.getElementById('bus');
+    if(busInp){
+      busInp.value = tecParam;
+      setTimeout(function(){ renderSinPush(); msg('👷 Mostrando tus máquinas asignadas: ' + tecParam, true); }, 700);
+    }
+  }
+
+  // 3. Clarificar títulos de las dos pestañas económicas
+  var _renderClarificarTabs = renderSinPush;
+  renderSinPush = function(){
+    _renderClarificarTabs();
+    var tabs = document.querySelectorAll('#tabsBar .tab-btn');
+    tabs.forEach(function(tb){
+      if(tb.textContent.trim() === '💰 Costes') tb.textContent = '💰 Costes por Máquina';
+      if(tb.id === 'tabResExt') tb.textContent = '📊 Cierre Económico y Proyectos';
+    });
+  };
+  renderSinPush();
+})();
 
 </script>
 </body>

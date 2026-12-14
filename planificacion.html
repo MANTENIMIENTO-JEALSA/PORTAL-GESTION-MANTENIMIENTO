@@ -744,6 +744,56 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
     };
   };
 })();
+(function(){
+  // 1. Escudo anti-cortes de red
+  var _pullPlanRed = pullAll;
+  pullAll = function(av){
+    if(!navigator.onLine){
+      if(av) msg('⚠️ Sin cobertura en planta');
+      return;
+    }
+    _pullPlanRed(av);
+  };
+
+  // 2. Soporte táctil (dedo) para arrastrar rangos de días en móvil + botón rápido de rango
+  var _izqTouch = renderZonaIzquierda;
+  renderZonaIzquierda = function(){
+    _izqTouch();
+    var grid = document.querySelector('#zonaIzquierda .cal-grid');
+    if(!grid) return;
+
+    grid.addEventListener('touchstart', function(e){
+      var td = e.target.closest('td.dia-c[data-fecha]');
+      if(!td) return;
+      arrastrando = true;
+      dragIni = td.getAttribute('data-fecha');
+      dragFin = dragIni;
+      pintarRangoDrag();
+    }, {passive: true});
+
+    grid.addEventListener('touchmove', function(e){
+      if(!arrastrando || !e.touches || !e.touches[0]) return;
+      var elT = document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+      var td = elT ? elT.closest('td.dia-c[data-fecha]') : null;
+      if(td){
+        dragFin = td.getAttribute('data-fecha');
+        pintarRangoDrag();
+      }
+    }, {passive: true});
+
+    grid.addEventListener('touchend', function(){
+      if(!arrastrando) return;
+      arrastrando = false;
+      if(dragIni && dragFin){
+        var f1 = dragIni < dragFin ? dragIni : dragFin, f2 = dragIni < dragFin ? dragFin : dragIni;
+        diaSel = f1; diaFinSel = f2;
+        if(f1 !== f2){ formAbierto = true; editId = null; }
+        dragIni = null; dragFin = null; render();
+      }
+    });
+  };
+  renderZonaIzquierda();
+})();
 
 </script>
 </body>
