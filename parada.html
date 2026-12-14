@@ -1412,6 +1412,14 @@ function renderNav(){
     }
   });
 })();
+(function(){
+  var stFixPrintMain = document.createElement('style');
+  stFixPrintMain.textContent = '@media print {' +
+    'body:not(.modo-dossier):not(.modo-ficha-zona) #appMain { display:block !important; }' +
+    'body:not(.modo-dossier):not(.modo-ficha-zona) #dossierEjecutivo, body:not(.modo-dossier):not(.modo-ficha-zona) #fichaZonaPrint { display:none !important; }' +
+  '}';
+  document.head.appendChild(stFixPrintMain);
+})();
 </script>
 </body>
 </html>
