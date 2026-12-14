@@ -1424,19 +1424,22 @@ function renderNav(){
   var stPrintGrid = document.createElement('style');
   stPrintGrid.textContent = '@media print {' +
     'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas {' +
-      'display:block !important; column-count:2 !important; column-gap:12px !important; width:100% !important;' +
+      'display:block !important; column-count:auto !important; width:100% !important;' +
     '}' +
     'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card {' +
-      'display:inline-block !important; width:100% !important; box-sizing:border-box !important;' +
-      'margin:0 0 10px 0 !important; padding:7px 9px !important; font-size:10px !important;' +
-      'border:1px solid #94a3b8 !important; break-inside:avoid !important; page-break-inside:avoid !important; -webkit-column-break-inside:avoid !important;' +
+      'display:inline-block !important; width:48% !important; vertical-align:top !important;' +
+      'box-sizing:border-box !important; margin:0 0.8% 8px 0.8% !important; padding:6px 8px !important;' +
+      'font-size:9.5px !important; line-height:1.25 !important; border:1px solid #94a3b8 !important;' +
+      'break-inside:avoid !important; page-break-inside:avoid !important;' +
     '}' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card li { break-inside:avoid !important; page-break-inside:avoid !important; padding:2px 4px !important; font-size:10px !important; }' +
+    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card li {' +
+      'break-inside:avoid !important; page-break-inside:avoid !important; padding:1.5px 4px !important; margin-bottom:2px !important; font-size:9.5px !important;' +
+    '}' +
     'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card > select,' +
     'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .card > div:last-of-type input[placeholder] { display:none !important; }' +
     'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .fechas,' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .asig-row { padding:3px 5px !important; font-size:9.5px !important; }' +
-    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas input[type="date"] { font-size:9px !important; padding:1px 2px !important; width:78px !important; border:none !important; background:transparent !important; color:inherit !important; }' +
+    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas .asig-row { padding:2px 4px !important; font-size:9px !important; }' +
+    'body:not(.modo-dossier):not(.modo-ficha-zona) #zonas input[type="date"] { font-size:8.5px !important; padding:0 !important; width:74px !important; border:none !important; background:transparent !important; color:inherit !important; }' +
   '}';
   document.head.appendChild(stPrintGrid);
 })();
