@@ -2000,6 +2000,33 @@ function renderApp(){
     root.appendChild(bPar);
   };
 })();
+(function(){
+  var _homeConAccesoRuta = renderHome;
+  renderHome = function(root){
+    _homeConAccesoRuta(root);
+    var hero = root.querySelector('.portal-hero');
+    if(!hero || document.getElementById('btnBannerRuta')) return;
+
+    var btnR = el('button','btn b3 no-p','👷 Soy Operario · Ver Mi Hoja de Ruta');
+    btnR.id = 'btnBannerRuta';
+    btnR.style.cssText = 'margin-top:8px;padding:9px 16px;font-size:13.5px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,0.15)';
+    btnR.onclick = function(){
+      var idG = localStorage.getItem('bodion_mi_ruta_id') || '';
+      if(!idG){
+        var q = prompt('Escribe tu nombre o apellido para ver tu hoja de ruta:');
+        if(!q) return;
+        var f = pst.personal.find(function(x){ return x.n.toLowerCase().indexOf(q.toLowerCase().trim()) !== -1; });
+        if(!f) return msg('Operario no encontrado');
+        localStorage.setItem('bodion_mi_ruta_id', f.id);
+      }
+      var bTop = document.getElementById('btnMiRuta');
+      if(bTop) bTop.click();
+      else { window.location.reload(); }
+    };
+    hero.appendChild(btnR);
+  };
+  if(moduloActivo === 'HOME' && _nubeLista) renderApp();
+})();
 
 </script>
 </body>
