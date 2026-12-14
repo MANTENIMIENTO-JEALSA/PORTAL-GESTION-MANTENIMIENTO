@@ -1533,6 +1533,39 @@ function renderNav(){
     }
   });
 })();
+(function(){
+  var stCronoPr = document.createElement('style');
+  stCronoPr.textContent = '@media print{' +
+    'body.print-crono-horiz @page{size:A4 landscape;margin:6mm}' +
+    'body.print-crono-horiz .crono-wrap{overflow:visible!important;box-shadow:none!important;padding:0!important}' +
+    'body.print-crono-horiz table.crono{min-width:100%!important;width:100%!important;font-size:8.5px!important}' +
+    'body.print-crono-horiz table.crono th,body.print-crono-horiz table.crono td{padding:2px 2px!important}' +
+    'body.print-crono-horiz table.crono td.nom-col{position:static!important;white-space:nowrap!important}' +
+    'body.print-crono-horiz table.crono td.cel-ocup{max-width:none!important;font-size:8px!important;line-height:1.05!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '}';
+  document.head.appendChild(stCronoPr);
+
+  var _cronoConBtnPrint = renderSinPush;
+  renderSinPush = function(){
+    _cronoConBtnPrint();
+    if(vistaActual !== 'CRONOGRAMA') return;
+
+    var wrap = document.querySelector('#zonas .crono-wrap');
+    var barF = wrap ? wrap.firstElementChild : null;
+    if(!barF || document.getElementById('btnPrintCronoHoriz')) return;
+
+    var bPrC = el('button','btn b1 no-p','🖨️ Imprimir Cronograma (Horizontal)');
+    bPrC.id = 'btnPrintCronoHoriz';
+    bPrC.style.marginLeft = 'auto';
+    bPrC.onclick = function(){
+      document.body.classList.add('print-crono-horiz');
+      window.print();
+      setTimeout(function(){ document.body.classList.remove('print-crono-horiz'); }, 1000);
+    };
+    barF.appendChild(bPrC);
+  };
+  if(vistaActual === 'CRONOGRAMA') renderSinPush();
+})();
 
 </script>
 </body>
