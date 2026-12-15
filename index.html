@@ -2177,6 +2177,42 @@ function renderApp(){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
+(function(){
+  function sanearParaFirebase(val){
+    if(Array.isArray(val)) return val.map(sanearParaFirebase);
+    if(val && typeof val === 'object'){
+      var out = {};
+      Object.keys(val).forEach(function(k){
+        if(val[k] === undefined) return;
+        var kLimpia = String(k).replace(/[.#$\[\]\/]/g, '_');
+        out[kLimpia] = sanearParaFirebase(val[k]);
+      });
+      return out;
+    }
+    return val;
+  }
+
+  var _timerSaveT = null;
+  guardarTurnosNube = function(){
+    if(!_nubeLista){ msg('⏳ Esperando conexión con la nube...'); return; }
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Introduce tu PIN para guardar'); return; }
+    if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 30) return;
+
+    clearTimeout(_timerSaveT);
+    _timerSaveT = setTimeout(function(){
+      var limpio = sanearParaFirebase(pst);
+      var j = JSON.stringify(limpio);
+      if(j === _lastTurnosStr) return;
+      _lastTurnosStr = j;
+      fetch(DB_BASE + "turnos2027.json", {method:'PUT', body:j})
+        .then(function(r){
+          if(r.ok) msg('☁️ Guardado en la nube', true);
+          else r.text().then(function(t){ msg('⚠️ Firebase rechazó: ' + t.slice(0,60)); });
+        })
+        .catch(function(){ msg('⚠️ Sin conexión con Firebase'); });
+    }, 300);
+  };
+})();
 
 </script>
 </body>
