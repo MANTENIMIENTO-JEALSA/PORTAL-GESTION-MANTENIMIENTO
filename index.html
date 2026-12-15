@@ -2081,6 +2081,17 @@ function renderApp(){
   };
   if(_nubeLista) renderApp();
 })();
+(function(){
+  var stLockX = document.createElement('style');
+  stLockX.textContent = 'html,body{overflow-x:hidden!important;max-width:100vw!important;width:100%!important;position:relative}' +
+    '*{box-sizing:border-box}' +
+    '@media(max-width:768px){' +
+    '.container,.grid,.card,.hoy-panel,.portal-grid,.fila-tec{max-width:100%!important;overflow-x:hidden}' +
+    '.box:not([style*="overflow"]){max-width:100%!important;overflow-x:hidden}' +
+    'input,select,button{max-width:100%!important}' +
+    '}';
+  document.head.appendChild(stLockX);
+})();
 
 </script>
 </body>
