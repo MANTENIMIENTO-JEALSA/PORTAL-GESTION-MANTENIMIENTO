@@ -1967,6 +1967,8 @@ function renderNav(){
   pintarPanelPlantillaParada();
 })();
 (function(){
+  var _fltEmp = '', _fltTal = '', _fltCC = '';
+
   function pintarTablaTotalExternos(){
     var boxPl = document.getElementById('boxPlantillaCampana');
     if(!boxPl) return;
@@ -1975,7 +1977,7 @@ function renderNav(){
 
     var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
     var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
-    var filasExt = [], empresasSet = {};
+    var filasExt = [], empresasUnicas = [], talleresUnicos = [], ccUnicos = [];
 
     st.p.forEach(function(p){
       if(p.baja) return;
@@ -1984,7 +1986,6 @@ function renderNav(){
       if(!esExt) return;
 
       var emp = (tp.empresa && tp.empresa.trim()) ? tp.empresa.trim() : (p.n.indexOf('(')!==-1 ? p.n.split('(')[1].replace(')','') : 'Contrata');
-      empresasSet[emp] = true;
       var arObj = AREAS.find(function(a){ return a.id === p.area; });
       var tallerTxt = arObj ? arObj.label : p.area;
 
@@ -1992,6 +1993,11 @@ function renderNav(){
       var proy = (st.asigProyectos && st.asigProyectos[kId] !== undefined) ? st.asigProyectos[kId] :
                  ((st.asigProyectos && st.asigProyectos[kNom] !== undefined) ? st.asigProyectos[kNom] :
                  (tp.impTipo === 'PROYECTO' ? (tp.proyecto || 'Proyecto Sin Nombre') : ''));
+
+      var ccTxt = proy ? ('🟣 Proyecto: ' + proy) : '🟢 Gasto Normal';
+      if(empresasUnicas.indexOf(emp) === -1) empresasUnicas.push(emp);
+      if(talleresUnicos.indexOf(tallerTxt) === -1) talleresUnicos.push(tallerTxt);
+      if(ccUnicos.indexOf(ccTxt) === -1) ccUnicos.push(ccTxt);
 
       var ubicaciones = [], hTot = 0;
       st.z.forEach(function(z){
@@ -2007,46 +2013,108 @@ function renderNav(){
       filasExt.push({
         n: p.n, emp: emp, taller: tallerTxt,
         ubic: ubicaciones.join(' | ') || 'Sin máquina asignada',
-        cc: proy ? ('🟣 Proyecto: ' + proy) : '🟢 Gasto Normal',
-        esProy: !!proy, h: hTot
+        cc: ccTxt, esProy: !!proy, h: hTot
       });
     });
+
+    var filtradas = filasExt.filter(function(f){
+      if(_fltEmp && f.emp !== _fltEmp) return false;
+      if(_fltTal && f.taller !== _fltTal) return false;
+      if(_fltCC && f.cc !== _fltCC) return false;
+      return true;
+    });
+
+    var totHorasVis = filtradas.reduce(function(ac, x){ return ac + x.h; }, 0);
+    var empsVis = {}; filtradas.forEach(function(x){ empsVis[x.emp] = true; });
 
     var cardExt = el('div','card');
     cardExt.id = 'cardTotalExternosCamp';
     cardExt.style.cssText = 'margin-top:10px;border-top:4px solid #d97706;background:#fffbeb';
 
     var rHead = el('div','row');
-    rHead.appendChild(el('strong','','🏢 CUADRO TOTAL EXTERNOS CONFIRMADOS (' + filasExt.length + ' técnicos · ' + Object.keys(empresasSet).length + ' empresas)'));
-    var bWaExt = el('button','btn b6 no-p','📲 Copiar Ficha Externos WA');
+    rHead.appendChild(el('strong','','🏢 EXTERNOS CONFIRMADOS: ' + filtradas.length + ' de ' + filasExt.length + ' técnicos · ' + Object.keys(empsVis).length + ' empresas · ' + totHorasVis + ' horas'));
+
+    var grpAcc = el('div','no-p'); grpAcc.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap';
+    if(_fltEmp || _fltTal || _fltCC){
+      var bLim = el('button','btn b4','✕ Quitar Filtros');
+      bLim.onclick = function(){ _fltEmp = ''; _fltTal = ''; _fltCC = ''; pintarTablaTotalExternos(); };
+      grpAcc.appendChild(bLim);
+    }
+
+    var bWaExt = el('button','btn b6','📲 Copiar Filtro WA');
     bWaExt.onclick = function(){
-      if(!filasExt.length) return msg('No hay externos confirmados');
-      var lines = ['🏢 *EXTERNOS CONFIRMADOS · ' + nomP.toUpperCase() + '*', '━━━━━━━━━━━━━━'];
-      filasExt.forEach(function(f){
+      if(!filtradas.length) return msg('No hay filas visibles');
+      var titF = _fltEmp ? (' · ' + _fltEmp.toUpperCase()) : '';
+      var lines = ['🏢 *EXTERNOS CONFIRMADOS' + titF + ' (' + filtradas.length + ' téc · ' + totHorasVis + 'h)*', '━━━━━━━━━━━━━━'];
+      filtradas.forEach(function(f){
         lines.push('• *' + f.n + '* (' + f.emp + ')');
         lines.push('  📍 ' + f.taller + ' → ' + f.ubic);
         lines.push('  💶 ' + f.cc + ' (' + f.h + 'h)');
       });
-      if(navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).then(function(){ msg('Ficha detallada de externos copiada', true); });
+      if(navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).then(function(){ msg('Lista filtrada copiada para WhatsApp', true); });
     };
-    rHead.appendChild(bWaExt);
+    grpAcc.appendChild(bWaExt);
+    rHead.appendChild(grpAcc);
     cardExt.appendChild(rHead);
 
-    if(!filasExt.length){
-      cardExt.appendChild(el('div','','No hay personal externo convocado para esta parada.'));
-    } else {
-      var wrapT = el('div'); wrapT.style.cssText = 'overflow-x:auto;margin-top:6px';
-      var tbl = el('table','dos-tbl'); tbl.style.background = '#fff';
-      tbl.innerHTML = '<thead><tr><th>Técnico Externo</th><th>Empresa</th><th>Taller Destino</th><th>Ubicación de Trabajos</th><th>Centro de Coste</th><th>Horas</th></tr></thead><tbody>' +
-        filasExt.map(function(f){
-          var badgeCC = f.esProy
-            ? '<span style="background:#f3e8ff;color:#6b21a8;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>'
-            : '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>';
-          return '<tr><td><b>🏢 ' + f.n + '</b></td><td><b>' + f.emp + '</b></td><td>' + f.taller + '</td><td>' + f.ubic + '</td><td>' + badgeCC + '</td><td><b>' + f.h + ' h</b></td></tr>';
-        }).join('') + '</tbody>';
-      wrapT.appendChild(tbl);
-      cardExt.appendChild(wrapT);
-    }
+    var wrapT = el('div'); wrapT.style.cssText = 'overflow-x:auto;margin-top:6px';
+    var tbl = el('table','dos-tbl'); tbl.style.background = '#fff';
+
+    var thead = el('thead'), trH = el('tr');
+    trH.appendChild(el('th','','Técnico Externo (' + filtradas.length + ')'));
+
+    var thEmp = el('th','');
+    var sEmp = el('select','inp-sm'); sEmp.style.cssText = 'width:100%;font-weight:700';
+    sEmp.appendChild(new Option('🔽 Empresa (Todas - ' + empresasUnicas.length + ')', ''));
+    empresasUnicas.sort().forEach(function(em){
+      var cnt = filasExt.filter(function(x){ return x.emp === em; }).length;
+      var o = new Option(em + ' (' + cnt + ')', em); if(_fltEmp === em) o.selected = true; sEmp.appendChild(o);
+    });
+    sEmp.onchange = function(){ _fltEmp = this.value; pintarTablaTotalExternos(); };
+    thEmp.appendChild(sEmp); trH.appendChild(thEmp);
+
+    var thTal = el('th','');
+    var sTal = el('select','inp-sm'); sTal.style.cssText = 'width:100%;font-weight:700';
+    sTal.appendChild(new Option('🔽 Taller (Todos)', ''));
+    talleresUnicos.sort().forEach(function(tl){
+      var cnt = filasExt.filter(function(x){ return x.taller === tl; }).length;
+      var o = new Option(tl + ' (' + cnt + ')', tl); if(_fltTal === tl) o.selected = true; sTal.appendChild(o);
+    });
+    sTal.onchange = function(){ _fltTal = this.value; pintarTablaTotalExternos(); };
+    thTal.appendChild(sTal); trH.appendChild(thTal);
+
+    trH.appendChild(el('th','','Ubicación de Trabajos'));
+
+    var thCC = el('th','');
+    var sCC = el('select','inp-sm'); sCC.style.cssText = 'width:100%;font-weight:700';
+    sCC.appendChild(new Option('🔽 Centro Coste (Todos)', ''));
+    ccUnicos.sort().forEach(function(cc){
+      var cnt = filasExt.filter(function(x){ return x.cc === cc; }).length;
+      var o = new Option(cc + ' (' + cnt + ')', cc); if(_fltCC === cc) o.selected = true; sCC.appendChild(o);
+    });
+    sCC.onchange = function(){ _fltCC = this.value; pintarTablaTotalExternos(); };
+    thCC.appendChild(sCC); trH.appendChild(thCC);
+
+    trH.appendChild(el('th','','Horas'));
+    thead.appendChild(trH); tbl.appendChild(thead);
+
+    var tbody = el('tbody');
+    filtradas.forEach(function(f){
+      var badgeCC = f.esProy
+        ? '<span style="background:#f3e8ff;color:#6b21a8;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>'
+        : '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>';
+      var tr = el('tr');
+      tr.innerHTML = '<td><b>🏢 ' + f.n + '</b></td><td><b>' + f.emp + '</b></td><td>' + f.taller + '</td><td>' + f.ubic + '</td><td>' + badgeCC + '</td><td><b>' + f.h + ' h</b></td>';
+      tbody.appendChild(tr);
+    });
+    var trTot = el('tr');
+    trTot.style.cssText = 'background:#fef3c7;font-weight:800;border-top:2px solid #d97706';
+    trTot.innerHTML = '<td colspan="5" style="text-align:right">TOTAL SELECCIÓN (' + filtradas.length + ' técnicos · ' + Object.keys(empsVis).length + ' empresas):</td><td>' + totHorasVis + ' h</td>';
+    tbody.appendChild(trTot);
+
+    tbl.appendChild(tbody);
+    wrapT.appendChild(tbl);
+    cardExt.appendChild(wrapT);
     boxPl.appendChild(cardExt);
   }
 
@@ -2062,7 +2130,6 @@ function renderNav(){
   };
   pintarTablaTotalExternos();
 })();
-
 </script>
 </body>
 </html>
