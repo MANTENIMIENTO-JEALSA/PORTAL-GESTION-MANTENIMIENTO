@@ -2229,6 +2229,98 @@ function renderNav(){
     '#zonas .card > .row:first-child .no-p .btn{padding:3px 6px!important;font-size:11px!important}';
   document.head.appendChild(stBtnsCard);
 })();
+(function(){
+  var _edicionHistoricaTemp = false;
+
+  function esParadaHistoricaAuto(){
+    if(_edicionHistoricaTemp) return false;
+    if(st && st.cerrada) return true;
+    var hoyIso = new Date().toISOString().slice(0, 10);
+    var fFin = (st && Array.isArray(st.d) && st.d.length) ? st.d[st.d.length - 1].f : '';
+    var esAntiguaPorFecha = (fFin && fFin < hoyIso);
+    var esCampanaAnterior = (Array.isArray(campañas) && campañas.length > 1 && campActiva !== campañas[campañas.length - 1].id);
+    return !!(esAntiguaPorFecha || esCampanaAnterior);
+  }
+
+  // 1. Si es parada pasada o anterior, congelar automáticamente su plantilla, empresas y tarifas
+  var _plantillaAutoLock = aplicarPlantillaUnicaDesdeTurnos;
+  aplicarPlantillaUnicaDesdeTurnos = function(){
+    if(esParadaHistoricaAuto()) return;
+    _plantillaAutoLock();
+  };
+
+  // 2. Bloquear cambios accidentales en paradas pasadas salvo que pulses "Editar Histórico"
+  var _pushAutoLock = _fbPush;
+  _fbPush = function(){
+    if(esParadaHistoricaAuto() && !window._forzarGuardadoAuto){
+      msg('🏛️ Parada histórica protegida automáticamente. Pulsa "Editar Histórico" si necesitas modificar algo.');
+      return;
+    }
+    _pushAutoLock();
+  };
+
+  // 3. Al crear una nueva parada, sellar automáticamente la anterior antes de clonar
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(btn && btn.textContent.indexOf('Nueva Parada (Clonar)') !== -1){
+      if(st && Array.isArray(st.z) && st.z.length){
+        st.cerrada = true;
+        window._forzarGuardadoAuto = true;
+        _pushAutoLock();
+        window._forzarGuardadoAuto = false;
+      }
+    }
+  }, true);
+
+  // 4. Indicador automático + botón discreto por si necesitas desbloquearla puntualmente
+  function pintarEstadoHistoricoAuto(){
+    var barCamp = document.getElementById('barCampanas');
+    if(!barCamp) return;
+
+    var oldTag = document.getElementById('tagHistAuto');
+    if(oldTag) oldTag.remove();
+
+    var hist = esParadaHistoricaAuto();
+    if(!hist && !_edicionHistoricaTemp) return;
+
+    var grp = el('div','no-p');
+    grp.id = 'tagHistAuto';
+    grp.style.cssText = 'margin-left:auto;display:flex;gap:6px;align-items:center';
+
+    if(hist){
+      var sp = el('span','','🏛️ Histórico Protegido (Automático)');
+      sp.style.cssText = 'background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc;padding:4px 9px;border-radius:6px;font-size:11.5px;font-weight:800';
+      var bEd = el('button','btn b5','🔓 Editar Histórico');
+      bEd.onclick = function(){
+        if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return msg('🔒 Introduce tu PIN para editar el histórico');
+        if(!confirm('¿Desbloquear temporalmente esta parada histórica para hacer una corrección?')) return;
+        _edicionHistoricaTemp = true;
+        renderSinPush();
+      };
+      grp.append(sp, bEd);
+    } else {
+      var bLok = el('button','btn b2','🔒 Volver a Proteger Histórico');
+      bLok.onclick = function(){
+        st.cerrada = true;
+        _edicionHistoricaTemp = false;
+        window._forzarGuardadoAuto = true;
+        _pushAutoLock();
+        window._forzarGuardadoAuto = false;
+        renderSinPush();
+        msg('🏛️ Histórico protegido de nuevo', true);
+      };
+      grp.appendChild(bLok);
+    }
+    barCamp.appendChild(grp);
+  }
+
+  var _renderConAutoLock = renderSinPush;
+  renderSinPush = function(){
+    _renderConAutoLock();
+    pintarEstadoHistoricoAuto();
+  };
+  pintarEstadoHistoricoAuto();
+})();
 
 </script>
 </body>
