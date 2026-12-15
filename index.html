@@ -3323,7 +3323,102 @@ function renderApp(){
       }).catch(function(){});
   }, 6000);
 })();
+(function(){
+  // 1. Corregir apertura directa de Historial en PC para que pinte siempre la versión actual al instante
+  if(window.location.search.indexOf('mod=HISTORIAL') !== -1){
+    var _syncHistInit = sincronizarTodo;
+    sincronizarTodo = function(av){
+      _syncHistInit(av);
+      if(document.getElementById('modLog')) abrirModalHistorial();
+    };
+  }
+
+  var _apruebanOpen = {};
+
+  var _histConTallerYAbrir = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConTallerYAbrir();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    var jefesList = listaUsuarios.filter(function(u){ return u.rol === 'ADMIN' || u.rol === 'RESPONSABLE'; });
+
+    bx.querySelectorAll('#boxGestionUsuariosPro .multi-jefes-box').forEach(function(boxJ){
+      var filaU = boxJ.parentNode;
+      var inps = filaU.querySelectorAll('input');
+      var nomVal = inps[1] ? inps[1].value : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom === nomVal; });
+      if(!uObj) return;
+
+      // A) Añadir selector de Taller sincronizado con la plantilla real
+      var derDiv = filaU.firstElementChild ? filaU.firstElementChild.children[1] : null;
+      if(derDiv && !derDiv.querySelector('.sel-taller-usr')){
+        var pObj = pst.personal.find(function(p){ return (uObj.pid && p.id === uObj.pid) || normTxt(p.n) === normTxt(uObj.nom); });
+        var sTal = el('select','inp-sm sel-taller-usr');
+        sTal.style.cssText = 'background:#f0f9ff;border:1px solid #0284c7;color:#0369a1;font-weight:700';
+        sTal.title = 'Taller asignado (actualiza también su ficha en Turnos)';
+        TALLERES_LISTA.forEach(function(t){
+          if(t === 'Guardia Emergencias' || t === 'Externos') return;
+          var o = new Option('🏭 ' + t, t);
+          var talAct = pObj ? pObj.taller : (uObj.taller || 'Cierre');
+          if(talAct === t) o.selected = true;
+          sTal.appendChild(o);
+        });
+        sTal.onchange = function(){
+          uObj.taller = this.value;
+          saveUsuarios();
+          if(pObj){
+            pushUndoT();
+            pObj.taller = this.value;
+            guardarTurnosNube();
+          }
+          msg('Taller actualizado a ' + this.value, true);
+        };
+        derDiv.insertBefore(sTal, derDiv.firstChild);
+      }
+
+      // B) Convertir "Aprueban" en botón desplegable compacto
+      if(!Array.isArray(uObj.jefesIds)) uObj.jefesIds = uObj.jefeId ? [uObj.jefeId] : ['u1'];
+      var isOpen = !!_apruebanOpen[uObj.id];
+      boxJ.innerHTML = '';
+      boxJ.style.cssText = 'margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;font-size:11px';
+
+      var btnToggle = el('button','btn b5', '👥 Aprueban (' + uObj.jefesIds.length + ') ' + (isOpen ? '▲' : '▼'));
+      btnToggle.style.cssText = 'padding:2px 7px;font-size:10.5px';
+      btnToggle.onclick = function(){
+        _apruebanOpen[uObj.id] = !isOpen;
+        abrirModalHistorial();
+      };
+      boxJ.appendChild(btnToggle);
+
+      if(isOpen){
+        var panelCks = el('div');
+        panelCks.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;padding:5px;background:#fff;border:1px solid #cbd5e1;border-radius:5px';
+        jefesList.forEach(function(jf){
+          if(jf.id === uObj.id) return;
+          var lb = el('label');
+          lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#e0f2fe;padding:2px 6px;border-radius:4px;font-weight:700';
+          var ck = el('input');
+          ck.type = 'checkbox';
+          ck.checked = (uObj.jefesIds.indexOf(jf.id) !== -1);
+          ck.onchange = function(){
+            if(this.checked){ if(uObj.jefesIds.indexOf(jf.id)===-1) uObj.jefesIds.push(jf.id); }
+            else { uObj.jefesIds = uObj.jefesIds.filter(function(id){ return id !== jf.id; }); }
+            uObj.jefeId = uObj.jefesIds[0] || 'u1';
+            btnToggle.textContent = '👥 Aprueban (' + uObj.jefesIds.length + ') ▲';
+            saveUsuarios();
+          };
+          lb.append(ck, el('span','', jf.nom));
+          panelCks.appendChild(lb);
+        });
+        boxJ.appendChild(panelCks);
+      }
+    });
+  };
+})();
 </script>
 </body>
 </html>
+
 
