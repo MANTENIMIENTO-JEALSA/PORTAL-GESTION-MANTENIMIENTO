@@ -2223,6 +2223,13 @@ function renderNav(){
   };
   renderSinPush();
 })();
+(function(){
+  var stBtnsCard = document.createElement('style');
+  stBtnsCard.textContent = '#zonas .card > .row:first-child .no-p{flex-wrap:wrap!important;max-width:100%!important;gap:3px!important}' +
+    '#zonas .card > .row:first-child .no-p .btn{padding:3px 6px!important;font-size:11px!important}';
+  document.head.appendChild(stBtnsCard);
+})();
+
 </script>
 </body>
 </html>
