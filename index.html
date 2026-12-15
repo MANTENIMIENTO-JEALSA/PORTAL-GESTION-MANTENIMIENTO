@@ -3173,8 +3173,157 @@ function renderApp(){
   cargarSolicitudesNube();
   setInterval(function(){ if(!document.hidden && usuarioActivo) cargarSolicitudesNube(); }, 8000);
 })();
+(function(){
+  // 1. Ampliar la regla de aprobación: puede aprobar cualquiera de sus responsables asignados O cualquier Responsable de su mismo taller
+  function puedeAprobarSolicitud(sol){
+    if(!usuarioActivo) return false;
+    if(usuarioActivo.rol === 'ADMIN') return true;
+    if(!window.tienePermiso('aprobar')) return false;
+
+    if(Array.isArray(sol.jefesIds) && sol.jefesIds.indexOf(usuarioActivo.id) !== -1) return true;
+    if(sol.jefeId === usuarioActivo.id) return true;
+
+    var pTec = pst.personal.find(function(x){ return x.id === sol.pid || normTxt(x.n) === normTxt(sol.solicitanteNom); });
+    var pEnc = pst.personal.find(function(x){ return (usuarioActivo.pid && x.id === usuarioActivo.pid) || normTxt(x.n) === normTxt(usuarioActivo.nom); });
+    if(pTec && pEnc && pTec.taller && pTec.taller === pEnc.taller) return true;
+
+    return false;
+  }
+
+  // 2. En Gestión de Usuarios (Admin), permitir marcar múltiples responsables por técnico + añadir Historial de Aprobaciones
+  var _histConMultiJefe = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConMultiJefe();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    // Añadir selector múltiple de encargados en cada fila de usuario
+    var jefesList = listaUsuarios.filter(function(u){ return u.rol === 'ADMIN' || u.rol === 'RESPONSABLE'; });
+    bx.querySelectorAll('#boxGestionUsuariosPro select').forEach(function(sel){
+      if(!sel.title || sel.title.indexOf('Responsable') === -1) return;
+      var filaU = sel.closest('div').parentNode.parentNode;
+      var inpNom = filaU ? filaU.querySelectorAll('input')[1] : null;
+      var uObj = inpNom ? listaUsuarios.find(function(x){ return x.nom === inpNom.value; }) : null;
+      if(!uObj || filaU.querySelector('.multi-jefes-box')) return;
+
+      if(!Array.isArray(uObj.jefesIds)) uObj.jefesIds = uObj.jefeId ? [uObj.jefeId] : ['u1'];
+      sel.style.display = 'none';
+
+      var boxJ = el('div','multi-jefes-box');
+      boxJ.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;font-size:11px';
+      boxJ.appendChild(el('span','','Aprueban:'));
+      jefesList.forEach(function(jf){
+        if(jf.id === uObj.id) return;
+        var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:2px;cursor:pointer;background:#e0f2fe;padding:1px 5px;border-radius:4px';
+        var ck = el('input'); ck.type = 'checkbox'; ck.checked = (uObj.jefesIds.indexOf(jf.id) !== -1);
+        ck.onchange = function(){
+          if(this.checked){ if(uObj.jefesIds.indexOf(jf.id)===-1) uObj.jefesIds.push(jf.id); }
+          else { uObj.jefesIds = uObj.jefesIds.filter(function(id){ return id !== jf.id; }); }
+          uObj.jefeId = uObj.jefesIds[0] || 'u1';
+          saveUsuarios();
+        };
+        lb.append(ck, el('span','', jf.nom));
+        boxJ.appendChild(lb);
+      });
+      filaU.appendChild(boxJ);
+    });
+
+    // Añadir bloque de Historial Permanente de Aprobaciones / Denegaciones
+    if(!document.getElementById('boxHistorialAprobaciones')){
+      var boxHistAp = el('div');
+      boxHistAp.id = 'boxHistorialAprobaciones';
+      boxHistAp.style.cssText = 'background:#fffbeb;border:1px solid #fcd34d;border-left:5px solid #d97706;border-radius:7px;padding:9px;margin-bottom:10px;font-size:12px';
+      boxHistAp.innerHTML = '<strong>📋 Registro Histórico de Solicitudes y Aprobaciones:</strong><div id="listaHistAprob" style="margin-top:5px">⏳ Cargando...</div>';
+      bx.insertBefore(boxHistAp, bx.children[2] || null);
+
+      fetch(DB_BASE + 'solicitudes_bodion.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(arr){
+          var cont = document.getElementById('listaHistAprob');
+          if(!cont) return;
+          cont.innerHTML = '';
+          var resueltas = Array.isArray(arr) ? arr.filter(function(s){ return s.estado !== 'PENDIENTE'; }) : [];
+          if(!resueltas.length){ cont.textContent = 'Aún no hay solicitudes aprobadas o denegadas.'; return; }
+          resueltas.slice(0, 30).forEach(function(s){
+            var ok = s.estado === 'APROBADA';
+            var fRes = s.fechaResolucion ? new Date(s.fechaResolucion).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+            var r = el('div');
+            r.style.cssText = 'padding:4px 7px;background:#fff;border-radius:4px;margin-top:4px;border-left:4px solid ' + (ok?'#16a34a':'#dc2626');
+            r.innerHTML = (ok?'✅ <b>APROBADA</b>':'❌ <b>DENEGADA</b>') + ' · <b>' + s.solicitanteNom + '</b> (' + s.tipoTxt + ': ' + fmtES(s.ini) + '→' + fmtES(s.fin) + ') · Por: <b>' + (s.resueltoPor||'Admin') + '</b>' + (fRes?' <small>['+fRes+']</small>':'') + (s.motivo?' · <i>'+s.motivo+'</i>':'');
+            cont.appendChild(r);
+          });
+        }).catch(function(){});
+    }
+  };
+
+  // 3. Al enviar o resolver una solicitud, guardar todos los jefesIds y la fecha exacta de resolución
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.textContent.indexOf('Aprobar') !== -1 || btn.textContent.indexOf('Denegar') !== -1){
+      setTimeout(function(){
+        fetch(DB_BASE + 'solicitudes_bodion.json?t=' + Date.now(), {cache:'no-store'})
+          .then(function(r){ return r.json(); })
+          .then(function(arr){
+            if(!Array.isArray(arr)) return;
+            var mod = false;
+            arr.forEach(function(s){
+              if(s.estado !== 'PENDIENTE' && !s.fechaResolucion){ s.fechaResolucion = new Date().toISOString(); mod = true; }
+            });
+            if(mod) fetch(DB_BASE + 'solicitudes_bodion.json', {method:'PUT', body:JSON.stringify(arr)}).catch(function(){});
+          }).catch(function(){});
+      }, 600);
+    }
+  }, true);
+
+  // 4. Asegurar que todos los encargados del taller ven el aviso rojo de pendientes
+  setInterval(function(){
+    if(document.hidden || !usuarioActivo || !window.tienePermiso('aprobar')) return;
+    var ban = document.getElementById('boxBuzonSolicitudes');
+    if(ban && ban.children.length > 0) return;
+    fetch(DB_BASE + 'solicitudes_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if(!Array.isArray(arr)) return;
+        var mias = arr.filter(function(s){ return s.estado === 'PENDIENTE' && puedeAprobarSolicitud(s); });
+        if(mias.length && !document.getElementById('avisoPendienteFlotante')){
+          var root = document.getElementById('appRoot');
+          if(!root) return;
+          var av = el('div','box'); av.id = 'avisoPendienteFlotante';
+          av.style.cssText = 'border-left:6px solid #dc2626;background:#fef2f2;margin-bottom:10px';
+          av.innerHTML = '<strong>🔔 Tienes ' + mias.length + ' solicitud(es) de tu taller pendientes de revisar:</strong>';
+          mias.forEach(function(sol){
+            var r = el('div','row'); r.style.cssText = 'background:#fff;padding:6px 8px;border-radius:5px;margin-top:5px;font-size:12px';
+            r.innerHTML = '<span>👷 <b>' + sol.solicitanteNom + '</b>: ' + sol.tipoTxt + ' (' + fmtES(sol.ini) + '→' + fmtES(sol.fin) + ')</span>';
+            var grp = el('div'); grp.style.cssText = 'display:flex;gap:5px';
+            var b1 = el('button','btn b2','✅ Aprobar');
+            b1.onclick = function(){
+              if(!confirm('¿Aprobar solicitud de ' + sol.solicitanteNom + '?')) return;
+              var pObj = pst.personal.find(function(x){ return x.id === sol.pid || normTxt(x.n) === normTxt(sol.solicitanteNom); });
+              if(pObj && (sol.tipo==='V'||sol.tipo==='L')){
+                pst.ausencias.push({id:'au'+Date.now(), pid:pObj.id, tipo:sol.tipo, ini:sol.ini, fin:sol.fin||sol.ini, dias:contarDiasLaborables(sol.ini, sol.fin||sol.ini)});
+                guardarTurnosNube();
+              }
+              sol.estado = 'APROBADA'; sol.resueltoPor = usuarioActivo.nom; sol.fechaResolucion = new Date().toISOString();
+              registrarMovimiento('Solicitudes', 'Aprobada por ' + usuarioActivo.nom + ' (' + sol.solicitanteNom + ')');
+              fetch(DB_BASE + 'solicitudes_bodion.json', {method:'PUT', body:JSON.stringify(arr)}).then(function(){ av.remove(); renderApp(); msg('✅ Aprobada y aplicada', true); });
+            };
+            var b2 = el('button','btn b4','❌ Denegar');
+            b2.onclick = function(){
+              var mot = prompt('Motivo:') || 'Denegada';
+              sol.estado = 'DENEGADA'; sol.motivo = mot; sol.resueltoPor = usuarioActivo.nom; sol.fechaResolucion = new Date().toISOString();
+              registrarMovimiento('Solicitudes', 'Denegada por ' + usuarioActivo.nom + ' (' + sol.solicitanteNom + ')');
+              fetch(DB_BASE + 'solicitudes_bodion.json', {method:'PUT', body:JSON.stringify(arr)}).then(function(){ av.remove(); msg('Denegada'); });
+            };
+            grp.append(b1, b2); r.appendChild(grp); av.appendChild(r);
+          });
+          root.insertBefore(av, root.firstChild);
+        }
+      }).catch(function(){});
+  }, 6000);
+})();
 </script>
 </body>
 </html>
-
 
