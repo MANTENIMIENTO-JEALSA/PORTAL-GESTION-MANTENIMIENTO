@@ -1966,6 +1966,104 @@ function renderNav(){
   };
   pintarPanelPlantillaParada();
 })();
+(function(){
+  var _renderConCuadroExt = renderSinPush;
+  renderSinPush = function(){
+    _renderConCuadroExt();
+
+    var boxPl = document.getElementById('boxPlantillaCampana');
+    if(!boxPl || document.getElementById('cardTotalExternosCamp')) return;
+
+    var nomP = document.getElementById('titParada').textContent.replace(/^📋\s*/,'').trim();
+    var persT = (_turnosRawCache && Array.isArray(_turnosRawCache.personal)) ? _turnosRawCache.personal : [];
+    var filasExt = [], empresasSet = {};
+
+    st.p.forEach(function(p){
+      if(p.baja) return;
+      var tp = persT.find(function(x){ return normTxt(x.n) === normTxt(p.n); }) || {};
+      var esExt = !!p.ext || tp.tipo === 'EXT' || tp.taller === 'Externos';
+      if(!esExt) return;
+
+      var emp = (tp.empresa && tp.empresa.trim()) ? tp.empresa.trim() : (p.n.indexOf('(')!==-1 ? p.n.split('(')[1].replace(')','') : 'Contrata');
+      empresasSet[emp] = true;
+
+      var arObj = AREAS.find(function(a){ return a.id === p.area; });
+      var tallerTxt = arObj ? arObj.label : p.area;
+
+      var kId = String(p.id).replace(/[.#$\[\]\/]/g,'_');
+      var kNom = String(p.n).replace(/[.#$\[\]\/]/g,'_');
+      var proy = '';
+      if(st.asigProyectos && st.asigProyectos[kId] !== undefined) proy = st.asigProyectos[kId];
+      else if(st.asigProyectos && st.asigProyectos[kNom] !== undefined) proy = st.asigProyectos[kNom];
+      else if(tp.impTipo === 'PROYECTO') proy = tp.proyecto || 'Proyecto Sin Nombre';
+
+      var ubicaciones = [], hTot = 0;
+      st.z.forEach(function(z){
+        if(z.off) return;
+        (z.asig || []).forEach(function(a){
+          if(a.id === p.id){
+            var h = horasAsignacion(a);
+            hTot += h;
+            ubicaciones.push(z.n + ' (' + fmtES(a.ini).slice(0,5) + '→' + fmtES(a.fin).slice(0,5) + ' · ' + h + 'h)');
+          }
+        });
+      });
+
+      filasExt.push({
+        n: p.n,
+        emp: emp,
+        taller: tallerTxt,
+        ubic: ubicaciones.join(' | ') || 'Sin máquina asignada',
+        cc: proy ? ('🟣 Proyecto: ' + proy) : '🟢 Gasto Normal',
+        esProy: !!proy,
+        h: hTot
+      });
+    });
+
+    var cardExt = el('div','card');
+    cardExt.id = 'cardTotalExternosCamp';
+    cardExt.style.cssText = 'margin-top:10px;border-top:4px solid #d97706;background:#fffbeb';
+
+    var rHead = el('div','row');
+    var nEmps = Object.keys(empresasSet).length;
+    rHead.appendChild(el('strong','','🏢 CUADRO TOTAL EXTERNOS CONFIRMADOS (' + filasExt.length + ' técnicos · ' + nEmps + ' empresas)'));
+
+    var bWaExt = el('button','btn b6 no-p','📲 Copiar Ficha Externos WA');
+    bWaExt.onclick = function(){
+      if(!filasExt.length) return msg('No hay externos confirmados en esta parada');
+      var lines = ['🏢 *EXTERNOS CONFIRMADOS · ' + nomP.toUpperCase() + '*', '━━━━━━━━━━━━━━'];
+      filasExt.forEach(function(f){
+        lines.push('• *' + f.n + '* (' + f.emp + ')');
+        lines.push('  📍 ' + f.taller + ' → ' + f.ubic);
+        lines.push('  💶 ' + f.cc + ' (' + f.h + 'h)');
+      });
+      if(navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).then(function(){ msg('Ficha detallada de externos copiada', true); });
+    };
+    rHead.appendChild(bWaExt);
+    cardExt.appendChild(rHead);
+
+    if(!filasExt.length){
+      cardExt.appendChild(el('div','','No hay personal externo convocado para esta parada.'));
+    } else {
+      var wrapT = el('div');
+      wrapT.style.cssText = 'overflow-x:auto;margin-top:6px';
+      var tbl = el('table','dos-tbl');
+      tbl.style.background = '#fff';
+      tbl.innerHTML = '<thead><tr><th>Técnico Externo</th><th>Empresa</th><th>Taller Destino</th><th>Ubicación de Trabajos</th><th>Centro de Coste</th><th>Horas</th></tr></thead><tbody>' +
+        filasExt.map(function(f){
+          var badgeCC = f.esProy
+            ? '<span style="background:#f3e8ff;color:#6b21a8;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>'
+            : '<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;font-weight:800">' + f.cc + '</span>';
+          return '<tr><td><b>🏢 ' + f.n + '</b></td><td><b>' + f.emp + '</b></td><td>' + f.taller + '</td><td>' + f.ubic + '</td><td>' + badgeCC + '</td><td><b>' + f.h + ' h</b></td></tr>';
+        }).join('') + '</tbody>';
+      wrapT.appendChild(tbl);
+      cardExt.appendChild(wrapT);
+    }
+
+    boxPl.appendChild(cardExt);
+  };
+  renderSinPush();
+})();
 
 </script>
 </body>
