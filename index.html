@@ -2568,6 +2568,36 @@ function renderApp(){
     bx.insertBefore(b28, bx.children[2] || null);
   };
 })();
+(function(){
+  var _cargaIntegraT = false, _ultimaMarcaT = 0;
+
+  var _syncBlindadoFinal = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncBlindadoFinal(av);
+    setTimeout(function(){
+      if(pst && Array.isArray(pst.personal) && pst.personal.length >= 40 && Array.isArray(pst.semanas) && pst.semanas.length === 52){
+        _cargaIntegraT = true;
+        if(pst._tsMod) _ultimaMarcaT = pst._tsMod;
+      }
+    }, 700);
+  };
+
+  var _guardBlindadoFinal = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(!_cargaIntegraT){
+      msg('🛡️ Bloqueo de emergencia: espera a que carguen todos los datos antes de guardar');
+      return;
+    }
+    if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 40 || !Array.isArray(pst.semanas) || pst.semanas.length !== 52){
+      msg('🛡️ Bloqueo anti-vacío: estructura incompleta, guardado cancelado');
+      return;
+    }
+    var ahora = Date.now();
+    pst._tsMod = ahora;
+    _ultimaMarcaT = ahora;
+    _guardBlindadoFinal();
+  };
+})();
 
 </script>
 </body>

@@ -2350,6 +2350,52 @@ function renderNav(){
     }
   });
 })();
+(function(){
+  var _cargaIntegraP = false, _tsParadaLocal = 0;
+
+  var _pullBlindadoFinal = _fbPull;
+  _fbPull = function(av){
+    _pullBlindadoFinal(av);
+    setTimeout(function(){
+      if(st && Array.isArray(st.d) && st.d.length > 0 && Array.isArray(st.z)){
+        if(!_habiaZonas || st.z.length > 0){
+          _cargaIntegraP = true;
+          if(st._tsMod) _tsParadaLocal = st._tsMod;
+        }
+      }
+    }, 700);
+  };
+
+  var _pushBlindadoFinal = _fbPush;
+  _fbPush = function(){
+    if(!_cargaIntegraP){
+      msg('🛡️ Bloqueo de emergencia: espera a sincronizar la parada antes de guardar');
+      return;
+    }
+    if(!st || !Array.isArray(st.z) || (_habiaZonas && st.z.length === 0)){
+      msg('🛡️ Bloqueo anti-vacío: no se permite sobrescribir la parada vacía');
+      return;
+    }
+    fetch(FB_URL.replace('.json', '/_tsMod.json') + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(tsNube){
+        if(tsNube && _tsParadaLocal && tsNube > _tsParadaLocal && !window._forzarPisotonP){
+          if(!confirm('⚠️ Otro compañero acaba de guardar cambios en esta parada hace unos segundos.\n\nPulsa ACEPTAR para imponer tu cambio o CANCELAR para descargar primero lo suyo.')){
+            _fbPull(true);
+            return;
+          }
+        }
+        var ahora = Date.now();
+        st._tsMod = ahora;
+        _tsParadaLocal = ahora;
+        _pushBlindadoFinal();
+      })
+      .catch(function(){
+        st._tsMod = Date.now();
+        _pushBlindadoFinal();
+      });
+  };
+})();
 
 </script>
 </body>

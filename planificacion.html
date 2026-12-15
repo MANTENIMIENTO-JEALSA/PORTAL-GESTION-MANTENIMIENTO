@@ -794,6 +794,20 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
   };
   renderZonaIzquierda();
 })();
+(function(){
+  var _savePlanBlindado = savePlan;
+  savePlan = function(){
+    if(!_planListoNube){
+      msg('🛡️ Bloqueo de emergencia: espera a que cargue el calendario');
+      return;
+    }
+    if(_habiaEvs && (!Array.isArray(eventos) || eventos.length === 0)){
+      msg('🛡️ Bloqueo anti-vacío: no se permite borrar todo el calendario');
+      return;
+    }
+    _savePlanBlindado();
+  };
+})();
 
 </script>
 </body>
