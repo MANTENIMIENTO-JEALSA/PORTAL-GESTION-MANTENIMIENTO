@@ -2598,6 +2598,108 @@ function renderApp(){
     _guardBlindadoFinal();
   };
 })();
+(function(){
+  var _sesIdMulti = sessionStorage.getItem('bodion_ses_id') || ('s_' + Date.now() + '_' + Math.floor(Math.random()*999));
+  sessionStorage.setItem('bodion_ses_id', _sesIdMulti);
+  var _tsUltimoTurnos = 0;
+
+  // 1. Reportar presencia silenciosa (solo el Admin podrá ver el radar)
+  function latidoPresencia(modTxt){
+    if(!navigator.onLine) return;
+    var nom = usuarioActivo ? usuarioActivo.nom : ('Invitado (' + (localStorage.getItem('bodion_mi_ruta_id') ? 'Operario' : 'Lectura') + ')');
+    var rol = usuarioActivo ? usuarioActivo.rol : 'LECTURA';
+    var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+    var payload = { nom: nom, rol: rol, disp: disp, mod: modTxt, ts: Date.now() };
+    fetch(DB_BASE + 'presencia_bodion/' + _sesIdMulti + '.json', {method:'PUT', body:JSON.stringify(payload)}).catch(function(){});
+  }
+  setInterval(function(){ if(!document.hidden) latidoPresencia(moduloActivo + (moduloActivo==='TURNOS' ? ' · ' + subVistaTurnos : '')); }, 20000);
+  setTimeout(function(){ latidoPresencia('Inicio'); }, 1500);
+
+  // 2. Radar de usuarios conectados (EXCLUSIVO PARA ADMIN en Historial)
+  var _histConRadarAdmin = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConRadarAdmin();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('boxRadarAdmin')) return;
+
+    var boxRad = el('div');
+    boxRad.id = 'boxRadarAdmin';
+    boxRad.style.cssText = 'background:#f0fdf4;border:1px solid #86efac;border-left:5px solid #16a34a;border-radius:7px;padding:9px;margin-bottom:8px;font-size:12px';
+    boxRad.innerHTML = '<strong>🟢 Usuarios Conectados Ahora (Solo Admin):</strong><div id="listaRadarAdmin" style="margin-top:5px">⏳ Consultando...</div>';
+    bx.insertBefore(boxRad, bx.children[1] || null);
+
+    fetch(DB_BASE + 'presencia_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var contR = document.getElementById('listaRadarAdmin');
+        if(!contR) return;
+        contR.innerHTML = '';
+        var ahora = Date.now(), activos = [];
+        if(data && typeof data === 'object'){
+          Object.keys(data).forEach(function(k){
+            var u = data[k];
+            if(u && u.ts && (ahora - u.ts) < 90000) activos.push(u);
+            else if(u && u.ts && (ahora - u.ts) > 300000){
+              fetch(DB_BASE + 'presencia_bodion/' + k + '.json', {method:'DELETE'}).catch(function(){});
+            }
+          });
+        }
+        if(!activos.length){ contR.textContent = 'Solo tú estás conectado en este momento.'; return; }
+        activos.forEach(function(u){
+          var r = el('div'); r.style.cssText = 'padding:3px 6px;background:#fff;border-radius:4px;margin-top:3px;display:flex;justify-content:space-between';
+          r.innerHTML = '<span>' + u.disp + ' <b>' + u.nom + '</b> (' + u.rol + ')</span><span style="color:#0369a1;font-weight:700">' + u.mod + '</span>';
+          contR.appendChild(r);
+        });
+      }).catch(function(){});
+  };
+
+  // 3. Detector rápido de cambios (cada 3s lee solo _tsMod, 15 bytes) para sincronizar al instante
+  setInterval(function(){
+    if(document.hidden || !navigator.onLine || !_nubeLista) return;
+    if(document.querySelector('input:focus,select:focus,textarea:focus')) return;
+    fetch(DB_BASE + 'turnos2027/_tsMod.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(ts){
+        if(ts && ts > _tsUltimoTurnos){
+          _tsUltimoTurnos = ts;
+          sincronizarTodo(false);
+        }
+      }).catch(function(){});
+  }, 3500);
+
+  // 4. Fusión inteligente (Merge) antes de guardar para no pisar turnos/ausencias de otros compañeros
+  var _guardConMerge = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(!_nubeLista || !usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ _guardConMerge(); return; }
+    if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 40){ _guardConMerge(); return; }
+
+    var snapLocal = JSON.parse(JSON.stringify(pst));
+    fetch(DB_BASE + 'turnos2027.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(nube){
+        if(nube && Array.isArray(nube.personal) && nube.personal.length >= 40 && nube._tsMod && nube._tsMod > _tsUltimoTurnos){
+          var prev = _lastTurnosStr ? JSON.parse(_lastTurnosStr) : null;
+          if(prev && Array.isArray(prev.semanas)){
+            snapLocal.semanas.forEach(function(sLoc, i){
+              var sNub = nube.semanas[i], sPrv = prev.semanas[i];
+              if(!sNub || !sPrv) return;
+              Object.keys(sNub.asig || {}).forEach(function(pid){
+                if(sLoc.asig[pid] === sPrv.asig[pid] && sNub.asig[pid] !== sPrv.asig[pid]){
+                  sLoc.asig[pid] = sNub.asig[pid];
+                }
+              });
+            });
+          }
+        }
+        pst = snapLocal;
+        _tsUltimoTurnos = Date.now();
+        pst._tsMod = _tsUltimoTurnos;
+        _guardConMerge();
+      })
+      .catch(function(){ _guardConMerge(); });
+  };
+})();
 
 </script>
 </body>

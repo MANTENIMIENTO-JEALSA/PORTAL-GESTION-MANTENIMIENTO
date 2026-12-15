@@ -809,6 +809,83 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
   };
 })();
 
+(function(){
+  var _sesIdPlan = sessionStorage.getItem('bodion_ses_id') || ('s_' + Date.now() + '_' + Math.floor(Math.random()*999));
+  sessionStorage.setItem('bodion_ses_id', _sesIdPlan);
+  var _tsPlanLocal = 0, _snapBasePlan = '';
+
+  // 1. Reportar presencia en Planificación (solo visible para Admin en Historial)
+  function latidoPresenciaPlan(){
+    if(!navigator.onLine) return;
+    var nom = usuarioActivo ? usuarioActivo.nom : 'Invitado (Lectura)';
+    var rol = usuarioActivo ? usuarioActivo.rol : 'LECTURA';
+    var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+    var payload = { nom: nom, rol: rol, disp: disp, mod: 'Planificación Anual', ts: Date.now() };
+    fetch(DB_BASE + 'presencia_bodion/' + _sesIdPlan + '.json', {method:'PUT', body:JSON.stringify(payload)}).catch(function(){});
+  }
+  setInterval(function(){ if(!document.hidden) latidoPresenciaPlan(); }, 20000);
+  setTimeout(latidoPresenciaPlan, 1500);
+
+  var _pullConSnapPlan = pullAll;
+  pullAll = function(av){
+    _pullConSnapPlan(av);
+    setTimeout(function(){
+      if(_planListoNube && Array.isArray(eventos)){
+        _snapBasePlan = JSON.stringify(eventos);
+      }
+    }, 700);
+  };
+
+  // 2. Detector rápido de cambios cada 3,5 segundos
+  setInterval(function(){
+    if(document.hidden || !navigator.onLine || !_planListoNube || formAbierto) return;
+    if(document.querySelector('input:focus,select:focus,textarea:focus')) return;
+    fetch(DB_BASE + 'planificacion_ts.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(ts){
+        if(ts && ts > _tsPlanLocal){
+          _tsPlanLocal = ts;
+          pullAll(false);
+        }
+      }).catch(function(){});
+  }, 3500);
+
+  // 3. Fusión inteligente por evento (id) antes de guardar para no pisar actuaciones de otros compañeros
+  var _saveConMergePlan = savePlan;
+  savePlan = function(){
+    if(!_planListoNube || !usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ _saveConMergePlan(); return; }
+    if(_habiaEvs && (!Array.isArray(eventos) || eventos.length === 0)){ _saveConMergePlan(); return; }
+
+    var locEvs = JSON.parse(JSON.stringify(eventos));
+    fetch(FB_PLAN + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(resNube){
+        var nubEvs = Array.isArray(resNube) ? resNube : (resNube && Array.isArray(resNube.eventos) ? resNube.eventos : []);
+        if(nubEvs.length && _snapBasePlan){
+          var prvEvs = JSON.parse(_snapBasePlan);
+          nubEvs.forEach(function(evN){
+            var enLocal = locEvs.some(function(x){ return x.id === evN.id; });
+            var enBase = prvEvs.some(function(x){ return x.id === evN.id; });
+            if(!enLocal && !enBase) locEvs.push(evN);
+            else if(enLocal && enBase){
+              var evL = locEvs.find(function(x){ return x.id === evN.id; });
+              var evP = prvEvs.find(function(x){ return x.id === evN.id; });
+              if(JSON.stringify(evL) === JSON.stringify(evP) && JSON.stringify(evN) !== JSON.stringify(evP)){
+                Object.assign(evL, evN);
+              }
+            }
+          });
+        }
+        eventos = locEvs;
+        _snapBasePlan = JSON.stringify(eventos);
+        _tsPlanLocal = Date.now();
+        fetch(DB_BASE + 'planificacion_ts.json', {method:'PUT', body:JSON.stringify(_tsPlanLocal)}).catch(function(){});
+        _saveConMergePlan();
+      })
+      .catch(function(){ _saveConMergePlan(); });
+  };
+})();
 </script>
 </body>
 </html>
+

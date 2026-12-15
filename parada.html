@@ -2396,6 +2396,82 @@ function renderNav(){
       });
   };
 })();
+(function(){
+  var _sesIdPar = sessionStorage.getItem('bodion_ses_id') || ('s_' + Date.now() + '_' + Math.floor(Math.random()*999));
+  sessionStorage.setItem('bodion_ses_id', _sesIdPar);
+  var _tsUltimoParada = 0, _snapBaseParada = '';
+
+  // 1. Reportar presencia en Paradas (solo visible para Admin en Historial)
+  function latidoPresenciaParada(){
+    if(!navigator.onLine) return;
+    var nom = usuarioActivo ? usuarioActivo.nom : 'Invitado (Lectura)';
+    var rol = usuarioActivo ? usuarioActivo.rol : 'LECTURA';
+    var disp = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? '📱' : '💻';
+    var payload = { nom: nom, rol: rol, disp: disp, mod: 'Paradas (' + vistaActual + ')', ts: Date.now() };
+    fetch(DB_BASE + 'presencia_bodion/' + _sesIdPar + '.json', {method:'PUT', body:JSON.stringify(payload)}).catch(function(){});
+  }
+  setInterval(function(){ if(!document.hidden) latidoPresenciaParada(); }, 20000);
+  setTimeout(latidoPresenciaParada, 1500);
+
+  var _pullConSnap = _fbPull;
+  _fbPull = function(av){
+    _pullConSnap(av);
+    setTimeout(function(){
+      if(st && Array.isArray(st.z) && st.z.length){
+        _snapBaseParada = JSON.stringify(st);
+        if(st._tsMod) _tsUltimoParada = st._tsMod;
+      }
+    }, 800);
+  };
+
+  // 2. Detector rápido cada 3,5 segundos
+  setInterval(function(){
+    if(document.hidden || !navigator.onLine || !_fbCargado) return;
+    if(document.querySelector('input:focus,select:focus,textarea:focus')) return;
+    if(document.body.classList.contains('modo-dossier') || document.body.classList.contains('modo-ficha-zona')) return;
+    fetch(FB_URL.replace('.json', '/_tsMod.json') + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(ts){
+        if(ts && ts > _tsUltimoParada){
+          _tsUltimoParada = ts;
+          _fbPull(false);
+        }
+      }).catch(function(){});
+  }, 3500);
+
+  // 3. Fusión inteligente por zona/tarea antes de guardar para que 2 encargados no se pisen
+  var _pushConMerge = _fbPush;
+  _fbPush = function(){
+    if(!_fbCargado || !usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ _pushConMerge(); return; }
+    if(!st || !Array.isArray(st.z) || (_habiaZonas && st.z.length === 0)){ _pushConMerge(); return; }
+
+    var locCopy = JSON.parse(JSON.stringify(st));
+    fetch(FB_URL + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(nub){
+        if(nub && Array.isArray(nub.z) && nub.z.length && nub._tsMod && nub._tsMod > _tsUltimoParada && _snapBaseParada){
+          var prv = JSON.parse(_snapBaseParada);
+          locCopy.z.forEach(function(zL){
+            var zN = nub.z.find(function(x){ return x.id === zL.id; });
+            var zP = (prv.z || []).find(function(x){ return x.id === zL.id; });
+            if(zN && zP){
+              if(JSON.stringify(zL) === JSON.stringify(zP) && JSON.stringify(zN) !== JSON.stringify(zP)){
+                Object.assign(zL, zN);
+              }
+            }
+          });
+        }
+        st = locCopy;
+        _tsUltimoParada = Date.now();
+        st._tsMod = _tsUltimoParada;
+        _snapBaseParada = JSON.stringify(st);
+        window._forzarPisotonP = true;
+        _pushConMerge();
+        window._forzarPisotonP = false;
+      })
+      .catch(function(){ _pushConMerge(); });
+  };
+})();
 
 </script>
 </body>
