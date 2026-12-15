@@ -1788,6 +1788,96 @@ function renderNav(){
     bTopP.style.display = (window.scrollY > 320) ? 'flex' : 'none';
   }, {passive:true});
 })();
+(function(){
+  window.verHistoricoMaquina = function(zObj){
+    var nomMaq = normTxt(nombreCortoZona(zObj.n));
+    var oldM = document.getElementById('modHistMaq'); if(oldM) oldM.remove();
+
+    var bg = el('div'); bg.id = 'modHistMaq';
+    bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;z-index:450;padding:12px';
+    var bx = el('div','box'); bx.style.cssText = 'max-width:650px;width:100%;max-height:85vh;overflow-y:auto';
+
+    var top = el('div','row');
+    var bCl = el('button','btn b4','✕ Cerrar'); bCl.onclick = function(){ bg.remove(); };
+    top.append(el('strong','','🕒 Histórico de Intervenciones: ' + zObj.n), bCl);
+    bx.appendChild(top);
+
+    var body = el('div'); body.style.marginTop = '10px';
+    body.innerHTML = '<div style="text-align:center;padding:20px;color:#475569">⏳ Buscando intervenciones en paradas anteriores...</div>';
+    bx.appendChild(body); bg.appendChild(bx); document.body.appendChild(bg);
+
+    Promise.all(campañas.map(function(c){
+      var ruta = (c.ruta || ('paradas_camp/' + c.id + '.json')).replace(/^\/+/, '');
+      return fetch(DB_BASE + ruta + '?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(data){ return {camp: c, data: data}; })
+        .catch(function(){ return null; });
+    })).then(function(resultados){
+      body.innerHTML = '';
+      var encontrados = 0;
+
+      resultados.forEach(function(item){
+        if(!item || !item.data || !Array.isArray(item.data.z)) return;
+        var zHist = item.data.z.find(function(zh){
+          var nH = normTxt(nombreCortoZona(zh.n));
+          return nH === nomMaq || (nomMaq.length > 5 && (nH.indexOf(nomMaq) !== -1 || nomMaq.indexOf(nH) !== -1));
+        });
+        if(!zHist) return;
+        encontrados++;
+
+        var cardH = el('div');
+        cardH.style.cssText = 'border:1px solid #cbd5e1;border-left:5px solid #0284c7;border-radius:7px;padding:9px 11px;margin-bottom:9px;background:#f8fafc;font-size:12px';
+        var tecs = (zHist.asig || []).map(function(a){
+          var p = (item.data.p || []).find(function(x){ return x.id == a.id; });
+          return p ? p.n : '';
+        }).filter(Boolean).join(', ') || 'Sin asignar';
+
+        var tareasHtml = (zHist.t || []).map(function(t){
+          return '<div style="margin-top:2px">' + (t.ok ? '✅ ' : '⬜ ') + t.txt + (t.ext ? ' <b>[EXT]</b>' : '') + '</div>';
+        }).join('') || '<div style="color:#64748b">Sin tareas detalladas</div>';
+
+        cardH.innerHTML = '<div class="row" style="border-bottom:1px dashed #cbd5e1;padding-bottom:4px;margin-bottom:5px">' +
+          '<strong style="color:#1e3a8a;font-size:13px">🔧 ' + item.camp.nombre + '</strong>' +
+          '<span>📅 ' + fmtES(zHist.ini) + ' → ' + fmtES(zHist.fin) + '</span></div>' +
+          '<div style="margin-bottom:4px"><b>👷 Equipo:</b> ' + tecs + '</div>' + tareasHtml +
+          (zHist.nota ? '<div style="margin-top:5px;background:#fffbeb;padding:4px 6px;border-radius:4px;border:1px solid #fde047"><b>📝 Notas / Repuestos:</b> ' + zHist.nota + '</div>' : '');
+        body.appendChild(cardH);
+      });
+
+      if(!encontrados){
+        body.innerHTML = '<div style="padding:14px;background:#f1f5f9;border-radius:6px;text-align:center;color:#475569">No se encontraron registros previos para <b>' + zObj.n + '</b> en otras campañas.</div>';
+      }
+    });
+  };
+
+  var _renderConHistMaq = renderSinPush;
+  renderSinPush = function(){
+    _renderConHistMaq();
+    if(!AREAS.some(function(a){ return a.id === vistaActual; }) && vistaActual !== 'PENDIENTES') return;
+
+    var q = document.getElementById('bus').value.toLowerCase(), ocultarAn = document.getElementById('chkOcultar').checked;
+    var zVis = st.z.filter(function(z){
+      if(vistaActual!=='GENERAL' && vistaActual!=='PENDIENTES' && z.area!==vistaActual) return false;
+      if(ocultarAn && z.off) return false;
+      var np = z.asig.map(function(a){ var f=st.p.find(function(p){return p.id==a.id;}); return f?f.n:''; }).join('');
+      var nt = z.t.map(function(x){ return x.txt; }).join('');
+      return !q || (z.n+nt+np+(z.nota||'')).toLowerCase().indexOf(q) !== -1;
+    });
+
+    document.querySelectorAll('#zonas .card').forEach(function(card, idx){
+      var zObj = zVis[idx];
+      var ctr = card.firstElementChild ? card.firstElementChild.querySelector('.no-p') : null;
+      if(!zObj || !ctr || ctr.querySelector('.btn-hist-maq')) return;
+
+      var bH = el('button','btn btn-hist-maq','🕒');
+      bH.style.cssText = 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:4px 7px';
+      bH.title = 'Ver historial de intervenciones en esta máquina en otras paradas';
+      bH.onclick = function(ev){ ev.stopPropagation(); verHistoricoMaquina(zObj); };
+      ctr.insertBefore(bH, ctr.firstChild);
+    });
+  };
+  renderSinPush();
+})();
 
 </script>
 </body>
