@@ -2756,7 +2756,8 @@ function renderApp(){
     {id:'RESPONSABLE', nom:'⭐ Responsables / Encargados', perm:{turnos:true, paradas:true, plan:true, costes:false, pedir:true, aprobar:true}},
     {id:'TECNICO', nom:'🔧 Técnicos de Planta', perm:{turnos:false, paradas:false, plan:false, costes:false, pedir:true, aprobar:false}}
   ];
-  var _acordeonGrpOpen = {ADMIN:true, RESPONSABLE:true, TECNICO:false}, _busUsrAdmin = '';
+  var _acordeonGrpOpen = {ADMIN:false, RESPONSABLE:false, TECNICO:false}, _busUsrAdmin = '';
+, _busUsrAdmin = '';
 
   fetch(DB_BASE + 'grupos_roles_bodion.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
