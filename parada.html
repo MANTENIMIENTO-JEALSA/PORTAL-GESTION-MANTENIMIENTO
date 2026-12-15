@@ -2321,6 +2321,35 @@ function renderNav(){
   };
   pintarEstadoHistoricoAuto();
 })();
+(function(){
+  var _pushConOffline = _fbPush;
+  _fbPush = function(){
+    if(!navigator.onLine){
+      if(_fbCargado && usuarioActivo && usuarioActivo.rol !== 'OPERARIO' && st && Array.isArray(st.z) && st.z.length){
+        localStorage.setItem('bodion_cola_parada_' + campActiva, JSON.stringify(st));
+        msg('📴 Sin cobertura: cambio de parada guardado en móvil, se subirá solo al volver la señal');
+      }
+      return;
+    }
+    _pushConOffline();
+  };
+
+  window.addEventListener('online', function(){
+    var k = 'bodion_cola_parada_' + campActiva;
+    var pend = localStorage.getItem(k);
+    if(pend){
+      try{
+        var d = JSON.parse(pend);
+        if(d && Array.isArray(d.z) && d.z.length){
+          st = d; normalizarDatos(st);
+          localStorage.removeItem(k);
+          _pushConOffline();
+          msg('📶 Cobertura recuperada: cambios de parada subidos a la nube', true);
+        }
+      }catch(e){}
+    }
+  });
+})();
 
 </script>
 </body>

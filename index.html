@@ -2479,6 +2479,96 @@ function renderApp(){
   };
   if(moduloActivo === 'TURNOS' && (subVistaTurnos === 'CONTRATAS' || subVistaTurnos === 'PLANTILLA')) renderApp();
 })();
+(function(){
+  // 1. Cola de guardado automático si pierdes cobertura en planta
+  var _guardConOffline = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(!navigator.onLine){
+      if(_nubeLista && usuarioActivo && usuarioActivo.rol !== 'OPERARIO' && pst && Array.isArray(pst.personal) && pst.personal.length >= 30){
+        localStorage.setItem('bodion_cola_turnos_offline', JSON.stringify(pst));
+        msg('📴 Sin cobertura: cambio guardado en móvil, se subirá solo al volver la señal');
+      }
+      return;
+    }
+    _guardConOffline();
+  };
+
+  window.addEventListener('online', function(){
+    var pend = localStorage.getItem('bodion_cola_turnos_offline');
+    if(pend){
+      try{
+        var d = JSON.parse(pend);
+        if(d && Array.isArray(d.personal) && d.personal.length >= 30){
+          pst = d; normalizarPst();
+          localStorage.removeItem('bodion_cola_turnos_offline');
+          _guardConOffline();
+          msg('📶 Cobertura recuperada: cambios pendientes subidos a la nube', true);
+        }
+      }catch(e){}
+    }
+  });
+
+  // 2. Auto-limpieza de copias diarias >30 días (conserva últimos 30 días + día 1 de cada mes)
+  function limpiarCopiasAntiguas(){
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var hoy = new Date().toISOString().slice(0, 10);
+    if(localStorage.getItem('bodion_purge_ok') === hoy) return;
+
+    fetch(DB_BASE + "copias_diarias.json?shallow=true&t=" + Date.now(), {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(keysObj){
+        if(!keysObj || typeof keysObj !== 'object') return;
+        var limMs = Date.now() - (30 * 86400000);
+        Object.keys(keysObj).forEach(function(f){
+          if(f.slice(8, 10) === '01') return;
+          var dt = new Date(f + 'T00:00:00').getTime();
+          if(dt && dt < limMs){
+            fetch(DB_BASE + "copias_diarias/" + f + ".json", {method:'DELETE'}).catch(function(){});
+          }
+        });
+        localStorage.setItem('bodion_purge_ok', hoy);
+      }).catch(function(){});
+  }
+  setTimeout(limpiarCopiasAntiguas, 4000);
+
+  // 3. Botón en Historial (solo Admin) para generar cuadrante de Año Nuevo (2028)
+  var _histConAnioNuevo = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConAnioNuevo();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('btnGenerar2028')) return;
+
+    var b28 = el('button','btn b6','📆 Preparar Cuadrante Año 2028 (Clonar Plantilla)');
+    b28.id = 'btnGenerar2028';
+    b28.style.cssText = 'width:100%;margin-bottom:8px;padding:8px';
+    b28.onclick = function(){
+      if(!confirm('⚠️ Se guardará primero una copia de cierre de 2027 en Firebase y se generarán las 52 semanas de 2028 con tu plantilla actual y contadores de vacaciones limpios.\n\n¿Continuar?')) return;
+      var hoy = new Date().toISOString().slice(0, 10);
+      fetch(DB_BASE + "copias_diarias/CIERRE_2027_" + hoy + ".json", {method:'PUT', body:JSON.stringify(pst)})
+        .then(function(){
+          var sems28 = [];
+          for(var i = 0; i < 52; i++){
+            var d1 = new Date(2028, 0, 3 + i * 7), d2 = new Date(2028, 0, 3 + i * 7 + 6);
+            var iso1 = d1.getFullYear()+'-'+String(d1.getMonth()+1).padStart(2,'0')+'-'+String(d1.getDate()).padStart(2,'0');
+            var iso2 = d2.getFullYear()+'-'+String(d2.getMonth()+1).padStart(2,'0')+'-'+String(d2.getDate()).padStart(2,'0');
+            var asigOld = (pst.semanas[i] && pst.semanas[i].asig) ? Object.assign({}, pst.semanas[i].asig) : {};
+            sems28.push({num: i + 1, ini: iso1, fin: iso2, asig: asigOld, puestos: {}, apoyos: [], guardia: ''});
+          }
+          pst.semanas = sems28;
+          pst.ausencias = [];
+          pst.festivos = [];
+          pst.personal.forEach(function(p){ p.bajas = []; p.hExtra = 0; p.festTrab = 0; });
+          _lastTurnosStr = '';
+          guardarTurnosNube();
+          renderApp();
+          msg('✅ Cuadrante 2028 preparado y guardado (2027 archivado)', true);
+        });
+    };
+    bx.insertBefore(b28, bx.children[2] || null);
+  };
+})();
+
 </script>
 </body>
 </html>
