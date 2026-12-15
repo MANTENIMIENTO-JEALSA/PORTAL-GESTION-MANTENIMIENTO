@@ -1766,6 +1766,28 @@ function renderNav(){
     '}';
   document.head.appendChild(stLockX);
 })();
+(function(){
+  var stParadaMob = document.createElement('style');
+  stParadaMob.textContent = '@media(max-width:768px){' +
+    '.box,.card,.row,.fechas,.asig-row{min-width:0!important;max-width:100%!important}' +
+    '.card strong{word-break:break-word!important}' +
+    '.fechas input[type="date"]{flex:1;min-width:115px}' +
+    '.tabs{-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
+    '.tabs::-webkit-scrollbar{display:none}' +
+    '#barraBusqueda input{width:100%!important}' +
+    '}' +
+    '#btnTopParada{position:fixed;bottom:76px;right:12px;width:40px;height:40px;border-radius:50%;background:#0f172a;color:#fff;border:2px solid #0284c7;font-size:16px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:240;box-shadow:0 3px 8px rgba(0,0,0,0.3);cursor:pointer}';
+  document.head.appendChild(stParadaMob);
+
+  var bTopP = document.createElement('button');
+  bTopP.id = 'btnTopParada';
+  bTopP.textContent = '⬆️';
+  bTopP.onclick = function(){ window.scrollTo({top:0, behavior:'smooth'}); };
+  document.body.appendChild(bTopP);
+  window.addEventListener('scroll', function(){
+    bTopP.style.display = (window.scrollY > 320) ? 'flex' : 'none';
+  }, {passive:true});
+})();
 
 </script>
 </body>

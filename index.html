@@ -2092,6 +2092,43 @@ function renderApp(){
     '}';
   document.head.appendChild(stLockX);
 })();
+(function(){
+  var stAgilMob = document.createElement('style');
+  stAgilMob.textContent = '@media(max-width:768px){' +
+    '.box,.card,.fila-tec,.row{min-width:0!important;max-width:100%!important}' +
+    '.fila-tec strong{white-space:normal!important;word-break:break-word!important}' +
+    '.tabs{-webkit-overflow-scrolling:touch;scrollbar-width:none}' +
+    '.tabs::-webkit-scrollbar{display:none}' +
+    'select.inp-sm,input.inp-sm{min-height:36px!important;font-size:15px!important}' +
+    '}' +
+    '#btnTopFlotante{position:fixed;bottom:76px;right:12px;width:40px;height:40px;border-radius:50%;background:#0f172a;color:#fff;border:2px solid #0284c7;font-size:16px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:240;box-shadow:0 3px 8px rgba(0,0,0,0.3);cursor:pointer}';
+  document.head.appendChild(stAgilMob);
+
+  var bTop = document.createElement('button');
+  bTop.id = 'btnTopFlotante';
+  bTop.textContent = '⬆️';
+  bTop.title = 'Volver arriba';
+  bTop.onclick = function(){ window.scrollTo({top:0, behavior:'smooth'}); };
+  document.body.appendChild(bTop);
+  window.addEventListener('scroll', function(){
+    bTop.style.display = (window.scrollY > 320) ? 'flex' : 'none';
+  }, {passive:true});
+
+  // Lanzar WhatsApp directo al copiar partes de Turnos o Foto Planta Hoy
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    if(b.id === 'btnWaSemanal' || b.id === 'btnWaFotoHoy'){
+      setTimeout(function(){
+        if(navigator.clipboard && navigator.clipboard.readText){
+          navigator.clipboard.readText().then(function(t){
+            if(t && window.innerWidth <= 768) window.open('https://wa.me' + encodeURIComponent(t), '_blank');
+          }).catch(function(){});
+        }
+      }, 200);
+    }
+  });
+})();
 
 </script>
 </body>
