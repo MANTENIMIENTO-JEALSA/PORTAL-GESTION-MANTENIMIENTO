@@ -2472,6 +2472,75 @@ function renderNav(){
       .catch(function(){ _pushConMerge(); });
   };
 })();
+(function(){
+  var _gruposP = [];
+  fetch(DB_BASE + 'grupos_roles_bodion.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(g){ if(Array.isArray(g)) _gruposP = g; })
+    .catch(function(){});
+
+  function tienePermP(clave){
+    if(!usuarioActivo) return false;
+    if(usuarioActivo.rol === 'ADMIN') return true;
+    if(usuarioActivo.perm && usuarioActivo.perm[clave] !== undefined) return !!usuarioActivo.perm[clave];
+    var grp = _gruposP.find(function(x){ return x.id === usuarioActivo.rol; });
+    if(grp && grp.perm) return !!grp.perm[clave];
+    if(usuarioActivo.rol === 'RESPONSABLE' || usuarioActivo.rol === 'EDITOR') return clave !== 'costes';
+    return false;
+  }
+
+  function pintarLoginParada(){
+    var oldOv = document.getElementById('overlayLoginParada');
+    if(usuarioActivo){ if(oldOv) oldOv.remove(); return false; }
+    if(oldOv) return true;
+
+    var ov = el('div'); ov.id = 'overlayLoginParada';
+    ov.style.cssText = 'position:fixed;inset:0;background:#0f172a;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    var card = el('div','box'); card.style.cssText = 'max-width:350px;width:100%;text-align:center;padding:22px;border-top:6px solid #d97706';
+    card.innerHTML = '<div style="font-size:32px">🔧</div><h2 style="margin:6px 0 4px">Paradas · Bodión</h2><p style="font-size:12.5px;color:#64748b;margin:0 0 14px">Introduce tu Nº de Ficha (o nombre) y tu PIN.</p>';
+
+    var iUsr = el('input','area-sel'); iUsr.placeholder = 'Nº de Ficha o Nombre...'; iUsr.style.cssText = 'width:100%;padding:10px;font-size:15px;margin-bottom:8px;box-sizing:border-box';
+    var iPin = el('input','area-sel'); iPin.type = 'password'; iPin.inputMode = 'numeric'; iPin.placeholder = 'PIN...'; iPin.style.cssText = 'width:100%;padding:10px;font-size:18px;letter-spacing:4px;text-align:center;margin-bottom:12px;box-sizing:border-box';
+    var bEnt = el('button','btn b1','🔓 Entrar a Paradas'); bEnt.style.cssText = 'width:100%;padding:11px;font-size:15px';
+
+    bEnt.onclick = function(){
+      var q = normTxt(iUsr.value), p = iPin.value.trim();
+      if(!p) return msg('Introduce tu PIN');
+      var f = listaUsuarios.find(function(u){
+        if(u.pausado || u.pin !== p) return false;
+        if(!q) return u.rol === 'ADMIN';
+        return normTxt(u.ficha) === q || normTxt(u.nom).indexOf(q) !== -1;
+      });
+      if(!f) return msg('Ficha o PIN incorrecto');
+      usuarioActivo = f; sessionStorage.setItem('bodion_ses_usr', JSON.stringify(f));
+      if(f.rol === 'ADMIN') localStorage.setItem('bodion_perm_usr', JSON.stringify(f));
+      ov.remove(); renderNav(); renderSinPush();
+    };
+    iPin.onkeydown = function(e){ if(e.key === 'Enter') bEnt.click(); };
+    card.append(iUsr, iPin, bEnt); ov.appendChild(card); document.body.appendChild(ov);
+    return true;
+  }
+
+  var _pushPermP = _fbPush;
+  _fbPush = function(){
+    if(!usuarioActivo || !tienePermP('paradas')){
+      msg('🔒 Tu perfil es de solo consulta en Paradas');
+      return;
+    }
+    _pushPermP();
+  };
+
+  var _renderPermP = renderSinPush;
+  renderSinPush = function(){
+    if(pintarLoginParada()) return;
+    _renderPermP();
+    if(!tienePermP('costes')){
+      document.querySelectorAll('#tabsBar .tab-cost').forEach(function(tb){ tb.style.display = 'none'; });
+      var bDos = document.getElementById('btnDossierEjecutivo'); if(bDos) bDos.style.display = 'none';
+    }
+  };
+  pintarLoginParada();
+})();
 
 </script>
 </body>

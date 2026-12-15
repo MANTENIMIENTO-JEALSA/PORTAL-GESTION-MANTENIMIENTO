@@ -2750,6 +2750,431 @@ function renderApp(){
       .catch(function(){ _guardConMerge(); });
   };
 })();
+(function(){
+  var _gruposCustomUsr = [
+    {id:'ADMIN', nom:'👑 Administradores', perm:{turnos:true, paradas:true, plan:true, costes:true, pedir:true, aprobar:true}},
+    {id:'RESPONSABLE', nom:'⭐ Responsables / Encargados', perm:{turnos:true, paradas:true, plan:true, costes:false, pedir:true, aprobar:true}},
+    {id:'TECNICO', nom:'🔧 Técnicos de Planta', perm:{turnos:false, paradas:false, plan:false, costes:false, pedir:true, aprobar:false}}
+  ];
+  var _acordeonGrpOpen = {ADMIN:true, RESPONSABLE:true, TECNICO:false}, _busUsrAdmin = '';
+
+  fetch(DB_BASE + 'grupos_roles_bodion.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(g){ if(Array.isArray(g) && g.length) _gruposCustomUsr = g; })
+    .catch(function(){});
+
+  function guardarGruposRoles(){
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    fetch(DB_BASE + 'grupos_roles_bodion.json', {method:'PUT', body:JSON.stringify(_gruposCustomUsr)}).catch(function(){});
+  }
+
+  window.tienePermiso = function(clave){
+    if(!usuarioActivo) return false;
+    if(usuarioActivo.rol === 'ADMIN') return true;
+    if(usuarioActivo.perm && usuarioActivo.perm[clave] !== undefined) return !!usuarioActivo.perm[clave];
+    var grp = _gruposCustomUsr.find(function(x){ return x.id === usuarioActivo.rol; });
+    return grp && grp.perm ? !!grp.perm[clave] : false;
+  };
+
+  // Pantalla de bloqueo obligatorio si no hay sesión iniciada
+  function pintarPantallaLoginObligatorio(){
+    var oldOv = document.getElementById('overlayLoginObligatorio');
+    if(usuarioActivo){ if(oldOv) oldOv.remove(); return false; }
+    if(oldOv) return true;
+
+    var ov = el('div');
+    ov.id = 'overlayLoginObligatorio';
+    ov.style.cssText = 'position:fixed;inset:0;background:#0f172a;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+
+    var card = el('div','box');
+    card.style.cssText = 'max-width:350px;width:100%;text-align:center;padding:22px;border-top:6px solid #0284c7;box-shadow:0 10px 25px rgba(0,0,0,0.4)';
+    card.innerHTML = '<div style="font-size:32px">🏭</div><h2 style="margin:6px 0 4px;color:#0f172a">Mantenimiento Bodión</h2><p style="font-size:12.5px;color:#64748b;margin:0 0 14px">Acceso restringido. Introduce tu Nº de Ficha (o nombre) y tu PIN.</p>';
+
+    var iUsr = el('input','inp-sm');
+    iUsr.placeholder = 'Nº de Ficha o Nombre...';
+    iUsr.style.cssText = 'width:100%;padding:10px;font-size:15px;margin-bottom:8px;box-sizing:border-box';
+
+    var iPin = el('input','inp-sm');
+    iPin.type = 'password'; iPin.inputMode = 'numeric'; iPin.placeholder = 'PIN de acceso...';
+    iPin.style.cssText = 'width:100%;padding:10px;font-size:18px;letter-spacing:4px;text-align:center;margin-bottom:12px;box-sizing:border-box';
+
+    var bEnt = el('button','btn b1','🔓 Iniciar Sesión');
+    bEnt.style.cssText = 'width:100%;padding:11px;font-size:15px';
+    bEnt.onclick = function(){
+      var q = normTxt(iUsr.value), p = iPin.value.trim();
+      if(!p) return msg('Introduce tu PIN');
+      var f = listaUsuarios.find(function(u){
+        if(u.pausado || u.pin !== p) return false;
+        if(!q) return u.rol === 'ADMIN';
+        return normTxt(u.ficha) === q || normTxt(u.nom).indexOf(q) !== -1;
+      });
+      if(!f) return msg('Ficha/Usuario o PIN incorrecto');
+      usuarioActivo = f;
+      sessionStorage.setItem('bodion_ses_usr', JSON.stringify(f));
+      if(f.rol === 'ADMIN') localStorage.setItem('bodion_perm_usr', JSON.stringify(f));
+      ov.remove();
+      renderApp();
+      msg('Bienvenido, ' + f.nom, true);
+    };
+    iPin.onkeydown = function(e){ if(e.key === 'Enter') bEnt.click(); };
+    card.append(iUsr, iPin, bEnt);
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+    setTimeout(function(){ iUsr.focus(); }, 80);
+    return true;
+  }
+
+  var _appConLoginOblig = renderApp;
+  renderApp = function(){
+    if(pintarPantallaLoginObligatorio()) return;
+    _appConLoginOblig();
+  };
+  pintarPantallaLoginObligatorio();
+  function normTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+
+  var _histConGestionTotal = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histConGestionTotal();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    Array.from(bx.children).forEach(function(ch){
+      if(ch.textContent.indexOf('Usuarios y Permisos') !== -1) ch.remove();
+    });
+
+    var oldG = document.getElementById('boxGestionUsuariosPro');
+    if(oldG) oldG.remove();
+
+    var wrapU = el('div');
+    wrapU.id = 'boxGestionUsuariosPro';
+    wrapU.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #0284c7;border-radius:7px;padding:10px;margin-bottom:10px;font-size:12px';
+
+    // Barra superior: Generar desde Plantilla + Exportar CSV + Importar CSV + Crear Grupo
+    var topU = el('div','row');
+    topU.appendChild(el('strong','','👥 GESTIÓN DE USUARIOS, FICHAS Y DEPENDENCIAS (' + listaUsuarios.length + ')'));
+    var accMas = el('div'); accMas.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px';
+
+    var bGenP = el('button','btn b8','⚡ Importar Plantilla Actual a Usuarios');
+    bGenP.onclick = function(){
+      var creados = 0;
+      pst.personal.forEach(function(p){
+        if(p.tipo === 'EXT' || p.taller === 'Externos') return;
+        if(listaUsuarios.some(function(u){ return normTxt(u.nom) === normTxt(p.n); })) return;
+        var rolDef = (p.rol === 'RESPONSABLE' || p.rol === 'ENCARGADO') ? 'RESPONSABLE' : 'TECNICO';
+        var enc = pst.personal.find(function(x){ return x.id !== p.id && (x.rol === 'ENCARGADO' || x.rol === 'RESPONSABLE') && x.taller === p.taller; });
+        listaUsuarios.push({
+          id: 'u_' + p.id, ficha: '', nom: p.n, pin: '1234', rol: rolDef,
+          pid: p.id, jefeId: enc ? ('u_' + enc.id) : 'u1', perm: {}
+        });
+        creados++;
+      });
+      if(!creados) return msg('Todos los operarios propios ya tienen usuario creado');
+      saveUsuarios(); abrirModalHistorial();
+      msg('✅ Creados ' + creados + ' usuarios desde tu plantilla (PIN inicial: 1234)', true);
+    };
+
+    var bExpCsv = el('button','btn b2','📥 Exportar CSV Exacto');
+    bExpCsv.onclick = function(){
+      var respMap = {}; listaUsuarios.forEach(function(u){ respMap[u.id] = u.nom; });
+      var csv = 'ID_Sistema;Nombre_Exacto;Num_Ficha;PIN;Grupo_Rol;Responsable_Dependencia\n' +
+        listaUsuarios.map(function(u){
+          return [u.id, u.nom, u.ficha||'', u.pin||'', u.rol||'TECNICO', respMap[u.jefeId]||'Admin'].join(';');
+        }).join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'}));
+      a.download = 'Usuarios_Fichas_Bodion.csv'; a.click();
+    };
+
+    var inpCsv = el('input'); inpCsv.type = 'file'; inpCsv.accept = '.csv'; inpCsv.style.display = 'none';
+    inpCsv.onchange = function(ev){
+      var f = ev.target.files[0]; if(!f) return;
+      var rd = new FileReader();
+      rd.onload = function(e){
+        var lins = e.target.result.split(/\r?\n/).slice(1), act = 0;
+        lins.forEach(function(ln){
+          if(!ln.trim()) return;
+          var c = ln.split(';');
+          var idS = (c[0]||'').trim(), nomE = (c[1]||'').trim(), fic = (c[2]||'').trim(), pinN = (c[3]||'').trim(), rolN = (c[4]||'').trim(), jefN = (c[5]||'').trim();
+          var uObj = listaUsuarios.find(function(x){ return x.id === idS || normTxt(x.nom) === normTxt(nomE); });
+          var jObj = jefN ? listaUsuarios.find(function(x){ return normTxt(x.nom) === normTxt(jefN); }) : null;
+          if(uObj){
+            if(fic) uObj.ficha = fic;
+            if(pinN) uObj.pin = pinN;
+            if(rolN) uObj.rol = rolN;
+            if(jObj) uObj.jefeId = jObj.id;
+            act++;
+          } else if(nomE){
+            var pMatch = pst.personal.find(function(x){ return normTxt(x.n) === normTxt(nomE); });
+            listaUsuarios.push({id:'u'+Date.now()+'_'+act, ficha:fic, nom:nomE, pin:pinN||'1234', rol:rolN||'TECNICO', pid:pMatch?pMatch.id:'', jefeId:jObj?jObj.id:'u1', perm:{}});
+            act++;
+          }
+        });
+        saveUsuarios(); abrirModalHistorial();
+        msg('✅ Actualizados/importados ' + act + ' usuarios desde CSV', true);
+      };
+      rd.readAsText(f, 'UTF-8');
+    };
+    var bImpCsv = el('button','btn b3','📤 Subir CSV'); bImpCsv.onclick = function(){ inpCsv.click(); };
+
+    var bNewGrp = el('button','btn b7','+ Nuevo Grupo/Rol');
+    bNewGrp.onclick = function(){
+      var gn = prompt('Nombre del nuevo grupo (ej. Oficina Técnica, Compras, Calidad...):');
+      if(!gn || !gn.trim()) return;
+      var gid = 'GRP_' + Date.now();
+      _gruposCustomUsr.push({id:gid, nom:'🏷️ ' + gn.trim(), perm:{turnos:false, paradas:false, plan:false, costes:false, pedir:true, aprobar:false}});
+      _acordeonGrpOpen[gid] = true;
+      guardarGruposRoles(); abrirModalHistorial();
+    };
+
+    accMas.append(bGenP, bExpCsv, bImpCsv, inpCsv, bNewGrp);
+    wrapU.append(topU, accMas);
+
+    var rBus = el('div'); rBus.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:8px 0';
+    var iBusU = el('input','inp-sm'); iBusU.placeholder = '🔍 Buscar por nombre o nº ficha...'; iBusU.style.flex = '1'; iBusU.value = _busUsrAdmin;
+    iBusU.oninput = function(){ _busUsrAdmin = this.value; abrirModalHistorial(); };
+    rBus.appendChild(iBusU);
+    wrapU.appendChild(rBus);
+
+    var jefesList = listaUsuarios.filter(function(u){ return u.rol === 'ADMIN' || u.rol === 'RESPONSABLE'; });
+
+    _gruposCustomUsr.forEach(function(grp){
+      var usrsGrp = listaUsuarios.filter(function(u){
+        var r = (u.rol === 'EDITOR') ? 'RESPONSABLE' : ((u.rol === 'OPERARIO') ? 'TECNICO' : (u.rol || 'TECNICO'));
+        if(r !== grp.id) return false;
+        if(_busUsrAdmin && (u.nom + ' ' + (u.ficha||'')).toLowerCase().indexOf(_busUsrAdmin.toLowerCase()) === -1) return false;
+        return true;
+      });
+
+      var isOpen = !!_acordeonGrpOpen[grp.id] || !!_busUsrAdmin;
+      var secG = el('div'); secG.style.cssText = 'border:1px solid #cbd5e1;border-radius:6px;margin-bottom:6px;background:#fff;overflow:hidden';
+      var hdG = el('div','row'); hdG.style.cssText = 'padding:6px 9px;background:#e2e8f0;cursor:pointer;font-weight:800';
+      hdG.innerHTML = '<span>' + grp.nom + ' (' + usrsGrp.length + ')</span><span>' + (isOpen ? '▲' : '▼') + '</span>';
+      hdG.onclick = function(){ _acordeonGrpOpen[grp.id] = !isOpen; abrirModalHistorial(); };
+      secG.appendChild(hdG);
+
+      if(isOpen){
+        var bodyG = el('div'); bodyG.style.padding = '7px';
+        var barPermG = el('div'); barPermG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;padding:5px;background:#f1f5f9;border-radius:5px;margin-bottom:6px;font-size:11px';
+        barPermG.appendChild(el('strong','','Permisos del grupo:'));
+        [['turnos','📅 Turnos'],['paradas','🔧 Paradas'],['plan','📆 Planif.'],['costes','💰 Costes'],['pedir','🏖️ Pedir Vac.'],['aprobar','✅ Aprobar']].forEach(function(pm){
+          var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:2px;cursor:pointer';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = !!(grp.perm && grp.perm[pm[0]]);
+          if(grp.id === 'ADMIN') ck.disabled = true;
+          ck.onchange = function(){ if(!grp.perm)grp.perm={}; grp.perm[pm[0]] = this.checked; guardarGruposRoles(); };
+          lb.append(ck, el('span','',pm[1])); barPermG.appendChild(lb);
+        });
+        bodyG.appendChild(barPermG);
+
+        usrsGrp.forEach(function(u){
+          var rU = el('div'); rU.style.cssText = 'border:1px solid #e2e8f0;border-radius:5px;padding:6px;margin-bottom:5px;background:#f8fafc';
+          var f1 = el('div','row');
+          var izq = el('div'); izq.style.cssText = 'display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+          var iFic = el('input','inp-sm'); iFic.placeholder = 'Nº Ficha'; iFic.style.width = '68px'; iFic.value = u.ficha || '';
+          iFic.onchange = function(){ u.ficha = this.value.trim(); saveUsuarios(); };
+          var iNom = el('input','inp-sm'); iNom.value = u.nom; iNom.style.width = '135px'; iNom.style.fontWeight = '700';
+          iNom.onchange = function(){ u.nom = this.value.trim(); saveUsuarios(); };
+          var iPin = el('input','inp-sm'); iPin.value = u.pin; iPin.style.width = '55px'; iPin.title = 'PIN';
+          iPin.onchange = function(){ if(this.value.trim()){ u.pin = this.value.trim(); saveUsuarios(); } };
+          izq.append(iFic, iNom, el('span','','PIN:'), iPin);
+
+          var der = el('div'); der.style.cssText = 'display:flex;gap:4px;align-items:center;flex-wrap:wrap';
+          var sGrp = el('select','inp-sm');
+          _gruposCustomUsr.forEach(function(g){ var o=new Option(g.nom, g.id); if(g.id===grp.id)o.selected=true; sGrp.appendChild(o); });
+          if(u.id === 'u1') sGrp.disabled = true;
+          sGrp.onchange = function(){ u.rol = this.value; saveUsuarios(); abrirModalHistorial(); };
+
+          var sJefe = el('select','inp-sm'); sJefe.title = 'Responsable que aprueba sus vacaciones';
+          sJefe.appendChild(new Option('Depende de: Admin', 'u1'));
+          jefesList.forEach(function(jf){ if(jf.id !== u.id){ var o=new Option('Depende: '+jf.nom, jf.id); if(u.jefeId===jf.id)o.selected=true; sJefe.appendChild(o); } });
+          sJefe.onchange = function(){ u.jefeId = this.value; saveUsuarios(); };
+
+          der.append(sGrp, sJefe);
+          if(u.id !== 'u1'){
+            var bDel = el('button','btn b4','🗑️'); bDel.style.padding = '2px 6px';
+            bDel.onclick = function(){ if(confirm('¿Eliminar a '+u.nom+'?')){ listaUsuarios = listaUsuarios.filter(function(x){return x.id!==u.id;}); saveUsuarios(); abrirModalHistorial(); } };
+            der.appendChild(bDel);
+          }
+          f1.append(izq, der); rU.appendChild(f1); bodyG.appendChild(rU);
+        });
+        secG.appendChild(bodyG);
+      }
+      wrapU.appendChild(secG);
+    });
+
+    bx.insertBefore(wrapU, bx.children[2] || null);
+  };
+})();
+(function(){
+  var _solicitudesLista = [];
+
+  function cargarSolicitudesNube(){
+    if(!navigator.onLine) return;
+    fetch(DB_BASE + 'solicitudes_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        _solicitudesLista = Array.isArray(arr) ? arr : [];
+        if(_nubeLista && usuarioActivo) pintarBuzonSolicitudes();
+      }).catch(function(){});
+  }
+
+  function guardarSolicitudesNube(arr, aviso){
+    fetch(DB_BASE + 'solicitudes_bodion.json', {method:'PUT', body:JSON.stringify(arr)})
+      .then(function(){
+        _solicitudesLista = arr;
+        pintarBuzonSolicitudes();
+        if(aviso) msg(aviso, true);
+      }).catch(function(){ msg('⚠️ Error guardando solicitud'); });
+  }
+
+  // Permisos de edición en Turnos según el grupo del usuario
+  var _pushUndoPerm = pushUndoT;
+  pushUndoT = function(){
+    if(!usuarioActivo || !window.tienePermiso('turnos')){
+      msg('🔒 Tu perfil no tiene permiso para editar directamente el cuadrante');
+      throw 'locked';
+    }
+    _pushUndoPerm();
+  };
+
+  function pintarBuzonSolicitudes(){
+    var root = document.getElementById('appRoot');
+    if(!root || !usuarioActivo) return;
+    var oldB = document.getElementById('boxBuzonSolicitudes');
+    if(oldB) oldB.remove();
+
+    var esAprobador = window.tienePermiso('aprobar') || usuarioActivo.rol === 'ADMIN';
+    var esSolicitante = window.tienePermiso('pedir');
+    var pVinculada = pst.personal.find(function(x){
+      return (usuarioActivo.pid && x.id === usuarioActivo.pid) || normTxt(x.n) === normTxt(usuarioActivo.nom);
+    });
+
+    // 1. Vista para Responsables y Admin: Solicitudes pendientes de su equipo
+    var pendientesMias = _solicitudesLista.filter(function(s){
+      if(s.estado !== 'PENDIENTE') return false;
+      if(usuarioActivo.rol === 'ADMIN') return true;
+      return s.jefeId === usuarioActivo.id;
+    });
+
+    var wrap = el('div');
+    wrap.id = 'boxBuzonSolicitudes';
+
+    if(esAprobador && pendientesMias.length){
+      var banAp = el('div','box');
+      banAp.style.cssText = 'border-left:6px solid #dc2626;background:#fef2f2;margin-bottom:10px';
+      banAp.appendChild(el('strong','','🔔 SOLICITUDES PENDIENTES DE APROBAR (' + pendientesMias.length + ')'));
+
+      pendientesMias.forEach(function(sol){
+        var r = el('div','row');
+        r.style.cssText = 'background:#fff;border:1px solid #fca5a5;border-radius:6px;padding:7px 9px;margin-top:6px;font-size:12px';
+        var desc = '👷 <b>' + sol.solicitanteNom + '</b> solicita <b>' + sol.tipoTxt + '</b> (' + fmtES(sol.ini) + (sol.fin && sol.fin!==sol.ini ? ' → ' + fmtES(sol.fin) : '') + ')' + (sol.nota ? ' · 📝 ' + sol.nota : '');
+        var izq = el('span'); izq.innerHTML = desc;
+
+        var der = el('div'); der.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap';
+        var bOk = el('button','btn b2','✅ Aprobar');
+        bOk.onclick = function(){
+          if(!confirm('¿Aprobar esta solicitud de ' + sol.solicitanteNom + ' y aplicarla al cuadrante?')) return;
+          var pObj = pst.personal.find(function(x){ return x.id === sol.pid || normTxt(x.n) === normTxt(sol.solicitanteNom); });
+          if(pObj && (sol.tipo === 'V' || sol.tipo === 'L')){
+            var d = contarDiasLaborables(sol.ini, sol.fin || sol.ini);
+            pst.ausencias.push({id:'au'+Date.now(), pid:pObj.id, tipo:sol.tipo, ini:sol.ini, fin:sol.fin||sol.ini, dias:d});
+            guardarTurnosNube();
+          }
+          sol.estado = 'APROBADA';
+          sol.resueltoPor = usuarioActivo.nom;
+          registrarMovimiento('Solicitudes', 'Aprobada solicitud de ' + sol.solicitanteNom + ' (' + sol.tipoTxt + ')');
+          guardarSolicitudesNube(_solicitudesLista, '✅ Solicitud aprobada y aplicada al cuadrante');
+          renderApp();
+        };
+
+        var bNo = el('button','btn b4','❌ Denegar');
+        bNo.onclick = function(){
+          var mot = prompt('Motivo de denegación (opcional):') || 'Denegada por responsable';
+          sol.estado = 'DENEGADA';
+          sol.motivo = mot;
+          sol.resueltoPor = usuarioActivo.nom;
+          registrarMovimiento('Solicitudes', 'Denegada solicitud de ' + sol.solicitanteNom);
+          guardarSolicitudesNube(_solicitudesLista, 'Solicitud denegada');
+        };
+        der.append(bOk, bNo);
+        r.append(izq, der);
+        banAp.appendChild(r);
+      });
+      wrap.appendChild(banAp);
+    }
+
+    // 2. Vista para Técnicos (y cualquier usuario con permiso 'pedir'): Enviar solicitud + ver estado de sus peticiones
+    if(esSolicitante && pVinculada && usuarioActivo.rol !== 'ADMIN'){
+      var boxPed = el('div','box no-p');
+      boxPed.style.cssText = 'border-left:5px solid #0284c7;background:#f0f9ff;margin-bottom:10px';
+      var jefeObj = listaUsuarios.find(function(x){ return x.id === usuarioActivo.jefeId; });
+      boxPed.appendChild(el('strong','','🏖️ Solicitar Vacaciones / Día Libre / Cambio de Turno (Aprobación por: ' + (jefeObj ? jefeObj.nom : 'Admin') + ')'));
+
+      var rForm = el('div'); rForm.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px';
+      var sTipo = el('select','inp-sm');
+      sTipo.append(new Option('🏖️ Vacaciones', 'V'), new Option('📅 Día Libre', 'L'), new Option('🔄 Cambio / Permuta de Turno', 'CAMBIO'));
+      var iF1 = el('input','inp-sm'); iF1.type = 'date'; iF1.value = new Date().toISOString().slice(0,10);
+      var iF2 = el('input','inp-sm'); iF2.type = 'date'; iF2.value = iF1.value;
+      var iNota = el('input','inp-sm'); iNota.placeholder = 'Nota / Compañero permuta...'; iNota.style.flex = '1';
+      var bEnv = el('button','btn b1','📨 Enviar Solicitud');
+      bEnv.onclick = function(){
+        if(!iF1.value) return msg('Selecciona fecha');
+        var fFinV = (iF2.value && iF2.value >= iF1.value) ? iF2.value : iF1.value;
+        var tMap = {V:'🏖️ Vacaciones', L:'📅 Día Libre', CAMBIO:'🔄 Cambio de Turno'};
+        var nuevaSol = {
+          id: 'sol_' + Date.now(),
+          uid: usuarioActivo.id,
+          pid: pVinculada.id,
+          solicitanteNom: pVinculada.n,
+          jefeId: usuarioActivo.jefeId || 'u1',
+          tipo: sTipo.value,
+          tipoTxt: tMap[sTipo.value],
+          ini: iF1.value,
+          fin: fFinV,
+          nota: iNota.value.trim(),
+          estado: 'PENDIENTE',
+          fechaCreacion: new Date().toISOString()
+        };
+        _solicitudesLista.unshift(nuevaSol);
+        registrarMovimiento('Solicitudes', 'Nueva petición de ' + pVinculada.n + ' (' + nuevaSol.tipoTxt + ')');
+        guardarSolicitudesNube(_solicitudesLista, '📨 Solicitud enviada. Queda PENDIENTE hasta que la apruebe tu responsable.');
+      };
+      rForm.append(sTipo, el('span','','Del:'), iF1, el('span','','al:'), iF2, iNota, bEnv);
+      boxPed.appendChild(rForm);
+
+      var misSols = _solicitudesLista.filter(function(s){ return s.uid === usuarioActivo.id || normTxt(s.solicitanteNom) === normTxt(pVinculada.n); }).slice(0, 6);
+      if(misSols.length){
+        var listM = el('div'); listM.style.marginTop = '8px';
+        misSols.forEach(function(ms){
+          var colEst = ms.estado === 'APROBADA' ? '#16a34a' : (ms.estado === 'DENEGADA' ? '#dc2626' : '#d97706');
+          var icoEst = ms.estado === 'APROBADA' ? '✅ APROBADA' : (ms.estado === 'DENEGADA' ? '❌ DENEGADA (' + (ms.motivo||'') + ')' : '🟡 PENDIENTE DE APROBACIÓN');
+          var rM = el('div'); rM.style.cssText = 'font-size:11.5px;padding:4px 7px;background:#fff;border-radius:5px;margin-top:4px;border-left:4px solid ' + colEst;
+          rM.innerHTML = '<b>' + ms.tipoTxt + '</b> (' + fmtES(ms.ini) + ' → ' + fmtES(ms.fin) + ') — <b style="color:' + colEst + '">' + icoEst + '</b>';
+          listM.appendChild(rM);
+        });
+        boxPed.appendChild(listM);
+      }
+      wrap.appendChild(boxPed);
+    }
+
+    if(wrap.children.length) root.insertBefore(wrap, root.firstChild);
+  }
+
+  var _appConBuzon = renderApp;
+  renderApp = function(){
+    if(usuarioActivo && usuarioActivo.rol === 'TECNICO' && !localStorage.getItem('bodion_mi_ruta_id')){
+      var pV = pst.personal.find(function(x){ return (usuarioActivo.pid && x.id === usuarioActivo.pid) || normTxt(x.n) === normTxt(usuarioActivo.nom); });
+      if(pV) localStorage.setItem('bodion_mi_ruta_id', pV.id);
+    }
+    _appConBuzon();
+    if(_nubeLista && usuarioActivo) pintarBuzonSolicitudes();
+  };
+
+  cargarSolicitudesNube();
+  setInterval(function(){ if(!document.hidden && usuarioActivo) cargarSolicitudesNube(); }, 8000);
+})();
 </script>
 </body>
 </html>
+
+
