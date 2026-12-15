@@ -2130,6 +2130,99 @@ function renderNav(){
   };
   pintarTablaTotalExternos();
 })();
+(function(){
+  var _pausarRenZ = false;
+  var _pullSegRen = _fbPull;
+  _fbPull = function(av){ if(!av && _pausarRenZ) return; _pullSegRen(av); };
+
+  function editarNombreZona(zObj){
+    if(!zObj) return;
+    _pausarRenZ = true;
+    var nn = prompt('Nuevo nombre para la zona:', zObj.n);
+    _pausarRenZ = false;
+    if(nn && nn.trim() && nn.trim() !== zObj.n){
+      zObj.n = nn.trim();
+      draw();
+      msg('Nombre de zona actualizado', true);
+    }
+  }
+
+  function enviarZonaWhatsApp(zObj){
+    var ar = AREAS.find(function(a){ return a.id === zObj.area; });
+    var tecs = (zObj.asig || []).map(function(a){
+      var p = st.p.find(function(x){ return x.id == a.id; });
+      return p ? (p.n + ' (' + fmtES(a.ini).slice(0,5) + '→' + fmtES(a.fin).slice(0,5) + ')') : '';
+    }).filter(Boolean).join(', ') || 'Sin asignar';
+
+    var lines = ['🔧 *' + zObj.n + '* [' + (ar ? ar.short : zObj.area) + ']'];
+    lines.push('📅 ' + fmtES(zObj.ini).slice(0,5) + ' → ' + fmtES(zObj.fin).slice(0,5));
+    lines.push('👷 *Equipo:* ' + tecs);
+    if(Array.isArray(zObj.permisos) && zObj.permisos.length){
+      lines.push('⚠️ *Permisos:* ' + zObj.permisos.join(', '));
+    }
+    lines.push('──────────');
+    (zObj.t || []).forEach(function(t){
+      lines.push((t.ok ? '✅ ' : '▫️ ') + t.txt + (t.ext ? ' [EXT]' : ''));
+    });
+    if(zObj.nota) lines.push('\n📝 *Nota:* ' + zObj.nota);
+
+    var txt = lines.join('\n');
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Orden de máquina copiada para WhatsApp', true); });
+    if(window.innerWidth <= 768) window.open('https://wa.me' + encodeURIComponent(txt), '_blank');
+  }
+
+  function moverZonaOrden(zObj, dir){
+    var idx = st.z.findIndex(function(x){ return x.id === zObj.id; });
+    if(idx === -1) return;
+    var dest = idx + dir;
+    while(dest >= 0 && dest < st.z.length && vistaActual !== 'GENERAL' && st.z[dest].area !== zObj.area){
+      dest += dir;
+    }
+    if(dest < 0 || dest >= st.z.length) return;
+    var tmp = st.z[dest]; st.z[dest] = st.z[idx]; st.z[idx] = tmp;
+    draw();
+  }
+
+  var _renderControlesZona = renderSinPush;
+  renderSinPush = function(){
+    _renderControlesZona();
+    document.querySelectorAll('#zonas .card').forEach(function(card){
+      var head = card.firstElementChild;
+      var stEl = head ? head.querySelector('strong') : null;
+      var ctr = head ? head.querySelector('.no-p') : null;
+      if(!stEl || !ctr || ctr.querySelector('.btn-ren-zona')) return;
+
+      var titLimpio = stEl.textContent.replace(/\s*\(ANULADA\)$/, '').trim();
+      var zObj = st.z.find(function(z){ return z.n === titLimpio; });
+      if(!zObj) return;
+
+      stEl.style.cursor = 'pointer';
+      stEl.onclick = function(ev){ ev.stopPropagation(); editarNombreZona(zObj); };
+
+      var bUp = el('button','btn b5','▲'); bUp.style.padding = '3px 5px'; bUp.title = 'Subir zona';
+      bUp.onclick = function(ev){ ev.stopPropagation(); moverZonaOrden(zObj, -1); };
+
+      var bDn = el('button','btn b5','▼'); bDn.style.padding = '3px 5px'; bDn.title = 'Bajar zona';
+      bDn.onclick = function(ev){ ev.stopPropagation(); moverZonaOrden(zObj, 1); };
+
+      var bEd = el('button','btn btn-ren-zona','✏️'); bEd.style.cssText = 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;padding:4px 7px'; bEd.title = 'Renombrar zona';
+      bEd.onclick = function(ev){ ev.stopPropagation(); editarNombreZona(zObj); };
+
+      var bPr = el('button','btn b1','🖨️'); bPr.style.padding = '4px 7px'; bPr.title = 'Imprimir ficha individual de trabajo';
+      bPr.onclick = function(ev){ ev.stopPropagation(); if(typeof window.imprimirFichaIndividualZona === 'function') window.imprimirFichaIndividualZona(zObj); };
+
+      var bWa = el('button','btn b2','📲'); bWa.style.padding = '4px 7px'; bWa.title = 'Enviar orden por WhatsApp';
+      bWa.onclick = function(ev){ ev.stopPropagation(); enviarZonaWhatsApp(zObj); };
+
+      ctr.insertBefore(bWa, ctr.firstChild);
+      ctr.insertBefore(bPr, ctr.firstChild);
+      ctr.insertBefore(bEd, ctr.firstChild);
+      ctr.insertBefore(bDn, ctr.firstChild);
+      ctr.insertBefore(bUp, ctr.firstChild);
+    });
+  };
+  renderSinPush();
+})();
 </script>
 </body>
 </html>
