@@ -3999,6 +3999,7 @@ function renderApp(){
     bg.appendChild(bx); document.body.appendChild(bg);
   };
 })();
+function normTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
 
 </script>
 </body>
