@@ -901,7 +901,8 @@ function renderApp(){
   if(q.indexOf('mod=TURNOS')!==-1) moduloActivo='TURNOS';
   else if(q.indexOf('mod=REPUESTOS')!==-1) moduloActivo='REPUESTOS';
   else if(q.indexOf('mod=AGENDA')!==-1) moduloActivo='AGENDA';
-  else if(q.indexOf('mod=HISTORIAL')!==-1){ moduloActivo='HOME'; setTimeout(abrirModalHistorial, 450); }
+ else if(q.indexOf('mod=HISTORIAL')!==-1){ moduloActivo='HOME'; setTimeout(function(){ window.abrirModalHistorial(); }, 600); }
+
   renderApp();
   sincronizarTodo(false);
   setInterval(function(){ if(!document.hidden && !document.querySelector('input:focus,select:focus')) sincronizarTodo(false); }, 15000);
