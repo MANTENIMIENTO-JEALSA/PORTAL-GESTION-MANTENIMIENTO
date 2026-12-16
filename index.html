@@ -4000,6 +4000,13 @@ function renderApp(){
   };
 })();
 function normTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+document.addEventListener('click', function(e){
+  var b = e.target.closest('button');
+  if(b && (b.textContent.indexOf('Historial') !== -1 || b.textContent.trim() === '📜')){
+    e.stopImmediatePropagation();
+    abrirModalHistorial();
+  }
+}, true);
 
 </script>
 </body>
