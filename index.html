@@ -3418,6 +3418,390 @@ function renderApp(){
     });
   };
 })();
+(function(){
+  var _apOpenFinal = {}, _fltLogUsr = '', _ultimoTsAvisoAdmin = Date.now();
+
+  function getTodosAprobadores(){
+    return listaUsuarios.filter(function(u){
+      if(u.pausado) return false;
+      if(u.rol === 'ADMIN' || u.rol === 'RESPONSABLE' || u.rol === 'EDITOR') return true;
+      var pVinc = pst.personal.find(function(p){ return (u.pid && p.id === u.pid) || normTxt(p.n) === normTxt(u.nom); });
+      return !!(pVinc && (pVinc.rol === 'RESPONSABLE' || pVinc.rol === 'ENCARGADO' || pVinc.cat === 'RESPONSABLE' || pVinc.cat === 'ENCARGADO'));
+    });
+  }
+
+  // 1. Auditoría detallada "Antes → Ahora" al guardar cambios en Turnos
+  var _guardConAuditoriaDetalle = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(usuarioActivo && _lastTurnosStr && pst && Array.isArray(pst.semanas)){
+      try{
+        var ant = JSON.parse(_lastTurnosStr);
+        var diffs = [];
+        pst.semanas.forEach(function(sAct, i){
+          var sAnt = ant.semanas && ant.semanas[i];
+          if(!sAnt) return;
+          Object.keys(sAct.asig || {}).forEach(function(pid){
+            var v1 = sAnt.asig[pid] || 'Vacío', v2 = sAct.asig[pid] || 'Vacío';
+            if(v1 !== v2 && diffs.length < 5){
+              var pO = pst.personal.find(function(x){ return x.id === pid; });
+              diffs.push((pO ? pO.n : pid) + ' S' + sAct.num + ': ' + v1 + '→' + v2);
+            }
+          });
+        });
+        if(diffs.length) registrarMovimiento('Cuadrante', diffs.join(' | '));
+      }catch(e){}
+    }
+    _guardConAuditoriaDetalle();
+  };
+
+  // 2. Notificaciones en vivo (toast) exclusivas para Admin cuando alguien mueve algo o envía solicitud
+  setInterval(function(){
+    if(document.hidden || !navigator.onLine || !usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    fetch(DB_BASE + 'historial_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if(!Array.isArray(arr) || !arr.length) return;
+        var ult = arr[0];
+        if(ult && ult.usr !== usuarioActivo.nom && ult.tsExacto && ult.tsExacto > _ultimoTsAvisoAdmin){
+          _ultimoTsAvisoAdmin = ult.tsExacto;
+          msg('🔔 ' + ult.usr + ' (' + ult.mod + '): ' + ult.txt, true);
+        }
+      }).catch(function(){});
+  }, 7000);
+
+  var _regMovOrig = registrarMovimiento;
+  registrarMovimiento = function(mod, txt){
+    _regMovOrig(mod, txt);
+    if(logMovs.length) logMovs[0].tsExacto = Date.now();
+    fetch(DB_BASE + 'historial_bodion.json', {method:'PUT', body:JSON.stringify(logMovs)}).catch(function(){});
+  };
+
+  // 3. Panel Admin enriquecido: Aprueban (todos los Responsables), Taller editable, Solicitudes Activas y Filtro Auditoría
+  var _histSuperAdmin = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histSuperAdmin();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    var aprobadores = getTodosAprobadores();
+
+    bx.querySelectorAll('#boxGestionUsuariosPro .multi-jefes-box').forEach(function(boxJ){
+      var filaU = boxJ.parentNode;
+      var inps = filaU.querySelectorAll('input');
+      var nomVal = inps[1] ? inps[1].value : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom === nomVal; });
+      if(!uObj) return;
+
+      var derDiv = filaU.firstElementChild ? filaU.firstElementChild.children[1] : null;
+      if(derDiv && !derDiv.querySelector('.sel-taller-usr')){
+        var pObj = pst.personal.find(function(p){ return (uObj.pid && p.id === uObj.pid) || normTxt(p.n) === normTxt(uObj.nom); });
+        var sTal = el('select','inp-sm sel-taller-usr');
+        sTal.style.cssText = 'background:#f0f9ff;border:1px solid #0284c7;color:#0369a1;font-weight:700';
+        TALLERES_LISTA.forEach(function(t){
+          if(t === 'Guardia Emergencias' || t === 'Externos') return;
+          var o = new Option('🏭 ' + t, t);
+          if((pObj ? pObj.taller : (uObj.taller || 'Cierre')) === t) o.selected = true;
+          sTal.appendChild(o);
+        });
+        sTal.onchange = function(){
+          uObj.taller = this.value; saveUsuarios();
+          if(pObj){ pushUndoT(); pObj.taller = this.value; guardarTurnosNube(); }
+          msg('Taller cambiado a ' + this.value, true);
+        };
+        derDiv.insertBefore(sTal, derDiv.firstChild);
+      }
+
+      if(!Array.isArray(uObj.jefesIds)) uObj.jefesIds = uObj.jefeId ? [uObj.jefeId] : ['u1'];
+      var isOpen = !!_apOpenFinal[uObj.id];
+      boxJ.innerHTML = '';
+
+      var btnToggle = el('button','btn b5', '👥 Aprueban (' + uObj.jefesIds.length + ') ' + (isOpen ? '▲' : '▼'));
+      btnToggle.style.cssText = 'padding:2px 8px;font-size:11px';
+      btnToggle.onclick = function(){ _apOpenFinal[uObj.id] = !isOpen; abrirModalHistorial(); };
+      boxJ.appendChild(btnToggle);
+
+      if(isOpen){
+        var panelCks = el('div');
+        panelCks.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:5px';
+        aprobadores.forEach(function(jf){
+          if(jf.id === uObj.id) return;
+          var lb = el('label');
+          lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#e0f2fe;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = (uObj.jefesIds.indexOf(jf.id) !== -1);
+          ck.onchange = function(){
+            if(this.checked){ if(uObj.jefesIds.indexOf(jf.id)===-1) uObj.jefesIds.push(jf.id); }
+            else { uObj.jefesIds = uObj.jefesIds.filter(function(id){ return id !== jf.id; }); }
+            uObj.jefeId = uObj.jefesIds[0] || 'u1';
+            btnToggle.textContent = '👥 Aprueban (' + uObj.jefesIds.length + ') ▲';
+            saveUsuarios();
+          };
+          lb.append(ck, el('span','', jf.nom));
+          panelCks.appendChild(lb);
+        });
+        boxJ.appendChild(panelCks);
+      }
+    });
+
+    // Filtro de auditoría por usuario en la parte inferior de Historial
+    if(!document.getElementById('barFiltroLogAdmin')){
+      var barF = el('div','row'); barF.id = 'barFiltroLogAdmin';
+      barF.style.cssText = 'background:#f1f5f9;padding:6px 8px;border-radius:6px;margin:8px 0 4px;font-size:12px';
+      barF.appendChild(el('strong','','🔍 Filtrar Auditoría de Movimientos:'));
+      var sUsrL = el('select','inp-sm');
+      sUsrL.appendChild(new Option('Todos los usuarios (' + logMovs.length + ')', ''));
+      var unicos = []; logMovs.forEach(function(m){ if(m.usr && unicos.indexOf(m.usr)===-1) unicos.push(m.usr); });
+      unicos.forEach(function(un){ var o=new Option(un, un); if(_fltLogUsr===un)o.selected=true; sUsrL.appendChild(o); });
+      sUsrL.onchange = function(){
+        var val = this.value;
+        Array.from(bx.children).forEach(function(elRow){
+          if(elRow.style && elRow.style.borderBottom && elRow.innerHTML.indexOf('[') !== -1){
+            elRow.style.display = (!val || elRow.textContent.indexOf(val) !== -1) ? 'block' : 'none';
+          }
+        });
+      };
+      barF.appendChild(sUsrL);
+      var firstLog = Array.from(bx.children).find(function(c){ return c.style && c.style.borderBottom && c.innerHTML.indexOf('[') !== -1; });
+      if(firstLog) bx.insertBefore(barF, firstLog);
+    }
+  };
+})();
+(function(){
+  var _apOpenFinal = {}, _fltLogUsr = '', _ultimoTsAvisoAdmin = Date.now();
+
+  function getTodosAprobadores(){
+    return listaUsuarios.filter(function(u){
+      if(u.pausado) return false;
+      var r = String(u.rol || '').toUpperCase();
+      if(r === 'ADMIN' || r === 'RESPONSABLE' || r === 'EDITOR') return true;
+      var pVinc = pst.personal.find(function(p){ return (u.pid && p.id === u.pid) || normTxt(p.n) === normTxt(u.nom); });
+      if(pVinc && (pVinc.rol === 'RESPONSABLE' || pVinc.rol === 'ENCARGADO' || pVinc.cat === 'RESPONSABLE' || pVinc.cat === 'ENCARGADO' || pVinc.taller === 'Responsables')) return true;
+      return false;
+    });
+  }
+
+  // 1. Auditoría detallada "Antes → Ahora" al guardar cambios en Turnos
+  var _guardConAuditoriaDetalle = guardarTurnosNube;
+  guardarTurnosNube = function(){
+    if(usuarioActivo && _lastTurnosStr && pst && Array.isArray(pst.semanas)){
+      try{
+        var ant = JSON.parse(_lastTurnosStr), diffs = [];
+        pst.semanas.forEach(function(sAct, i){
+          var sAnt = ant.semanas && ant.semanas[i];
+          if(!sAnt) return;
+          Object.keys(sAct.asig || {}).forEach(function(pid){
+            var v1 = sAnt.asig[pid] || 'Vacío', v2 = sAct.asig[pid] || 'Vacío';
+            if(v1 !== v2 && diffs.length < 5){
+              var pO = pst.personal.find(function(x){ return x.id === pid; });
+              diffs.push((pO ? pO.n : pid) + ' S' + sAct.num + ': ' + v1 + '→' + v2);
+            }
+          });
+        });
+        if(diffs.length) registrarMovimiento('Cuadrante', diffs.join(' | '));
+      }catch(e){}
+    }
+    _guardConAuditoriaDetalle();
+  };
+
+  // 2. Avisos en vivo (toast) solo para Admin
+  setInterval(function(){
+    if(document.hidden || !navigator.onLine || !usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    fetch(DB_BASE + 'historial_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if(!Array.isArray(arr) || !arr.length) return;
+        var ult = arr[0];
+        if(ult && ult.usr !== usuarioActivo.nom && ult.tsExacto && ult.tsExacto > _ultimoTsAvisoAdmin){
+          _ultimoTsAvisoAdmin = ult.tsExacto;
+          msg('🔔 ' + ult.usr + ' (' + ult.mod + '): ' + ult.txt, true);
+        }
+      }).catch(function(){});
+  }, 7000);
+
+  var _regMovOrig = registrarMovimiento;
+  registrarMovimiento = function(mod, txt){
+    _regMovOrig(mod, txt);
+    if(logMovs.length) logMovs[0].tsExacto = Date.now();
+    fetch(DB_BASE + 'historial_bodion.json', {method:'PUT', body:JSON.stringify(logMovs)}).catch(function(){});
+  };
+
+  // 3. Panel Admin: Selector Taller + Desplegable Aprueban con los 16 Responsables/Encargados + Filtro Auditoría
+  var _histSuperAdmin = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histSuperAdmin();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    var aprobadores = getTodosAprobadores();
+
+    bx.querySelectorAll('#boxGestionUsuariosPro .multi-jefes-box').forEach(function(boxJ){
+      var filaU = boxJ.parentNode;
+      var inps = filaU.querySelectorAll('input');
+      var nomVal = inps[1] ? inps[1].value : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom === nomVal; });
+      if(!uObj) return;
+
+      // A) Selector de Taller visible en cada ficha
+      var derDiv = filaU.firstElementChild ? filaU.firstElementChild.children[1] : null;
+      if(derDiv && !derDiv.querySelector('.sel-taller-usr')){
+        var pObj = pst.personal.find(function(p){ return (uObj.pid && p.id === uObj.pid) || normTxt(p.n) === normTxt(uObj.nom); });
+        var sTal = el('select','inp-sm sel-taller-usr');
+        sTal.style.cssText = 'background:#f0f9ff;border:1px solid #0284c7;color:#0369a1;font-weight:700';
+        TALLERES_LISTA.forEach(function(t){
+          if(t === 'Guardia Emergencias' || t === 'Externos') return;
+          var o = new Option('🏭 ' + t, t);
+          if((pObj ? pObj.taller : (uObj.taller || 'Cierre')) === t) o.selected = true;
+          sTal.appendChild(o);
+        });
+        sTal.onchange = function(){
+          uObj.taller = this.value; saveUsuarios();
+          if(pObj){ pushUndoT(); pObj.taller = this.value; guardarTurnosNube(); }
+          msg('Taller cambiado a ' + this.value, true);
+        };
+        derDiv.insertBefore(sTal, derDiv.firstChild);
+      }
+
+      // B) Desplegable "Aprueban (X) ▼" con TODOS los Responsables y Encargados
+      if(!Array.isArray(uObj.jefesIds)) uObj.jefesIds = uObj.jefeId ? [uObj.jefeId] : ['u1'];
+      var isOpen = !!_apOpenFinal[uObj.id];
+      boxJ.innerHTML = '';
+
+      var btnToggle = el('button','btn b5', '👥 Aprueban (' + uObj.jefesIds.length + ') ' + (isOpen ? '▲' : '▼'));
+      btnToggle.style.cssText = 'padding:3px 8px;font-size:11px';
+      btnToggle.onclick = function(){ _apOpenFinal[uObj.id] = !isOpen; abrirModalHistorial(); };
+      boxJ.appendChild(btnToggle);
+
+      if(isOpen){
+        var panelCks = el('div');
+        panelCks.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:5px';
+        aprobadores.forEach(function(jf){
+          if(jf.id === uObj.id) return;
+          var lb = el('label');
+          lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#e0f2fe;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = (uObj.jefesIds.indexOf(jf.id) !== -1);
+          ck.onchange = function(){
+            if(this.checked){ if(uObj.jefesIds.indexOf(jf.id)===-1) uObj.jefesIds.push(jf.id); }
+            else { uObj.jefesIds = uObj.jefesIds.filter(function(id){ return id !== jf.id; }); }
+            uObj.jefeId = uObj.jefesIds[0] || 'u1';
+            btnToggle.textContent = '👥 Aprueban (' + uObj.jefesIds.length + ') ▲';
+            saveUsuarios();
+          };
+          lb.append(ck, el('span','', jf.nom));
+          panelCks.appendChild(lb);
+        });
+        boxJ.appendChild(panelCks);
+      }
+    });
+
+    // C) Filtro de auditoría por usuario
+    if(!document.getElementById('barFiltroLogAdmin')){
+      var barF = el('div','row'); barF.id = 'barFiltroLogAdmin';
+      barF.style.cssText = 'background:#f1f5f9;padding:6px 8px;border-radius:6px;margin:8px 0 4px;font-size:12px';
+      barF.appendChild(el('strong','','🔍 Filtrar Auditoría:'));
+      var sUsrL = el('select','inp-sm');
+      sUsrL.appendChild(new Option('Todos los usuarios (' + logMovs.length + ')', ''));
+      var unicos = []; logMovs.forEach(function(m){ if(m.usr && unicos.indexOf(m.usr)===-1) unicos.push(m.usr); });
+      unicos.forEach(function(un){ var o=new Option(un, un); if(_fltLogUsr===un)o.selected=true; sUsrL.appendChild(o); });
+      sUsrL.onchange = function(){
+        var val = this.value;
+        Array.from(bx.children).forEach(function(elRow){
+          if(elRow.style && elRow.style.borderBottom && elRow.innerHTML.indexOf('[') !== -1){
+            elRow.style.display = (!val || elRow.textContent.indexOf(val) !== -1) ? 'block' : 'none';
+          }
+        });
+      };
+      barF.appendChild(sUsrL);
+      var firstLog = Array.from(bx.children).find(function(c){ return c.style && c.style.borderBottom && c.innerHTML.indexOf('[') !== -1; });
+      if(firstLog) bx.insertBefore(barF, firstLog);
+    }
+  };
+})();
+(function(){
+  var _apOpenFix = {};
+
+  function getTodosAprobFix(){
+    return listaUsuarios.filter(function(u){
+      if(u.pausado) return false;
+      var r = String(u.rol || '').toUpperCase();
+      if(r === 'ADMIN' || r === 'RESPONSABLE' || r === 'EDITOR') return true;
+      var pV = pst.personal.find(function(p){ return (u.pid && p.id === u.pid) || normTxt(p.n) === normTxt(u.nom); });
+      return !!(pV && (pV.rol === 'RESPONSABLE' || pV.rol === 'ENCARGADO' || pV.cat === 'RESPONSABLE' || pV.cat === 'ENCARGADO' || pV.taller === 'Responsables'));
+    });
+  }
+
+  var _histFixFinal = abrirModalHistorial;
+  abrirModalHistorial = function(){
+    _histFixFinal();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var boxU = document.getElementById('boxGestionUsuariosPro');
+    if(!boxU) return;
+
+    var aprobadores = getTodosAprobFix();
+
+    boxU.querySelectorAll('.multi-jefes-box').forEach(function(boxJ){
+      var filaU = boxJ.parentElement;
+      var f1 = filaU ? filaU.firstElementChild : null;
+      var izq = f1 ? f1.children[0] : null;
+      var der = f1 ? f1.children[1] : null;
+      var inps = izq ? izq.querySelectorAll('input') : [];
+      var nomVal = inps[1] ? inps[1].value.trim() : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom.trim() === nomVal; });
+      if(!uObj) return;
+
+      // 1. Selector de Taller editable en cada usuario
+      if(der && !der.querySelector('.sel-taller-usr')){
+        var pObj = pst.personal.find(function(p){ return (uObj.pid && p.id === uObj.pid) || normTxt(p.n) === normTxt(uObj.nom); });
+        var sTal = el('select','inp-sm sel-taller-usr');
+        sTal.style.cssText = 'background:#f0f9ff;border:1px solid #0284c7;color:#0369a1;font-weight:700';
+        TALLERES_LISTA.forEach(function(t){
+          if(t === 'Guardia Emergencias' || t === 'Externos') return;
+          var o = new Option('🏭 ' + t, t);
+          if((pObj ? pObj.taller : (uObj.taller || 'Cierre')) === t) o.selected = true;
+          sTal.appendChild(o);
+        });
+        sTal.onchange = function(){
+          uObj.taller = this.value; saveUsuarios();
+          if(pObj){ pushUndoT(); pObj.taller = this.value; guardarTurnosNube(); }
+          msg('Taller actualizado a ' + this.value, true);
+        };
+        der.insertBefore(sTal, der.firstChild);
+      }
+
+      // 2. Desplegable compacto "Aprueban (X) ▼" con TODOS los Responsables y Encargados
+      if(!Array.isArray(uObj.jefesIds)) uObj.jefesIds = uObj.jefeId ? [uObj.jefeId] : ['u1'];
+      var isOpen = !!_apOpenFix[uObj.id];
+      boxJ.innerHTML = '';
+
+      var btnT = el('button','btn b5', '👥 Aprueban (' + uObj.jefesIds.length + ') ' + (isOpen ? '▲' : '▼'));
+      btnT.style.cssText = 'padding:3px 8px;font-size:11px';
+      btnT.onclick = function(){ _apOpenFix[uObj.id] = !isOpen; abrirModalHistorial(); };
+      boxJ.appendChild(btnT);
+
+      if(isOpen){
+        var panC = el('div');
+        panC.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:5px';
+        aprobadores.forEach(function(jf){
+          if(jf.id === uObj.id) return;
+          var lb = el('label');
+          lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#e0f2fe;padding:2px 6px;border-radius:4px;font-weight:700;font-size:11px';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = (uObj.jefesIds.indexOf(jf.id) !== -1);
+          ck.onchange = function(){
+            if(this.checked){ if(uObj.jefesIds.indexOf(jf.id)===-1) uObj.jefesIds.push(jf.id); }
+            else { uObj.jefesIds = uObj.jefesIds.filter(function(id){ return id !== jf.id; }); }
+            uObj.jefeId = uObj.jefesIds[0] || 'u1';
+            btnT.textContent = '👥 Aprueban (' + uObj.jefesIds.length + ') ▲';
+            saveUsuarios();
+          };
+          lb.append(ck, el('span','', jf.nom));
+          panC.appendChild(lb);
+        });
+        boxJ.appendChild(panC);
+      }
+    });
+  };
+})();
+
 </script>
 </body>
 </html>
