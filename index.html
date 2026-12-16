@@ -4007,6 +4007,33 @@ document.addEventListener('click', function(e){
     abrirModalHistorial();
   }
 }, true);
+(function(){
+  saveUsuarios = function(){
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    if(!Array.isArray(listaUsuarios) || listaUsuarios.length < 1){
+      msg('🛡️ Bloqueo de seguridad: lista de usuarios vacía');
+      return;
+    }
+    fetch(DB_BASE + "usuarios_bodion.json", {
+      method: 'PUT',
+      body: JSON.stringify(listaUsuarios)
+    }).then(function(r){
+      if(r.ok) msg('☁️ Usuarios guardados', true);
+      else msg('⚠️ Error al guardar usuarios');
+    }).catch(function(){ msg('⚠️ Sin conexión'); });
+  };
+
+  var _navFixHist = renderNav;
+  renderNav = function(){
+    _navFixHist();
+    document.querySelectorAll('#topNavBtns button, .mob-top-acc button').forEach(function(b){
+      if(b.textContent.indexOf('Historial') !== -1 || b.textContent.trim() === '📜'){
+        b.onclick = function(){ abrirModalHistorial(); };
+      }
+    });
+  };
+  renderNav();
+})();
 
 </script>
 </body>
