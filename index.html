@@ -3813,7 +3813,10 @@ function renderApp(){
   }
 
   abrirModalHistorial = function(){
-    var old = document.getElementById('modLog'); if(old) old.remove();
+    var old = document.getElementById('modLog');
+var _scrollGuardadoLog = (old && old.firstElementChild) ? old.firstElementChild.scrollTop : 0;
+if(old) old.remove();
+
     var bg = el('div'); bg.id = 'modLog';
     bg.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;z-index:350;padding:12px';
     var bx = el('div','box'); bx.style.cssText = 'max-width:650px;width:100%;max-height:88vh;overflow-y:auto';
@@ -3995,6 +3998,8 @@ function renderApp(){
       bx.appendChild(r);
     });
     bg.appendChild(bx); document.body.appendChild(bg);
+if(_scrollGuardadoLog > 0) bx.scrollTop = _scrollGuardadoLog;
+
   };
 })();
 function normTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
@@ -4031,6 +4036,45 @@ document.addEventListener('click', function(e){
     });
   };
   renderNav();
+})();
+(function(){
+  var _lastScrollYLog = 0;
+  document.addEventListener('change', function(e){
+    var bx = e.target.closest('#modLog .box');
+    if(bx) _lastScrollYLog = bx.scrollTop;
+  }, true);
+  document.addEventListener('click', function(e){
+    var bx = e.target.closest('#modLog .box');
+    if(bx) _lastScrollYLog = bx.scrollTop;
+  }, true);
+  var _obsLog = new MutationObserver(function(){
+    var bx = document.querySelector('#modLog .box');
+    if(bx && _lastScrollYLog > 0) bx.scrollTop = _lastScrollYLog;
+  });
+  _obsLog.observe(document.body, {childList: true, subtree: true});
+})();
+(function(){
+  var _scrollPersistenteLog = 0;
+
+  // Guardar la posición exacta del scroll en tiempo real mientras te mueves por Historial
+  document.addEventListener('scroll', function(e){
+    if(e.target && e.target.parentElement && e.target.parentElement.id === 'modLog'){
+      _scrollPersistenteLog = e.target.scrollTop;
+    }
+  }, true);
+
+  // Al abrir o redibujar Historial, clavar el scroll exactamente donde estaba
+  var _histConScrollFijo = abrirModalHistorial;
+  window.abrirModalHistorial = abrirModalHistorial = function(){
+    var posAntes = _scrollPersistenteLog;
+    _histConScrollFijo();
+    var bx = document.querySelector('#modLog .box');
+    if(bx && posAntes > 0){
+      bx.scrollTop = posAntes;
+      requestAnimationFrame(function(){ bx.scrollTop = posAntes; });
+      setTimeout(function(){ bx.scrollTop = posAntes; }, 40);
+    }
+  };
 })();
 
 </script>
