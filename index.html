@@ -4076,6 +4076,13 @@ document.addEventListener('click', function(e){
     }
   };
 })();
+(function(){
+  var _syncPausadoEnModal = sincronizarTodo;
+  sincronizarTodo = function(av){
+    if(!av && document.getElementById('modLog')) return;
+    _syncPausadoEnModal(av);
+  };
+})();
 
 </script>
 </body>
