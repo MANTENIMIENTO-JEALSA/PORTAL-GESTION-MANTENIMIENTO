@@ -3804,13 +3804,11 @@ function renderApp(){
 (function(){
   var _acOpenClean = {ADMIN:false, RESPONSABLE:false, TECNICO:false}, _busClean = '';
 
-  function listaTodosAprobadores(){
+   function listaTodosAprobadores(){
     return listaUsuarios.filter(function(u){
       if(u.pausado) return false;
       var r = String(u.rol || '').toUpperCase();
-      if(r === 'ADMIN' || r === 'RESPONSABLE' || r === 'EDITOR') return true;
-      var pV = pst.personal.find(function(p){ return (u.pid && p.id === u.pid) || normTxt(p.n) === normTxt(u.nom); });
-      return !!(pV && (pV.rol === 'RESPONSABLE' || pV.rol === 'ENCARGADO' || pV.cat === 'RESPONSABLE' || pV.cat === 'ENCARGADO' || pV.taller === 'Responsables'));
+      return (r === 'ADMIN' || r === 'RESPONSABLE' || r === 'EDITOR');
     });
   }
 
