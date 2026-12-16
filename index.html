@@ -4084,6 +4084,95 @@ document.addEventListener('click', function(e){
     _syncPausadoEnModal(av);
   };
 })();
+(function(){
+  // 1. Obligar a cambiar el PIN inicial "1234" en el primer acceso
+  function verificarCambioPinInicial(){
+    if(!usuarioActivo || usuarioActivo.rol === 'ADMIN' || usuarioActivo.pin !== '1234') return false;
+    if(document.getElementById('modCambioPinIni')) return true;
+
+    var ov = el('div'); ov.id = 'modCambioPinIni';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.88);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px';
+    var card = el('div','box');
+    card.style.cssText = 'max-width:340px;width:100%;text-align:center;padding:22px;border-top:6px solid #d97706';
+    card.innerHTML = '<div style="font-size:30px">🔐</div><h3 style="margin:6px 0">Seguridad: Cambia tu PIN</h3><p style="font-size:12.5px;color:#475569;margin:0 0 12px">Hola <b>' + usuarioActivo.nom + '</b>. Por privacidad, sustituye el PIN inicial <b>1234</b> por tu clave personal.</p>';
+
+    var iP1 = el('input','inp-sm'); iP1.type = 'password'; iP1.inputMode = 'numeric'; iP1.placeholder = 'Nuevo PIN (4-6 dígitos)...';
+    iP1.style.cssText = 'width:100%;padding:10px;font-size:18px;letter-spacing:4px;text-align:center;margin-bottom:8px;box-sizing:border-box';
+    var iP2 = el('input','inp-sm'); iP2.type = 'password'; iP2.inputMode = 'numeric'; iP2.placeholder = 'Repite el nuevo PIN...';
+    iP2.style.cssText = 'width:100%;padding:10px;font-size:18px;letter-spacing:4px;text-align:center;margin-bottom:12px;box-sizing:border-box';
+
+    var bSaveP = el('button','btn b2','💾 Guardar Mi PIN Personal');
+    bSaveP.style.cssText = 'width:100%;padding:10px;font-size:14px';
+    bSaveP.onclick = function(){
+      var p1 = iP1.value.trim(), p2 = iP2.value.trim();
+      if(p1.length < 4) return msg('El PIN debe tener al menos 4 dígitos');
+      if(p1 === '1234') return msg('Elige un PIN distinto de 1234');
+      if(p1 !== p2) return msg('Los dos PIN no coinciden');
+
+      usuarioActivo.pin = p1;
+      var uLista = listaUsuarios.find(function(x){ return x.id === usuarioActivo.id; });
+      if(uLista) uLista.pin = p1;
+      sessionStorage.setItem('bodion_ses_usr', JSON.stringify(usuarioActivo));
+
+      fetch(DB_BASE + 'usuarios_bodion.json', {method:'PUT', body:JSON.stringify(listaUsuarios)})
+        .then(function(){
+          ov.remove();
+          renderApp();
+          msg('✅ PIN personal guardado correctamente', true);
+        }).catch(function(){ msg('⚠️ Error guardando PIN, revisa conexión'); });
+    };
+    card.append(iP1, iP2, bSaveP); ov.appendChild(card); document.body.appendChild(ov);
+    setTimeout(function(){ iP1.focus(); }, 80);
+    return true;
+  }
+
+  var _appConPinCheck = renderApp;
+  renderApp = function(){
+    _appConPinCheck();
+    if(_nubeLista && usuarioActivo) verificarCambioPinInicial();
+  };
+
+  // 2. Buscador y Filtro por Autor en la Auditoría de Historial
+  var _histConFiltroPro = abrirModalHistorial;
+  window.abrirModalHistorial = abrirModalHistorial = function(){
+    _histConFiltroPro();
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('barFiltroLogPro')) return;
+
+    var filasLog = Array.from(bx.children).filter(function(c){
+      return c.tagName === 'DIV' && c.style && c.style.borderBottom && c.innerHTML.indexOf('[') !== -1;
+    });
+    if(!filasLog.length) return;
+
+    var bar = el('div'); bar.id = 'barFiltroLogPro';
+    bar.style.cssText = 'background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:7px;margin:8px 0 4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px';
+
+    var iBus = el('input','inp-sm');
+    iBus.placeholder = '🔍 Buscar operario, máquina o acción en historial...';
+    iBus.style.cssText = 'flex:1;min-width:170px';
+
+    var sAutor = el('select','inp-sm');
+    sAutor.appendChild(new Option('👤 Todos los autores (' + filasLog.length + ')', ''));
+    var autores = [];
+    logMovs.forEach(function(m){ if(m.usr && autores.indexOf(m.usr) === -1) autores.push(m.usr); });
+    autores.forEach(function(a){ sAutor.appendChild(new Option(a, a)); });
+
+    function filtrarLogs(){
+      var q = normTxt(iBus.value), au = sAutor.value;
+      filasLog.forEach(function(row){
+        var txt = normTxt(row.textContent);
+        var okQ = !q || txt.indexOf(q) !== -1;
+        var okA = !au || row.textContent.indexOf(au) !== -1;
+        row.style.display = (okQ && okA) ? 'block' : 'none';
+      });
+    }
+    iBus.oninput = filtrarLogs;
+    sAutor.onchange = filtrarLogs;
+
+    bar.append(el('strong','','📋 Auditoría:'), iBus, sAutor);
+    bx.insertBefore(bar, filasLog[0]);
+  };
+})();
 
 </script>
 </body>
