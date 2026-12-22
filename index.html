@@ -4704,6 +4704,47 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && cfgTurnosAbierta) renderApp();
 })();
+(function(){
+  function esApoyoFabrica(p){
+    if(!p) return false;
+    var c = String(p.cat || '').toUpperCase();
+    var n = normTxt(p.n);
+    return c.indexOf('APOYO') !== -1 || n.indexOf('apoyo ') === 0;
+  }
+
+  // 1. Excluir "Apoyo fábrica" de los turnos semanales y del cálculo de mínimos
+  var _evSinApoyo = evaluarSemana;
+  evaluarSemana = function(sem, listaT, filtroTip){
+    var res = _evSinApoyo(sem, listaT, filtroTip);
+    ['M','T','N','JP','RESP'].forEach(function(k){
+      if(Array.isArray(res.efectivos[k])){
+        res.efectivos[k] = res.efectivos[k].filter(function(it){ return !esApoyoFabrica(it.p); });
+      }
+    });
+    if(Array.isArray(res.efectivos.ausentes)){
+      res.efectivos.ausentes = res.efectivos.ausentes.filter(function(it){ return !esApoyoFabrica(it.p); });
+    }
+    return res;
+  };
+
+  // 2. Ocultar filas de "Apoyo fábrica" en la Matriz 52 Semanas y en la exportación Excel
+  var _renderSinApoyoMat = renderTurnos;
+  renderTurnos = function(root){
+    _renderSinApoyoMat(root);
+    if(subVistaTurnos !== 'MATRIZ') return;
+
+    root.querySelectorAll('table.mat-t tbody tr').forEach(function(tr){
+      var tdNom = tr.querySelector('td.nom-fijo');
+      if(!tdNom) return;
+      var txt = normTxt(tdNom.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, ''));
+      var pObj = pst.personal.find(function(x){ return normTxt(x.n) === txt; });
+      if(esApoyoFabrica(pObj) || txt.indexOf('apoyo ') === 0){
+        tr.style.display = 'none';
+      }
+    });
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
+})();
 
 </script>
 </body>
