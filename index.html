@@ -4552,6 +4552,120 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
 })();
+(function(){
+  var _matConCierreCsv = renderTurnos;
+  renderTurnos = function(root){
+    _matConCierreCsv(root);
+    if(subVistaTurnos !== 'MATRIZ') return;
+    var barAcc = root.querySelector('.box.row.no-p div');
+    if(!barAcc || document.getElementById('btnCargarCierreOficial')) return;
+
+    var bCie = el('button','btn b6','⚡ Volcar Cuadrante Oficial Cierre 2027');
+    bCie.id = 'btnCargarCierreOficial';
+    bCie.onclick = function(){
+      if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return msg('🔒 Solo Admin');
+      if(!confirm('¿Volcar las 52 semanas exactas de Cierre 2027 (incluyendo N D-V, N L-S y JP)?')) return;
+
+      var semsTxt = [
+        "1|M|M|M|N (D-V)|N (L-S)|M|T|T|T|M|T|N|M|T|M",
+        "2|M|N (D-V)|N (L-S)|T|T|T|M|M|M|N|M|T|T|M|JP",
+        "3|M|T|T|M|M|M|T|N (L-S)|N (D-V)|T|N|M|M|T|M",
+        "4|M|M|M|T|N (D-V)|N (L-S)|M|T|T|M|T|N|T|M|JP",
+        "5|M|T|N (L-S)|M|T|T|N (D-V)|M|M|N|M|T|M|T|M",
+        "6|M|M|T|N (L-S)|M|M|T|N (D-V)|T|T|N|M|T|M|JP",
+        "7|M|N (L-S)|M|T|T|N (D-V)|M|T|M|M|T|N|M|T|M",
+        "8|M|T|N (D-V)|M|M|T|T|M|N (L-S)|N|M|T|T|M|JP",
+        "9|M|M|T|N (D-V)|N (L-S)|M|M|T|T|T|N|M|M|T|M",
+        "10|M|N (D-V)|M|T|T|T|N (L-S)|M|M|M|T|N|T|M|JP",
+        "11|M|T|N (L-S)|M|M|M|T|N (D-V)|T|N|M|T|M|T|M",
+        "12|M|M|T|T|N (D-V)|N (L-S)|M|T|M|T|N|M|T|M|JP",
+        "13|M|T|M|M|T|T|N (D-V)|M|N (L-S)|M|T|N|M|T|M",
+        "14|M|M|N (D-V)|N (L-S)|M|M|T|T|T|N|M|T|T|M|JP",
+        "15|M|N (L-S)|T|T|T|N (D-V)|M|M|M|T|N|M|M|T|M",
+        "16|M|T|M|M|M|T|T|N (L-S)|N (D-V)|M|T|N|T|M|JP",
+        "17|M|M|N (L-S)|T|N (D-V)|M|M|T|T|N|M|T|M|T|M",
+        "18|M|N (D-V)|T|M|T|T|N (L-S)|M|M|T|N|M|T|M|JP",
+        "19|M|T|M|N (L-S)|M|M|T|N (D-V)|T|M|T|N|M|T|M",
+        "20|M|M|N (D-V)|T|T|N (L-S)|M|T|M|N|M|T|T|M|JP",
+        "21|M|T|T|M|M|T|N (D-V)|M|N (L-S)|T|N|M|M|T|M",
+        "22|M|M|M|N (D-V)|N (L-S)|M|T|T|T|M|T|N|T|M|JP",
+        "23|M|N (D-V)|N (L-S)|T|T|T|M|M|M|N|M|T|M|T|M",
+        "24|M|T|T|M|M|M|T|N (L-S)|N (D-V)|T|N|M|T|M|JP",
+        "25|M|M|M|T|N (D-V)|N (L-S)|M|T|T|M|T|N|M|T|M",
+        "26|M|T|N (D-V)|M|T|T|N (L-S)|M|M|N|M|T|T|M|JP",
+        "27|M|M|T|N (L-S)|M|M|T|N (D-V)|T|T|N|M|M|T|M",
+        "28|M|N (L-S)|M|T|T|N (D-V)|M|T|M|M|T|N|T|M|JP",
+        "29|M|T|N (L-S)|M|M|T|T|M|N (D-V)|N|M|T|M|T|M",
+        "30|M|M|T|N (D-V)|N (L-S)|M|M|T|T|T|N|M|T|M|JP",
+        "31|M|N (D-V)|M|T|T|T|N (L-S)|M|M|M|T|N|M|T|M",
+        "32|M|T|N (D-V)|M|M|M|T|N (L-S)|T|N|M|T|T|M|JP",
+        "33|M|M|T|T|N (D-V)|N (L-S)|M|T|M|T|N|M|M|T|M",
+        "34|M|T|M|M|T|T|N (D-V)|M|N (L-S)|M|T|N|T|M|JP",
+        "35|M|M|N (L-S)|N (D-V)|M|M|T|T|T|N|M|T|M|T|M",
+        "36|M|N (L-S)|T|T|T|N (D-V)|M|M|M|T|N|M|T|M|JP",
+        "37|M|T|M|M|M|T|T|N (L-S)|N (D-V)|M|T|N|M|T|M",
+        "38|M|M|N (D-V)|T|N (L-S)|M|M|T|T|N|M|T|T|M|JP",
+        "39|M|N (D-V)|T|M|T|T|N (L-S)|M|M|T|N|M|M|T|M",
+        "40|M|T|M|N (L-S)|M|M|T|N (D-V)|T|M|T|N|T|M|JP",
+        "41|M|M|N (L-S)|T|T|N (D-V)|M|T|M|N|M|T|M|T|M",
+        "42|M|T|T|M|M|T|N (D-V)|M|N (L-S)|T|N|M|T|M|JP",
+        "43|M|M|M|N (D-V)|N (L-S)|M|T|T|T|M|T|N|M|T|M",
+        "44|M|N (L-S)|N (D-V)|T|T|T|M|M|M|N|M|T|T|M|JP",
+        "45|M|T|T|M|M|M|T|N (L-S)|N (D-V)|T|N|M|M|T|M",
+        "46|M|M|M|T|N (D-V)|N (L-S)|M|T|T|M|T|N|T|M|JP",
+        "47|M|T|N (L-S)|M|T|T|N (D-V)|M|M|N|M|T|M|T|M",
+        "48|M|M|T|N (L-S)|M|M|T|N (D-V)|T|T|N|M|T|M|JP",
+        "49|M|N (L-S)|M|T|T|N (D-V)|M|T|M|M|T|N|M|T|M",
+        "50|M|T|N (D-V)|M|M|T|T|M|N (L-S)|N|M|T|T|M|JP",
+        "51|M|M|T|N (D-V)|N (L-S)|M|M|T|T|T|N|M|M|T|M",
+        "52|M|N (D-V)|M|T|T|T|N (L-S)|M|M|M|T|N|T|M|JP"
+      ];
+
+      var colsNames = ["Julian","Peinado","Manolo","Toño","David","Fernando","Ruben","Trillo","Fran Lopez","Marcos","Esteban","Fran","Ruben Vila","Pepe Torrado","Esteban Toucedo"];
+
+      function buscarOperarioExacto(nomCol){
+        var q = normTxt(nomCol);
+        if(q === 'esteban'){
+          return pst.personal.find(function(p){ return normTxt(p.n) === 'esteban s.' || normTxt(p.n) === 'esteban s' || (normTxt(p.n).indexOf('esteban') === 0 && normTxt(p.n).indexOf('toucedo') === -1); });
+        }
+        if(q === 'esteban toucedo'){
+          return pst.personal.find(function(p){ return normTxt(p.n).indexOf('esteban toucedo') !== -1; });
+        }
+        if(q === 'fran'){
+          return pst.personal.find(function(p){ return normTxt(p.n) === 'fran' || (normTxt(p.n).indexOf('fran') === 0 && normTxt(p.n).indexOf('lopez') === -1); });
+        }
+        if(q === 'ruben'){
+          return pst.personal.find(function(p){ return normTxt(p.n) === 'ruben' || (normTxt(p.n).indexOf('ruben') === 0 && normTxt(p.n).indexOf('vila') === -1); });
+        }
+        var ex = pst.personal.find(function(p){ return normTxt(p.n) === q; });
+        return ex || pst.personal.find(function(p){ return normTxt(p.n).indexOf(q) !== -1; });
+      }
+
+      pushUndoT();
+      var encontrados = 0, noEncontrados = [];
+      var pObjs = colsNames.map(function(cn){
+        var f = buscarOperarioExacto(cn);
+        if(f) encontrados++; else noEncontrados.push(cn);
+        return f;
+      });
+
+      semsTxt.forEach(function(line, sIdx){
+        var parts = line.split('|');
+        var sem = pst.semanas[sIdx];
+        if(!sem) return;
+        pObjs.forEach(function(p, idx){
+          if(p && parts[idx + 1] !== undefined) sem.asig[p.id] = parts[idx + 1];
+        });
+      });
+
+      guardarTurnosNube();
+      renderApp();
+      msg('✅ Cuadrante Cierre volcado (' + encontrados + '/15 operarios)' + (noEncontrados.length ? ' · Faltan: ' + noEncontrados.join(', ') : ''), true);
+    };
+    barAcc.appendChild(bCie);
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
+})();
 
 </script>
 </body>
