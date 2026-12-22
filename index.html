@@ -4666,6 +4666,44 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
 })();
+(function(){
+  var _renderConFixMinSave = renderTurnos;
+  renderTurnos = function(root){
+    _renderConFixMinSave(root);
+    if(!cfgTurnosAbierta) return;
+
+    var tCfg = talleresActivos[0] || 'Cierre';
+    var cObj = getConfigTaller(tCfg);
+    var inps = root.querySelectorAll('.box .inp-num');
+    var claves = ['M', 'T', 'N', 'maxAus'];
+
+    inps.forEach(function(inp, idx){
+      var k = claves[idx];
+      if(!k) return;
+      inp.onchange = function(){
+        if(!usuarioActivo || !window.tienePermiso('turnos')){
+          msg('🔒 Sin permiso para editar mínimos');
+          return;
+        }
+        cObj[k] = parseInt(this.value, 10) || 0;
+        pst.cfgTalleres[tCfg] = cObj;
+        _lastTurnosStr = JSON.stringify(pst);
+        fetch(DB_BASE + 'turnos2027/cfgTalleres.json', {
+          method: 'PUT',
+          body: JSON.stringify(pst.cfgTalleres)
+        }).then(function(r){
+          if(r.ok){
+            msg('☁️ Mínimos de ' + tCfg + ' guardados', true);
+            renderApp();
+          } else {
+            msg('⚠️ Error al guardar mínimos');
+          }
+        }).catch(function(){ msg('⚠️ Sin conexión'); });
+      };
+    });
+  };
+  if(moduloActivo === 'TURNOS' && cfgTurnosAbierta) renderApp();
+})();
 
 </script>
 </body>
