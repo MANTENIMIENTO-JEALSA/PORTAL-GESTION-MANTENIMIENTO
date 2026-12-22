@@ -4180,11 +4180,13 @@ document.addEventListener('click', function(e){
   // 1. CSS de Impresión Horizontal limpia para Matriz 52 Semanas
   var stMatPrint = document.createElement('style');
   stMatPrint.textContent = '@media print{' +
-    'body.print-matriz-horiz @page{size:A4 landscape;margin:5mm}' +
+       '@page{size:A4 landscape;margin:0}' +
+    'body.print-matriz-horiz{padding:6mm!important}' +
     'body.print-matriz-horiz .box{box-shadow:none!important;padding:2px!important;overflow:visible!important}' +
     'body.print-matriz-horiz table.mat-t{width:100%!important;font-size:6.5px!important;table-layout:fixed!important}' +
     'body.print-matriz-horiz table.mat-t th,body.print-matriz-horiz table.mat-t td{padding:1.5px 1px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    'body.print-matriz-horiz table.mat-t td.nom-fijo{position:static!important;min-width:75px!important;width:75px!important;font-size:7px!important;white-space:nowrap;overflow:hidden}' +
+    'body.print-matriz-horiz table.mat-t th:first-child,body.print-matriz-horiz table.mat-t td.nom-fijo{position:static!important;min-width:140px!important;width:140px!important;font-size:7.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+
     '}';
   document.head.appendChild(stMatPrint);
 
