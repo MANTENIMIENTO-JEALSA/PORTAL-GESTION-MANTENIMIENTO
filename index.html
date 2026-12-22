@@ -4260,6 +4260,50 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'PLANTILLA') renderApp();
 })();
+(function(){
+  var _semFixMinimos = renderTurnos;
+  renderTurnos = function(root){
+    _semFixMinimos(root);
+    if(subVistaTurnos !== 'SEMANAL') return;
+
+    var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+    root.querySelectorAll('#appRoot > .box').forEach(function(sec){
+      var titEl = sec.firstElementChild;
+      if(!titEl || titEl.textContent.indexOf('🏭 ') !== 0) return;
+
+      var txtTit = titEl.textContent.replace(/^🏭\s*/, '').split('(')[0].trim();
+      var talReal = TALLERES_LISTA.find(function(t){ return normTxt(t) === normTxt(txtTit); });
+      if(!talReal || talReal === 'Responsables' || talReal === 'Externos') return;
+
+      var cfg = getConfigTaller(talReal);
+      var evT = evaluarSemana(sem, [talReal], tipoPersFiltro);
+
+      sec.querySelectorAll('.grid .card').forEach(function(card){
+        var hCard = card.firstElementChild;
+        if(!hCard) return;
+        var oldTag = hCard.querySelector('.tag-sem-min');
+        if(oldTag) oldTag.remove();
+
+        var txtH = hCard.textContent;
+        var kTurno = txtH.indexOf('MAÑANA') !== -1 ? 'M' : (txtH.indexOf('TARDE') !== -1 ? 'T' : (txtH.indexOf('NOCHE') !== -1 ? 'N' : ''));
+        if(!kTurno) return;
+
+        var cant = (evT.efectivos[kTurno] || []).length;
+        var minReq = parseInt(cfg[kTurno], 10) || 0;
+        if(minReq <= 0) return;
+
+        var falta = cant < minReq;
+        card.style.borderTopColor = falta ? '#dc2626' : '#16a34a';
+        card.style.background = falta ? '#fef2f2' : '#fff';
+
+        var tagS = el('span', 'tag-sem-min', falta ? ('⚠️ Faltan ' + (minReq - cant) + ' (' + cant + '/' + minReq + ')') : ('✅ OK (' + cant + '/' + minReq + ')'));
+        tagS.style.cssText = 'float:right;padding:2px 7px;border-radius:10px;font-size:10.5px;font-weight:800;background:' + (falta ? '#fee2e2;color:#991b1b' : '#dcfce7;color:#166534');
+        hCard.appendChild(tagS);
+      });
+    });
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
+})();
 
 </script>
 </body>
