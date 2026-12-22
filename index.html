@@ -4304,6 +4304,140 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
+(function(){
+  var stSirena = document.createElement('style');
+  stSirena.textContent = '@keyframes pulsoSirena{0%,100%{background:#dc2626;color:#fff;box-shadow:0 0 0 0 rgba(220,38,38,0.7)}50%{background:#991b1b;color:#fef08a;box-shadow:0 0 8px 2px rgba(220,38,38,0.85)}}' +
+    '.sem-alerta-sirena{animation:pulsoSirena 1.4s infinite!important;cursor:pointer!important;font-weight:900!important}' +
+    '.box-alerta-sirena{border:2px solid #dc2626!important;background:#fef2f2!important}';
+  document.head.appendChild(stSirena);
+
+  // Función central que audita una semana para uno o varios talleres
+  function auditarMinimosSemana(sem, listaTalleres){
+    var fallos = [];
+    listaTalleres.forEach(function(tal){
+      if(!tal || tal === 'Responsables' || tal === 'Externos' || tal === 'Guardia Emergencias') return;
+      var cfg = getConfigTaller(tal);
+      var ev = evaluarSemana(sem, [tal], 'TODOS');
+      [['M','Mañana'],['T','Tarde'],['N','Noche']].forEach(function(tr){
+        var req = parseInt(cfg[tr[0]], 10) || 0;
+        var hay = (ev.efectivos[tr[0]] || []).length;
+        if(req > 0 && hay < req){
+          fallos.push({tal:tal, turno:tr[1], hay:hay, req:req, txt:tal + ' · ' + tr[1] + ': ' + hay + '/' + req + ' (Faltan ' + (req - hay) + ')'});
+        }
+      });
+      var nAus = (ev.efectivos.ausentes || []).length;
+      if(cfg.maxAus > 0 && nAus > cfg.maxAus){
+        fallos.push({tal:tal, turno:'Ausencias', hay:nAus, req:cfg.maxAus, txt:tal + ' · Exceso ausencias: ' + nAus + '/' + cfg.maxAus});
+      }
+    });
+    return fallos;
+  }
+
+  // 1. Alertas de Mínimos en INICIO (Centro de Avisos + Banner directo)
+  var _homeConAlarmasMin = renderHome;
+  renderHome = function(root){
+    _homeConAlarmasMin(root);
+    if(!_nubeLista || !pst.semanas.length) return;
+
+    var hoyIso = new Date().toISOString().slice(0, 10);
+    var idxHoy = pst.semanas.findIndex(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; });
+    if(idxHoy === -1) idxHoy = 0;
+
+    var alertasProx = [];
+    for(var i = idxHoy; i <= Math.min(51, idxHoy + 2); i++){
+      var s = pst.semanas[i];
+      var fSem = auditarMinimosSemana(s, TALLERES_LISTA);
+      fSem.forEach(function(f){ alertasProx.push({semIdx:i, semNum:s.num, ini:s.ini, info:f}); });
+    }
+
+    if(!alertasProx.length) return;
+
+    // Sumar al Centro de Avisos y mostrar Banner de Alerta Crítica
+    var ban = el('div','alerta-box box-alerta-sirena');
+    ban.style.marginTop = '8px';
+    ban.innerHTML = '<div style="font-size:13px;font-weight:900;margin-bottom:5px">🚨 ALERTA DE MÍNIMOS EN TURNOS (' + alertasProx.length + ' avisos en próximas 3 semanas)</div>';
+    alertasProx.slice(0, 8).forEach(function(al){
+      var r = el('div');
+      r.style.cssText = 'padding:4px 7px;background:#fff;border-radius:5px;margin-top:4px;cursor:pointer;display:flex;justify-content:space-between;align-items:center';
+      r.innerHTML = '<span>🚨 <b>S' + al.semNum + '</b> (' + fmtES(al.ini).slice(0,5) + ') → <b>' + al.info.txt + '</b></span><span style="color:#0284c7;font-weight:800">Revisar →</span>';
+      r.onclick = function(){
+        talleresActivos = [al.info.tal];
+        semSelIdx = al.semIdx;
+        moduloActivo = 'TURNOS';
+        subVistaTurnos = 'SEMANAL';
+        renderApp();
+      };
+      ban.appendChild(r);
+    });
+    var hero = root.querySelector('.portal-hero');
+    if(hero) hero.parentNode.insertBefore(ban, hero.nextSibling);
+  };
+
+  // 2. Sirena luminosa en MATRIZ 52 SEMANAS + Panel resumen de semanas con fallo
+  var _turnosConSirena52 = renderTurnos;
+  renderTurnos = function(root){
+    _turnosConSirena52(root);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      var semA = pst.semanas[semSelIdx] || pst.semanas[0];
+      root.querySelectorAll('#appRoot > .box').forEach(function(sec){
+        var titEl = sec.firstElementChild;
+        if(!titEl || titEl.textContent.indexOf('🏭 ') !== 0) return;
+        var txtTit = titEl.textContent.replace(/^🏭\s*/, '').split('(')[0].trim();
+        var talReal = TALLERES_LISTA.find(function(t){ return normTxt(t) === normTxt(txtTit); });
+        if(!talReal) return;
+        var fTal = auditarMinimosSemana(semA, [talReal]);
+        if(fTal.length && !titEl.querySelector('.badge-sirena-sem')){
+          sec.classList.add('box-alerta-sirena');
+          var bS = el('span','badge-sirena-sem sem-alerta-sirena','🚨 BAJO MÍNIMOS');
+          bS.style.cssText = 'padding:2px 8px;border-radius:10px;font-size:11px;margin-left:8px';
+          titEl.appendChild(bS);
+        }
+      });
+      return;
+    }
+
+    if(subVistaTurnos !== 'MATRIZ') return;
+
+    var tbl = root.querySelector('table.mat-t');
+    if(!tbl) return;
+    var ths = tbl.querySelectorAll('thead th');
+    var semanasMal = [];
+
+    pst.semanas.forEach(function(s, idx){
+      var fallos = auditarMinimosSemana(s, talleresActivos);
+      var th = ths[idx + 1];
+      if(!fallos.length || !th) return;
+
+      semanasMal.push({sem:s, idx:idx, fallos:fallos});
+      th.classList.add('sem-alerta-sirena');
+      th.textContent = '🚨S' + s.num;
+      th.title = '⚠️ FALLOS EN S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + '):\n• ' + fallos.map(function(f){ return f.txt; }).join('\n• ') + '\n\n(Clic para ir a editar esta semana)';
+      th.onclick = function(){
+        semSelIdx = idx;
+        subVistaTurnos = 'SEMANAL';
+        renderApp();
+      };
+    });
+
+    if(semanasMal.length && !document.getElementById('panelSirena52')){
+      var pan = el('div','alerta-box box-alerta-sirena no-p');
+      pan.id = 'panelSirena52';
+      pan.innerHTML = '<strong>🚨 SIRENA DE MÍNIMOS · ' + semanasMal.length + ' SEMANA(S) CON DESCUADRE EN ' + talleresActivos.join(' + ').toUpperCase() + ':</strong>';
+      var chips = el('div'); chips.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px';
+      semanasMal.forEach(function(item){
+        var ch = el('button','btn b4','🚨 S' + item.sem.num + ': ' + item.fallos.map(function(f){ return f.txt; }).join(' | '));
+        ch.style.cssText = 'padding:3px 8px;font-size:11px';
+        ch.onclick = function(){ semSelIdx = item.idx; subVistaTurnos = 'SEMANAL'; renderApp(); };
+        chips.appendChild(ch);
+      });
+      pan.appendChild(chips);
+      var wrapMat = tbl.parentNode;
+      wrapMat.parentNode.insertBefore(pan, wrapMat);
+    }
+  };
+  if(_nubeLista) renderApp();
+})();
 
 </script>
 </body>
