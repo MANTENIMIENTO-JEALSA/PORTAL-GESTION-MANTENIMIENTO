@@ -4468,6 +4468,90 @@ document.addEventListener('click', function(e){
   };
   if(_nubeLista) renderApp();
 })();
+(function(){
+  var _matConImportDirecto = renderTurnos;
+  renderTurnos = function(root){
+    _matConImportDirecto(root);
+    if(subVistaTurnos !== 'MATRIZ') return;
+
+    var barAcc = root.querySelector('.box.row.no-p div');
+    if(!barAcc || document.getElementById('btnImpMatDirecto')) return;
+
+    // 1. Botón para descargar plantilla CSV lista para abrir en Excel
+    var bTpl = el('button','btn b8','📄 Plantilla CSV');
+    bTpl.title = 'Descarga una plantilla CSV con tus operarios actuales para rellenar en Excel';
+    bTpl.onclick = function(){
+      var vis = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1; });
+      var cab = ['Nombre_o_Ficha'].concat(pst.semanas.map(function(s){ return 'S' + s.num; })).join(';');
+      var filas = vis.map(function(p){
+        var idTxt = p.n + (p.ficha ? ' ' + p.ficha : '');
+        return [idTxt].concat(pst.semanas.map(function(s){ return s.asig[p.id] || ''; })).join(';');
+      });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + cab + '\n' + filas.join('\n')], {type:'text/csv;charset=utf-8;'}));
+      a.download = 'Plantilla_Cuadrante_52_Semanas.csv';
+      a.click();
+    };
+
+    // 2. Input oculto + Botón Importar CSV directo en 52 Semanas
+    var inpCsv = el('input'); inpCsv.type = 'file'; inpCsv.accept = '.csv,.txt'; inpCsv.style.display = 'none';
+    inpCsv.onchange = function(ev){
+      var f = ev.target.files[0]; if(!f) return;
+      var rd = new FileReader();
+      rd.onload = function(e){
+        var lins = e.target.result.split(/\r?\n/).filter(function(l){ return l.trim(); });
+        if(lins.length < 2) return msg('El archivo CSV está vacío');
+        var sep = lins[0].indexOf(';') !== -1 ? ';' : ',';
+        var cab = lins[0].split(sep), mapColSem = {};
+        cab.forEach(function(col, idx){
+          var m = col.match(/(\d+)/);
+          if(m && parseInt(m[1],10) >= 1 && parseInt(m[1],10) <= 52) mapColSem[idx] = parseInt(m[1],10) - 1;
+        });
+
+        pushUndoT();
+        var act = 0;
+        lins.slice(1).forEach(function(ln){
+          var cols = ln.split(sep), rawNom = (cols[0] || '').trim();
+          if(!rawNom || normTxt(rawNom) === 'semana') return;
+          var mFic = rawNom.match(/(\d{4,6})/), ficha = mFic ? mFic[1] : '';
+          var nomLimpio = rawNom.replace(/\d{4,6}/g, '').replace(/BOI\./gi, '').trim();
+
+          var pObj = pst.personal.find(function(x){
+            return (ficha && String(x.ficha||'') === ficha) || normTxt(x.n) === normTxt(nomLimpio) || (nomLimpio.length > 4 && normTxt(x.n).indexOf(normTxt(nomLimpio)) !== -1);
+          });
+          if(!pObj) return;
+
+          Object.keys(mapColSem).forEach(function(cIdx){
+            var sIdx = mapColSem[cIdx], v = (cols[cIdx] || '').trim().toUpperCase();
+            if(!v || !pst.semanas[sIdx]) return;
+            var cod = '';
+            if(v === 'M' || v.indexOf('MAÑ') === 0 || v.indexOf('MAN') === 0) cod = 'M';
+            else if(v === 'T' || v.indexOf('TAR') === 0 || v.indexOf('T ') === 0) cod = 'T';
+            else if(v === 'N' || v.indexOf('NOC') === 0) cod = 'N';
+            else if(v === 'JP' || v.indexOf('JOR') === 0) cod = 'JP';
+            else if(v === 'VACIO' || v === '-') cod = '';
+            if(cod || v === 'VACIO' || v === '-') pst.semanas[sIdx].asig[pObj.id] = cod;
+          });
+          act++;
+        });
+        guardarTurnosNube();
+        renderApp();
+        msg('✅ Cuadrante importado: ' + act + ' operarios actualizados', true);
+      };
+      rd.readAsText(f, 'UTF-8');
+    };
+
+    var bImp = el('button','btn b2','📤 Importar CSV');
+    bImp.id = 'btnImpMatDirecto';
+    bImp.onclick = function(){
+      if(!usuarioActivo || !window.tienePermiso('turnos')) return msg('🔒 Sin permiso para editar turnos');
+      inpCsv.click();
+    };
+
+    barAcc.append(bTpl, inpCsv, bImp);
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
+})();
 
 </script>
 </body>
