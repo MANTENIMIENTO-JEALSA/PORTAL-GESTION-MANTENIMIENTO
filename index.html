@@ -4745,6 +4745,90 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
 })();
+(function(){
+  var _renderVacConEdit = renderTurnos;
+  renderTurnos = function(root){
+    _renderVacConEdit(root);
+    if(subVistaTurnos !== 'VAC') return;
+
+    root.querySelectorAll('.grid .card').forEach(function(card){
+      var nomEl = card.querySelector('div[style*="font-weight:800"]');
+      if(!nomEl) return;
+      var nomL = normTxt(nomEl.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, ''));
+      var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
+      if(!pObj) return;
+
+      card.querySelectorAll('div[style*="border-radius:6px"]').forEach(function(boxS){
+        var titS = boxS.firstElementChild ? boxS.firstElementChild.textContent : '';
+        var tipoSec = titS.indexOf('Vacaciones') !== -1 ? 'V' : (titS.indexOf('Días Libres') !== -1 ? 'L' : (titS.indexOf('Bajas') !== -1 ? 'B' : ''));
+        if(!tipoSec) return;
+
+        var listaSec = (tipoSec === 'B') ? (pObj.bajas || []) : pst.ausencias.filter(function(a){ return a.pid === pObj.id && a.tipo === tipoSec; });
+        var filas = boxS.querySelectorAll('.row');
+
+        filas.forEach(function(r, idx){
+          var reg = listaSec[idx];
+          var bDel = r.querySelector('.btn.b4');
+          if(!reg || !bDel || r.querySelector('.btn-edit-aus')) return;
+
+          var bEd = el('button','btn b8 btn-edit-aus','✏️');
+          bEd.style.cssText = 'padding:1px 5px;margin-right:3px';
+          bEd.title = 'Modificar fechas';
+          bEd.onclick = function(){
+            if(r.nextElementSibling && r.nextElementSibling.classList.contains('form-edit-aus')){
+              r.nextElementSibling.remove();
+              return;
+            }
+            var fEd = el('div','form-edit-aus');
+            fEd.style.cssText = 'background:#fff;border:1px solid #0284c7;border-radius:5px;padding:6px;margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center';
+
+            var iMot = el('input','inp-sm');
+            if(tipoSec === 'B'){
+              iMot.placeholder = 'Motivo...';
+              iMot.value = reg.motivo || '';
+              iMot.style.width = '100%';
+              fEd.appendChild(iMot);
+            }
+
+            var i1 = el('input','inp-sm'); i1.type = 'date'; i1.value = reg.ini;
+            var i2 = el('input','inp-sm'); i2.type = 'date'; i2.value = reg.fin || reg.ini;
+            var bOk = el('button','btn b2','💾');
+            bOk.style.padding = '3px 8px';
+            bOk.onclick = function(){
+              if(!i1.value || !i2.value || i1.value > i2.value) return msg('Revisa el rango de fechas');
+              if(tipoSec !== 'B'){
+                var solape = pst.ausencias.find(function(a){ return a.pid === pObj.id && a.id !== reg.id && i1.value <= a.fin && i2.value >= a.ini; });
+                if(solape) return alert('🚫 Solapa con otra ausencia del ' + fmtES(solape.ini) + ' al ' + fmtES(solape.fin));
+                var d = contarDiasLaborables(i1.value, i2.value);
+                if(d <= 0) return msg('No hay días laborables en ese rango');
+                pushUndoT();
+                reg.ini = i1.value;
+                reg.fin = i2.value;
+                reg.dias = d;
+              } else {
+                pushUndoT();
+                reg.motivo = iMot.value.trim() || 'Baja';
+                reg.ini = i1.value;
+                reg.fin = i2.value;
+              }
+              guardarTurnosNube();
+              renderApp();
+              msg('✅ Fechas actualizadas', true);
+            };
+            fEd.append(i1, el('span','','→'), i2, bOk);
+            r.parentNode.insertBefore(fEd, r.nextSibling);
+          };
+
+          var grpBtns = el('div');
+          grpBtns.style.cssText = 'display:flex;align-items:center';
+          bDel.parentNode.insertBefore(grpBtns, bDel);
+          grpBtns.append(bEd, bDel);
+        });
+      });
+    });
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'VAC') renderApp();
+})();
 
 </script>
 </body>
