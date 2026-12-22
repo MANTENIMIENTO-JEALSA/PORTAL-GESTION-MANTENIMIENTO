@@ -4177,88 +4177,116 @@ document.addEventListener('click', function(e){
   };
 })();
 (function(){
-  var _impEstuchadoOpen = false;
-  var _renderConImpEst = renderTurnos;
+  // 1. CSS de Impresión Horizontal limpia para Matriz 52 Semanas
+  var stMatPrint = document.createElement('style');
+  stMatPrint.textContent = '@media print{' +
+    'body.print-matriz-horiz @page{size:A4 landscape;margin:5mm}' +
+    'body.print-matriz-horiz .box{box-shadow:none!important;padding:2px!important;overflow:visible!important}' +
+    'body.print-matriz-horiz table.mat-t{width:100%!important;font-size:6.5px!important;table-layout:fixed!important}' +
+    'body.print-matriz-horiz table.mat-t th,body.print-matriz-horiz table.mat-t td{padding:1.5px 1px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'body.print-matriz-horiz table.mat-t td.nom-fijo{position:static!important;min-width:75px!important;width:75px!important;font-size:7px!important;white-space:nowrap;overflow:hidden}' +
+    '}';
+  document.head.appendChild(stMatPrint);
+
+  // 2. Importador Universal CSV en Plantilla + Botón PDF Horizontal + Clics instantáneos en 52 Semanas
+  var _timerBatchMat = null;
+  var _renderConMatPro = renderTurnos;
   renderTurnos = function(root){
-    _renderConImpEst(root);
-    if(subVistaTurnos !== 'PLANTILLA') return;
-    var barT = root.querySelector('.box.no-p .row div');
-    if(!barT || document.getElementById('btnCargarCsvEstuchado')) return;
+    _renderConMatPro(root);
 
-    var bEst = el('button','btn b2','📥 Cargar Cuadrante Estuchado 52 Sem.');
-    bEst.id = 'btnCargarCsvEstuchado';
-    bEst.onclick = function(){
-      if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return msg('🔒 Solo Admin puede ejecutar la carga masiva');
-      if(!confirm('¿Cargar/actualizar automáticamente los 14 trabajadores de Estuchado, sus 52 semanas exactas, números de ficha y bajas?')) return;
+    if(subVistaTurnos === 'PLANTILLA'){
+      var barT = root.querySelector('.box.no-p .row div');
+      if(barT && !document.getElementById('btnImpExcelUniv')){
+        var inpFile = el('input'); inpFile.type = 'file'; inpFile.accept = '.csv,.txt'; inpFile.style.display = 'none';
+        inpFile.onchange = function(ev){
+          var f = ev.target.files[0]; if(!f) return;
+          var rd = new FileReader();
+          rd.onload = function(e){
+            var lins = e.target.result.split(/\r?\n/).filter(function(l){ return l.trim(); });
+            if(lins.length < 2) return msg('Archivo CSV vacío');
+            var sep = lins[0].indexOf(';') !== -1 ? ';' : ',';
+            var cab = lins[0].split(sep), mapColSem = {};
+            cab.forEach(function(col, idx){
+              var m = col.match(/(\d+)/);
+              if(m && parseInt(m[1],10) >= 1 && parseInt(m[1],10) <= 52) mapColSem[idx] = parseInt(m[1],10) - 1;
+            });
+            pushUndoT();
+            var act = 0;
+            lins.slice(1).forEach(function(ln){
+              var cols = ln.split(sep), rawNom = (cols[0] || '').trim();
+              if(!rawNom || normTxt(rawNom) === 'semana') return;
+              var mFic = rawNom.match(/(\d{4,6})/), ficha = mFic ? mFic[1] : '';
+              var nomLimpio = rawNom.replace(/\d{4,6}/g, '').replace(/BOI\./gi, '').trim();
+              var pObj = pst.personal.find(function(x){
+                return (ficha && String(x.ficha||'') === ficha) || normTxt(x.n) === normTxt(nomLimpio) || (nomLimpio.length > 4 && normTxt(x.n).indexOf(normTxt(nomLimpio)) !== -1);
+              });
+              if(!pObj) return;
+              Object.keys(mapColSem).forEach(function(cIdx){
+                var sIdx = mapColSem[cIdx], v = (cols[cIdx] || '').trim().toUpperCase();
+                if(!v || !pst.semanas[sIdx]) return;
+                var cod = '';
+                if(v === 'M' || v.indexOf('MAÑ') === 0 || v.indexOf('MAN') === 0) cod = 'M';
+                else if(v === 'T' || v.indexOf('TAR') === 0 || v.indexOf('T ') === 0) cod = 'T';
+                else if(v === 'N' || v.indexOf('NOC') === 0) cod = 'N';
+                else if(v === 'JP' || v.indexOf('JOR') === 0) cod = 'JP';
+                if(cod) pst.semanas[sIdx].asig[pObj.id] = cod;
+              });
+              act++;
+            });
+            guardarTurnosNube(); renderApp();
+            msg('✅ Cuadrante actualizado para ' + act + ' operarios desde CSV', true);
+          };
+          rd.readAsText(f, 'UTF-8');
+        };
+        var bImp = el('button','btn b2','📤 Importar Cuadrante CSV');
+        bImp.id = 'btnImpExcelUniv';
+        bImp.onclick = function(){ if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return msg('🔒 Solo Admin'); inpFile.click(); };
+        barT.append(inpFile, bImp);
+      }
+      return;
+    }
 
-      var semsMap = [1,2,3,4,5,6,7,8,9,-1,10,11,12,13,14,15,16,17,18,-1,19,20,21,22,23,24,25,26,27,-1,28,29,30,31,32,33,34,35,36,-1,37,38,39,40,41,42,43,44,45,-1,46,47,48,49,50,51,52];
-      var filasCsv = [
-        ['J. Carlos','2067','TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,CARLOS,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,CARLOS,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,CARLOS,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,CARLOS,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,CARLOS,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA'],
-        ['J. Ventura','2062','MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,VENTURA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,VENTURA,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,VENTURA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,VENTURA,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,VENTURA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE,MAÑANA,TARDE'],
-        ['R. Cornado','2230','T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,R. CORNADO,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,R. CORNADO,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,R. CORNADO,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,R. CORNADO,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,R. CORNADO,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16,T 8-16'],
-        ['J. Valentín','2728','B PATERN,B PATERN,B PATERN,B PATERN,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,VALENTIN,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,VALENTIN,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,VALENTIN,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,VALENTIN,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,VALENTIN,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE'],
-        ['Alejandro Silva','2864','TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,ALEJANDRO,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,ALEJANDRO,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,ALEJANDRO,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,ALEJANDRO,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,ALEJANDRO,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE'],
-        ['Mario Ares','2699','TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,MARIO,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MARIO,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,MARIO,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,MARIO,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,MARIO,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE'],
-        ['Daniel Mariño','2891','MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,DANIEL,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,DANIEL,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,DANIEL,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,DANIEL,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,DANIEL,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE'],
-        ['Carlos Silva','2919','MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,CARLOS S,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,CARLOS S,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,CARLOS S,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,CARLOS S,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,CARLOS S,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE'],
-        ['Jose Creo','2907','NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,PEPE,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,PEPE,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,PEPE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,PEPE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,PEPE,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA'],
-        ['Jose Luis','2333','NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,J.LUIS,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,J.LUIS,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,J.LUIS,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,TARDE,MAÑANA,TARDE,J.LUIS,NOCHE,NOCHE,TARDE,MAÑANA,TARDE,MAÑANA,NOCHE,NOCHE,MAÑANA,J.LUIS,TARDE,MAÑANA,TARDE,NOCHE,NOCHE,TARDE,MAÑANA'],
-        ['M. Isabel','5661','B MATER,B MATER,B MATER,B MATER,B MATER,B MATER,B MATER,B MATER,B MATER,M. ISABEL,,,,,,,,,,M. ISABEL,,,,,,,,,,M. ISABEL,,,,,,,,,,M. ISABEL,,,,,,,,,,M. ISABEL,,,,,,,'],
-        ['Antonio Blanco','92008','JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,ANTONIO B.,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,ANTONIO B.,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,ANTONIO B.,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,ANTONIO B.,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,ANTONIO B.,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR,JOR. PAR'],
-        ['Daniel Romero','2717','MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,DANI,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,DANI,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,DANI,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,DANI,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,DANI,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA'],
-        ['Víctor Torres','','MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,VICTOR,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,VICTOR,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,VICTOR,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,VICTOR,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,VICTOR,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA,MAÑANA']
-      ];
+    if(subVistaTurnos !== 'MATRIZ') return;
 
-      pushUndoT();
-      filasCsv.forEach(function(item, idx){
-        var nom = item[0], ficha = item[1], vals = item[2].split(',');
-        var pObj = pst.personal.find(function(x){ return normTxt(x.n) === normTxt(nom) || (ficha && String(x.ficha||'') === ficha); });
-        if(!pObj){
-          pObj = {id:'t_est_'+(idx+1)+'_'+Date.now(), n:nom, taller:'Estuchado', cat:'MECANICO', rol:'OPERARIO', tipo:'PROPIO', vacTot:22, libTot:10, bajas:[], ficha:ficha};
-          pst.personal.push(pObj);
-        } else {
-          pObj.taller = 'Estuchado';
-          if(ficha) pObj.ficha = ficha;
-        }
-        if(ficha){
-          var uVinc = listaUsuarios.find(function(u){ return normTxt(u.nom) === normTxt(nom); });
-          if(uVinc) uVinc.ficha = ficha;
-        }
+    // Botón PDF Horizontal en la barra superior de 52 Semanas
+    var topM = root.querySelector('.box.row.no-p div');
+    if(topM && !document.getElementById('btnPdfMatrizHoriz')){
+      var bPdfM = el('button','btn b1','🖨️ PDF Horizontal');
+      bPdfM.id = 'btnPdfMatrizHoriz';
+      bPdfM.onclick = function(){
+        document.body.classList.add('print-matriz-horiz');
+        window.print();
+        setTimeout(function(){ document.body.classList.remove('print-matriz-horiz'); }, 1000);
+      };
+      topM.appendChild(bPdfM);
+    }
 
-        var bIni = '', bFin = '', bMot = '';
-        vals.forEach(function(raw, colIdx){
-          var sNum = semsMap[colIdx];
-          if(!sNum || sNum < 1) return;
-          var sem = pst.semanas[sNum - 1];
-          if(!sem) return;
-          var v = raw.trim().toUpperCase(), cod = '';
-          if(v === 'MAÑANA') cod = 'M';
-          else if(v === 'TARDE' || v.indexOf('T 8-16') === 0) cod = 'T';
-          else if(v === 'NOCHE') cod = 'N';
-          else if(v.indexOf('JOR') === 0) cod = 'JP';
-          else if(v.indexOf('B ') === 0){
-            if(!bIni) bIni = sem.ini;
-            bFin = sem.fin;
-            bMot = v === 'B PATERN' ? 'Paternidad' : (v === 'B MATER' ? 'Maternidad' : 'Baja');
-            cod = 'M';
-          }
-          sem.asig[pObj.id] = cod;
-        });
-        if(bIni && bFin && !pObj.bajas.some(function(b){ return b.ini === bIni; })){
-          pObj.bajas.push({id:'b_est_'+Date.now()+'_'+idx, motivo:bMot, ini:bIni, fin:bFin});
-        }
+    // Acelerar clics en celdas (respuesta instantánea en pantalla + guardado agrupado sin atascos)
+    var vis = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1; }).sort(function(a,b){ return CATS_DEF[getCatPersona(a)].ord - CATS_DEF[getCatPersona(b)].ord; });
+    var filas = root.querySelectorAll('table.mat-t tbody tr');
+    filas.forEach(function(tr, rIdx){
+      var p = vis[rIdx]; if(!p) return;
+      var tds = tr.querySelectorAll('td');
+      pst.semanas.forEach(function(s, sIdx){
+        var td = tds[sIdx + 1]; if(!td) return;
+        td.onclick = function(){
+          if(!usuarioActivo || !window.tienePermiso('turnos')){ msg('🔒 Sin permiso de edición'); return; }
+          var ord = ['M','T','N','N (D-V)','N (L-S)','JP',''];
+          var actCod = s.asig[p.id] || '';
+          var nuevoCod = ord[(ord.indexOf(actCod) + 1) % ord.length];
+          s.asig[p.id] = nuevoCod;
+          td.textContent = nuevoCod;
+          td.style.background = coloresMatriz[nuevoCod.split(' ')[0]] || '#fff';
+
+          clearTimeout(_timerBatchMat);
+          _timerBatchMat = setTimeout(function(){
+            guardarTurnosNube();
+          }, 1100);
+        };
       });
-
-      guardarTurnosNube();
-      saveUsuarios();
-      talleresActivos = ['Estuchado'];
-      subVistaTurnos = 'MATRIZ';
-      renderApp();
-      msg('✅ Cargado todo el cuadrante de Estuchado (14 operarios · 52 semanas)', true);
-    };
-    barT.appendChild(bEst);
+    });
   };
-  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'PLANTILLA') renderApp();
+  if(moduloActivo === 'TURNOS' && (subVistaTurnos === 'MATRIZ' || subVistaTurnos === 'PLANTILLA')) renderApp();
 })();
 (function(){
   var _semFixMinimos = renderTurnos;
