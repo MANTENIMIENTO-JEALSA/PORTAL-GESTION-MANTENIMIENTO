@@ -4829,6 +4829,95 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'VAC') renderApp();
 })();
+(function(){
+  function esApoyoFab(p){
+    if(!p) return false;
+    var c = normTxt(p.cat || ''), n = normTxt(p.n || '');
+    return c.indexOf('apoyo') !== -1 || n.indexOf('apoyo ') === 0;
+  }
+
+  // 1. Sacar "Apoyo fábrica" del cálculo de turnos y mínimos
+  var _evOrigAp = evaluarSemana;
+  evaluarSemana = function(sem, listaT, filtroTip){
+    var res = _evOrigAp(sem, listaT, filtroTip);
+    ['M','T','N','JP','RESP'].forEach(function(k){
+      if(res.efectivos[k]) res.efectivos[k] = res.efectivos[k].filter(function(it){ return !esApoyoFab(it.p); });
+    });
+    if(res.efectivos.ausentes) res.efectivos.ausentes = res.efectivos.ausentes.filter(function(it){ return !esApoyoFab(it.p); });
+    return res;
+  };
+
+  // 2. Vigilar pantalla para ocultar Apoyo en 52 Semanas y añadir lápiz ✏️ en Vac/Bajas
+  function aplicarParchesVisuales(){
+    // A) Ocultar filas de Apoyo en Matriz 52 Semanas
+    if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ'){
+      document.querySelectorAll('table.mat-t tbody tr').forEach(function(tr){
+        var td = tr.querySelector('td.nom-fijo');
+        if(!td) return;
+        var txt = normTxt(td.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, ''));
+        var pObj = pst.personal.find(function(x){ return normTxt(x.n) === txt; });
+        if(esApoyoFab(pObj) || txt.indexOf('apoyo ') === 0) tr.style.display = 'none';
+      });
+    }
+
+    // B) Añadir botón ✏️ de edición de fechas en Vac/Bajas
+    if(moduloActivo === 'TURNOS' && subVistaTurnos === 'VAC'){
+      document.querySelectorAll('#appRoot .grid .card').forEach(function(card){
+        var nomDiv = card.querySelector('div');
+        var nomL = nomDiv ? normTxt(nomDiv.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, '')) : '';
+        var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
+        if(!pObj) return;
+
+        card.querySelectorAll('div').forEach(function(boxS){
+          if(!boxS.firstElementChild || boxS.firstElementChild.style.fontWeight !== '800') return;
+          var tit = boxS.firstElementChild.textContent;
+          var tipo = tit.indexOf('Vacaciones') !== -1 ? 'V' : (tit.indexOf('Días Libres') !== -1 ? 'L' : (tit.indexOf('Bajas') !== -1 ? 'B' : ''));
+          if(!tipo) return;
+
+          var lista = (tipo === 'B') ? (pObj.bajas || []) : pst.ausencias.filter(function(a){ return a.pid === pObj.id && a.tipo === tipo; });
+          boxS.querySelectorAll('.row').forEach(function(r, idx){
+            var reg = lista[idx], bDel = r.querySelector('.btn.b4');
+            if(!reg || !bDel || r.querySelector('.btn-ed-aus-pro')) return;
+
+            var bEd = el('button','btn b8 btn-ed-aus-pro','✏️');
+            bEd.style.cssText = 'padding:1px 6px;margin-right:4px';
+            bEd.onclick = function(){
+              if(r.nextElementSibling && r.nextElementSibling.classList.contains('frm-ed-aus')){ r.nextElementSibling.remove(); return; }
+              var frm = el('div','frm-ed-aus');
+              frm.style.cssText = 'background:#fff;border:1px solid #0284c7;border-radius:5px;padding:6px;margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center';
+              var iMot = el('input','inp-sm');
+              if(tipo === 'B'){ iMot.value = reg.motivo || ''; iMot.placeholder = 'Motivo...'; iMot.style.width = '100%'; frm.appendChild(iMot); }
+              var i1 = el('input','inp-sm'); i1.type = 'date'; i1.value = reg.ini;
+              var i2 = el('input','inp-sm'); i2.type = 'date'; i2.value = reg.fin || reg.ini;
+              var bSv = el('button','btn b2','💾'); bSv.style.padding = '3px 8px';
+              bSv.onclick = function(){
+                if(!i1.value || !i2.value || i1.value > i2.value) return msg('Revisa fechas');
+                if(tipo !== 'B'){
+                  var d = contarDiasLaborables(i1.value, i2.value);
+                  if(d <= 0) return msg('Sin días laborables');
+                  pushUndoT(); reg.ini = i1.value; reg.fin = i2.value; reg.dias = d;
+                } else {
+                  pushUndoT(); reg.motivo = iMot.value.trim() || 'Baja'; reg.ini = i1.value; reg.fin = i2.value;
+                }
+                guardarTurnosNube(); renderApp(); msg('✅ Fechas modificadas', true);
+              };
+              frm.append(i1, el('span','','→'), i2, bSv);
+              r.parentNode.insertBefore(frm, r.nextSibling);
+            };
+            var boxB = el('span'); boxB.style.whiteSpace = 'nowrap';
+            bDel.parentNode.insertBefore(boxB, bDel);
+            boxB.append(bEd, bDel);
+          });
+        });
+      });
+    }
+  }
+
+  var obsDom = new MutationObserver(aplicarParchesVisuales);
+  var rootEl = document.getElementById('appRoot');
+  if(rootEl) obsDom.observe(rootEl, {childList: true, subtree: true});
+  setTimeout(aplicarParchesVisuales, 500);
+})();
 
 </script>
 </body>
