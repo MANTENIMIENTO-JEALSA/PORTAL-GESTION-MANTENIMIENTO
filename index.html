@@ -5378,7 +5378,6 @@ document.addEventListener('click', function(e){
     }
     root.appendChild(gridMes);
   };
-
   var _homeGuardiaEstetico = renderHome;
   renderHome = function(root){
     _homeGuardiaEstetico(root);
@@ -5396,11 +5395,94 @@ document.addEventListener('click', function(e){
     }
   };
 
+  // Candado de seguridad con auto-bloqueo (45s) + Mejora móvil en Guardias y Semanal
+  window._guardiasDesbloqueadas = false;
+  var _timerAutoLockG = null;
+
+  function reiniciarAutoLockGuardias(){
+    clearTimeout(_timerAutoLockG);
+    if(!window._guardiasDesbloqueadas) return;
+    _timerAutoLockG = setTimeout(function(){
+      window._guardiasDesbloqueadas = false;
+      renderApp();
+      msg('🔒 Guardias bloqueadas automáticamente por seguridad', true);
+    }, 45000);
+  }
+
+  var stGuardiasMob = document.createElement('style');
+  stGuardiasMob.textContent = '@media(max-width:768px){' +
+    '.guardia-fila-mob{grid-template-columns:1fr!important;gap:6px!important;padding:9px 10px!important}' +
+    '.guardia-fila-mob select{min-height:38px!important;font-size:14px!important}' +
+    '.guardia-subh-mob{display:none!important}' +
+    '.nav-sem-btn-mob{padding:9px 15px!important;font-size:15px!important;min-width:46px!important}' +
+    '}';
+  document.head.appendChild(stGuardiasMob);
+  var _renderGuardiasCandado = renderTurnos;
+  renderTurnos = function(root){
+    _renderGuardiasCandado(root);
+
+    // Agrandar botones ◀ y ▶ en Semanal para el móvil
+    if(subVistaTurnos === 'SEMANAL'){
+      var navS = root.querySelector('.box.row');
+      if(navS){
+        navS.querySelectorAll('button').forEach(function(b){
+          if(b.textContent === '◀' || b.textContent === '▶') b.classList.add('nav-sem-btn-mob');
+        });
+      }
+      return;
+    }
+
+    if(subVistaTurnos !== 'GUARDIAS') return;
+
+    var puedeEditarG = !!(usuarioActivo && window.tienePermiso('turnos'));
+    var desbloq = puedeEditarG && window._guardiasDesbloqueadas;
+
+    // Añadir botón Candado de Seguridad en la barra superior de Guardias
+    var barTopG = root.querySelector('.box.no-p .row div');
+    if(barTopG && !document.getElementById('btnLockGuardias')){
+      var bLk = el('button','btn ' + (desbloq ? 'b2' : 'b4'), desbloq ? '🔓 Editando (Auto-bloqueo 45s)' : '🔒 Guardias Protegidas');
+      bLk.id = 'btnLockGuardias';
+      bLk.onclick = function(){
+        if(!puedeEditarG) return msg('🔒 Solo Admin o Encargados con permiso pueden editar guardias');
+        window._guardiasDesbloqueadas = !window._guardiasDesbloqueadas;
+        if(window._guardiasDesbloqueadas){
+          reiniciarAutoLockGuardias();
+          msg('🔓 Edición de guardias activada (se bloqueará sola en 45s)', true);
+        } else {
+          clearTimeout(_timerAutoLockG);
+          msg('🔒 Guardias bloqueadas manualmente', true);
+        }
+        renderApp();
+      };
+      barTopG.insertBefore(bLk, barTopG.firstChild);
+    }
+
+    // Aplicar bloqueo real y clase móvil a los selectores de los 12 meses
+    root.querySelectorAll('.box').forEach(function(boxM){
+      if(!boxM.firstElementChild || boxM.firstElementChild.textContent.indexOf('🗓️') === -1) return;
+      if(boxM.children[1]) boxM.children[1].classList.add('guardia-subh-mob');
+      Array.from(boxM.children).slice(2).forEach(function(fila){
+        fila.classList.add('guardia-fila-mob');
+        fila.querySelectorAll('select').forEach(function(sel){
+          sel.disabled = !desbloq;
+          if(!desbloq) sel.style.opacity = '0.92';
+          var origChg = sel.onchange;
+          sel.onchange = function(ev){
+            if(!desbloq){ renderApp(); return; }
+            reiniciarAutoLockGuardias();
+            if(origChg) origChg.call(this, ev);
+          };
+        });
+      });
+    });
+  };
+
   if(_nubeLista) renderApp();
 })();
 </script>
 </body>
 </html>
+
 
 
   
