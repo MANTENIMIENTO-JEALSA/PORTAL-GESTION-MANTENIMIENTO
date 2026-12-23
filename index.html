@@ -5192,18 +5192,20 @@ document.addEventListener('click', function(e){
 })();
 (function(){
   var _persEscuris = [
-    {ficha:'00011039', nom:'José Carlos Romero'},
-    {ficha:'00011991', nom:'José Manuel Suárez'},
-    {ficha:'00011878', nom:'Manuel Ramón León'},
-    {ficha:'00012009', nom:'Domingo Martínez'}
+    'José Carlos Romero',
+    'José Manuel Suárez',
+    'Manuel Ramón León',
+    'Domingo Martínez'
   ];
-  var _guardiaResaltada = '';
+  var _guardiaFiltroNom = '';
 
   fetch(DB_BASE + 'guardias_escuris_cfg.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
     .then(function(d){
-      if(d && Array.isArray(d.escuris) && d.escuris.length) _persEscuris = d.escuris;
-      if(subVistaTurnos === 'GUARDIAS') renderApp();
+      if(d && Array.isArray(d.escuris) && d.escuris.length){
+        _persEscuris = d.escuris.map(function(x){ return typeof x === 'string' ? x : x.nom; });
+        if(subVistaTurnos === 'GUARDIAS') renderApp();
+      }
     }).catch(function(){});
 
   function saveCfgGuardias(){
@@ -5211,27 +5213,10 @@ document.addEventListener('click', function(e){
     fetch(DB_BASE + 'guardias_escuris_cfg.json', {method:'PUT', body:JSON.stringify({escuris:_persEscuris})}).catch(function(){});
   }
 
-  function resolverNombreBod(clave, fallback){
-    var p = pst.personal.find(function(x){
-      var n = normTxt(x.n);
-      if(clave === 'SANTIAGO') return n.indexOf('santiago') !== -1;
-      if(clave === 'JCARLOS') return n.indexOf('j. carlos') !== -1 || n.indexOf('carlos sanchez') !== -1;
-      if(clave === 'JVENTURA') return n.indexOf('ventura') !== -1;
-      if(clave === 'SUSO') return n.indexOf('jesus') !== -1 || n.indexOf('suso') !== -1;
-      if(clave === 'ROBERTO') return n.indexOf('roberto') !== -1;
-      if(clave === 'INSUA') return n.indexOf('insua') !== -1;
-      if(clave === 'DIESTE') return n.indexOf('dieste') !== -1 || n.indexOf('ramon') !== -1;
-      if(clave === 'VIDAL') return n.indexOf('vidal') !== -1 || n.indexOf('miguel') !== -1;
-      return false;
-    });
-    return p ? p.n : fallback;
-  }
-
-  var _renderDualGuardias = renderTurnos;
+  var _renderGuardiasLimpio = renderTurnos;
   renderTurnos = function(root){
-    _renderDualGuardias(root);
+    _renderGuardiasLimpio(root);
 
-    // 1. Vista SEMANAL: ocultar caja de texto suelta y mostrar franja visual limpia
     if(subVistaTurnos === 'SEMANAL'){
       var sem = pst.semanas[semSelIdx] || pst.semanas[0];
       var iG = root.querySelector('input[placeholder*="Guardia"]');
@@ -5244,14 +5229,13 @@ document.addEventListener('click', function(e){
         barG.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #0284c7;padding:7px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
 
         var izqG = el('div'); izqG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px';
-        izqG.innerHTML = '<strong style="color:#0f172a">🚨 Guardia Finde:</strong>' +
+        izqG.innerHTML = '<strong>🚨 Guardia Finde:</strong>' +
           '<span style="background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:12px;font-weight:800">🔵 Bodión: ' + (sem.guardia || 'Sin asignar') + '</span>' +
           '<span style="background:#dcfce7;color:#166534;padding:3px 10px;border-radius:12px;font-weight:800">🟢 Escurís: ' + (sem.guardiaEscuris || 'Sin asignar') + '</span>';
 
         var bIrG = el('button','btn b5','✏️ Cambiar');
         bIrG.style.cssText = 'padding:3px 8px;font-size:11px';
         bIrG.onclick = function(){ subVistaTurnos = 'GUARDIAS'; renderApp(); };
-
         barG.append(izqG, bIrG);
         navS.parentNode.insertBefore(barG, navS.nextSibling);
       }
@@ -5260,71 +5244,41 @@ document.addEventListener('click', function(e){
 
     if(subVistaTurnos !== 'GUARDIAS') return;
 
-    // Mantener intactas las pestañas superiores (.tabs)
     var tabsEl = root.querySelector('.tabs');
     while(tabsEl && tabsEl.nextSibling) root.removeChild(tabsEl.nextSibling);
 
     var propBod = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p); });
+    var listaBod = propBod.map(function(p){ return p.n; });
+    var listaEsc = _persEscuris.concat(listaBod);
 
-    // Panel superior compacto de Escurís y Generador de Rueda
-    var boxCfgG = el('div','box no-p');
-    boxCfgG.style.cssText = 'border-left:5px solid #0284c7;background:#f8fafc;margin-bottom:10px';
-
-    var rE1 = el('div','row');
-    rE1.appendChild(el('strong','','🟢 Personal Exclusivo Escurís (Solo para guardias, no afecta al resto):'));
-    var rAddE = el('div'); rAddE.style.cssText = 'display:flex;gap:4px';
-    var iNewE = el('input','inp-sm'); iNewE.placeholder = 'Nuevo en Escurís...'; iNewE.style.width = '145px';
-    var bAddE = el('button','btn b2','+ Añadir');
-    bAddE.onclick = function(){
-      if(!iNewE.value.trim()) return;
-      _persEscuris.push({ficha:'', nom:iNewE.value.trim()});
-      saveCfgGuardias(); renderApp();
-    };
-    rAddE.append(iNewE, bAddE); rE1.appendChild(rAddE); boxCfgG.appendChild(rE1);
-
-    var pChipsE = el('div'); pChipsE.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px';
-    _persEscuris.forEach(function(pe, idx){
-      var sp = el('span',''); sp.style.cssText = 'background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px';
+    var boxTopG = el('div','box no-p');
+    boxTopG.style.cssText = 'border-left:5px solid #16a34a;background:#f8fafc;margin-bottom:8px;padding:8px 10px';
+    var rTopG = el('div','row');
+    var izqE = el('div'); izqE.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px';
+    izqE.appendChild(el('strong','','🟢 Técnicos Escurís:'));
+    _persEscuris.forEach(function(nomE, idx){
+      var sp = el('span',''); sp.style.cssText = 'background:#dcfce7;color:#166534;padding:2px 8px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px';
       var bX = el('b','','×'); bX.style.cssText = 'cursor:pointer;color:#dc2626';
-      bX.onclick = function(){ if(confirm('¿Quitar a '+pe.nom+'?')){ _persEscuris.splice(idx,1); saveCfgGuardias(); renderApp(); } };
-      sp.append(el('span','', '🟢 ' + pe.nom), bX); pChipsE.appendChild(sp);
+      bX.onclick = function(){ if(confirm('¿Quitar a '+nomE+'?')){ _persEscuris.splice(idx,1); saveCfgGuardias(); renderApp(); } };
+      sp.append(el('span','',nomE), bX); izqE.appendChild(sp);
     });
-    boxCfgG.appendChild(pChipsE);
 
-    var rBot = el('div'); rBot.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed #cbd5e1';
-    var sIniR = el('select','inp-sm');
-    pst.semanas.forEach(function(s, i){ sIniR.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')', i)); });
-
-    var bGenOfi = el('button','btn b2','⚡ Rellenar 52 Semanas Completas');
-    bGenOfi.onclick = function(){
-      if(!confirm('¿Rellenar las 52 semanas completas (1 Bodión + 1 Escurís cada semana) con reparto equitativo?')) return;
-      pushUndoT();
-      var b1 = resolverNombreBod('SANTIAGO','Santiago Sampedro'), b2 = resolverNombreBod('JCARLOS','J. Carlos'), b3 = resolverNombreBod('JVENTURA','J. Ventura'), b4 = resolverNombreBod('SUSO','Jesus M. (Suso)'), b5 = resolverNombreBod('ROBERTO','Roberto Alcalde');
-      var m1 = resolverNombreBod('INSUA','Daniel Insua'), m2 = resolverNombreBod('DIESTE','Ramón Dieste'), m3 = resolverNombreBod('VIDAL','Miguel Vidal');
-      var e1 = (_persEscuris[0] && _persEscuris[0].nom) || 'José Carlos Romero', e2 = (_persEscuris[1] && _persEscuris[1].nom) || 'José Manuel Suárez', e3 = (_persEscuris[2] && _persEscuris[2].nom) || 'Manuel Ramón León', e4 = (_persEscuris[3] && _persEscuris[3].nom) || 'Domingo Martínez';
-      var cicloBod = [b1,b2,b3,b4,b5,m1, b1,b2,b3,b4,b5,m2, b1,b2,b3,b4,b5,m3];
-      var cicloEsc = [e1,e2,e3,e4,m2,m3, e1,e2,e3,e4,m3,m1, e1,e2,e3,e4,m1,m2];
-      var start = parseInt(sIniR.value, 10) || 0;
-      for(var i = start; i < 52; i++){
-        var k = (i - start) % 18;
-        pst.semanas[i].guardia = cicloBod[k];
-        pst.semanas[i].guardiaEscuris = cicloEsc[k];
-      }
-      guardarTurnosNube(); renderApp();
-      msg('✅ 52 semanas rellenadas al 100%', true);
-    };
-
-    var bWa = el('button','btn b8','📲 Copiar Guardias WhatsApp');
-    bWa.onclick = function(){
-      var txt = '*🚨 CUADRANTE GUARDIAS 2027 · BODIÓN Y ESCURÍS*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
-        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '): 🔵 *' + (s.guardia || '-') + '* | 🟢 *' + (s.guardiaEscuris || '-') + '*';
+    var derE = el('div'); derE.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap';
+    var iNewE = el('input','inp-sm'); iNewE.placeholder = '+ Técnico Escurís...'; iNewE.style.width = '135px';
+    var bAddE = el('button','btn b2','+');
+    bAddE.onclick = function(){ if(!iNewE.value.trim()) return; _persEscuris.push(iNewE.value.trim()); saveCfgGuardias(); renderApp(); };
+    var bWaG = el('button','btn b8','📲 Copiar WA');
+    bWaG.onclick = function(){
+      var txt = '*🚨 GUARDIAS 2027 · BODIÓN Y ESCURÍS*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
+        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '): 🔵 ' + (s.guardia || '-') + ' | 🟢 ' + (s.guardiaEscuris || '-');
       }).join('\n');
-      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Cuadrante copiado para WhatsApp', true); });
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Guardias copiadas para WhatsApp', true); });
     };
-    rBot.append(sIniR, bGenOfi, bWa);
-    boxCfgG.appendChild(rBot);
-    root.appendChild(boxCfgG);
-    // Barra de Reparto Anual CLICABLE (pincha un nombre para iluminar sus tarjetas)
+    derE.append(iNewE, bAddE, bWaG);
+    rTopG.append(izqE, derE);
+    boxTopG.appendChild(rTopG);
+    root.appendChild(boxTopG);
+
     var conteo = {};
     pst.semanas.forEach(function(s){
       if(s.guardia){ if(!conteo[s.guardia]) conteo[s.guardia]={b:0,e:0}; conteo[s.guardia].b++; }
@@ -5332,32 +5286,20 @@ document.addEventListener('click', function(e){
     });
     var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px';
     barEq.appendChild(el('strong','','⚖️ Reparto Anual (Pincha un nombre para resaltarlo):'));
-
-    if(_guardiaResaltada){
-      var bClear = el('button','btn b4','✕ Ver todos');
-      bClear.style.cssText = 'padding:2px 8px;font-size:11px';
-      bClear.onclick = function(){ _guardiaResaltada = ''; renderApp(); };
-      barEq.appendChild(bClear);
+    if(_guardiaFiltroNom){
+      var bCl = el('button','btn b4','✕ Todos'); bCl.style.cssText = 'padding:2px 7px;font-size:10.5px';
+      bCl.onclick = function(){ _guardiaFiltroNom = ''; renderApp(); };
+      barEq.appendChild(bCl);
     }
-
     Object.keys(conteo).sort(function(a,b){ return (conteo[b].b+conteo[b].e)-(conteo[a].b+conteo[a].e); }).forEach(function(nom){
-      var c = conteo[nom], tot = c.b + c.e;
-      var esMixto = (c.b > 0 && c.e > 0), esSoloEsc = (c.e > 0 && c.b === 0);
-      var activo = (_guardiaResaltada === nom);
-      var bg = activo ? '#fde047;color:#0f172a;border:2px solid #ca8a04' :
-               (esMixto ? '#fef3c7;color:#92400e;border:1px solid #fcd34d' : (esSoloEsc ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#dbeafe;color:#1e40af;border:1px solid #93c5fd'));
-      var det = esMixto ? (' ('+c.b+'B + '+c.e+'E)') : (esSoloEsc ? ' (Escurís)' : ' (Bodión)');
+      var c = conteo[nom], tot = c.b + c.e, act = (_guardiaFiltroNom === nom);
+      var det = (c.b && c.e) ? (' ('+c.b+'B + '+c.e+'E)') : (c.e ? ' (Esc)' : ' (Bod)');
       var sp = el('span','', nom + ': ' + tot + ' sem.' + det);
-      sp.style.cssText = 'background:'+bg+';padding:3px 9px;border-radius:12px;font-weight:800;cursor:pointer';
-      sp.onclick = function(){ _guardiaResaltada = activo ? '' : nom; renderApp(); };
+      sp.style.cssText = 'padding:2px 8px;border-radius:10px;font-weight:700;cursor:pointer;' + (act ? 'background:#fde047;color:#0f172a;border:2px solid #ca8a04' : 'background:#fee2e2;color:#991b1b');
+      sp.onclick = function(){ _guardiaFiltroNom = act ? '' : nom; renderApp(); };
       barEq.appendChild(sp);
     });
     root.appendChild(barEq);
-
-    // Diseño clásico de Tarjetas por Semana (con fechas completas y resaltado)
-    var listaBodOpciones = propBod.map(function(p){ return p.n; });
-    var listaEscOpciones = _persEscuris.map(function(x){ return x.nom; }).concat(listaBodOpciones);
-
     var grid = el('div','grid');
     pst.semanas.forEach(function(s){
       var card = el('div','fila-tec');
@@ -5370,38 +5312,33 @@ document.addEventListener('click', function(e){
       var chE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
       var dup = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
 
-      var matchB = (_guardiaResaltada && s.guardia === _guardiaResaltada);
-      var matchE = (_guardiaResaltada && s.guardiaEscuris === _guardiaResaltada);
-      var hayMatch = matchB || matchE;
-      var hayAlerta = chB || chE || dup;
+      var mB = (_guardiaFiltroNom && s.guardia === _guardiaFiltroNom);
+      var mE = (_guardiaFiltroNom && s.guardiaEscuris === _guardiaFiltroNom);
+      var hayM = mB || mE, hayAl = chB || chE || dup;
 
-      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:6px;background:' +
-        (hayAlerta ? '#fee2e2' : (hayMatch ? '#fef9c3' : '#fff')) +
-        ';border:' + (hayMatch ? '2px solid #eab308' : ('1px solid ' + (hayAlerta ? '#dc2626' : '#cbd5e1'))) +
-        ';border-left:5px solid ' + (hayAlerta ? '#dc2626' : (hayMatch ? '#ca8a04' : '#0284c7')) +
-        (_guardiaResaltada && !hayMatch ? ';opacity:0.42' : '');
+      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:5px;background:' + (hayAl ? '#fee2e2' : (hayM ? '#fef9c3' : '#fff')) +
+        ';border:' + (hayM ? '2px solid #eab308' : ('1px solid ' + (hayAl ? '#dc2626' : '#cbd5e1'))) +
+        ';border-left:5px solid ' + (hayAl ? '#dc2626' : (hayM ? '#ca8a04' : '#0284c7')) +
+        (_guardiaFiltroNom && !hayM ? ';opacity:0.4' : '');
 
       var hd = el('div','row');
-      var avTxt = dup ? ' ⚠️ Misma persona' : (chB ? ' ⚠️ Bodión: '+estB.txt : (chE ? ' ⚠️ Escurís: '+estE.txt : ''));
-      hd.innerHTML = '<span><b>S' + s.num + '</b> · <span style="color:#475569">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</span></span>' +
-                     (avTxt ? '<span style="color:#dc2626;font-weight:800;font-size:11px">' + avTxt + '</span>' : '');
+      var avT = dup ? ' ⚠️ Misma persona' : (chB ? ' ⚠️ '+estB.txt : (chE ? ' ⚠️ '+estE.txt : ''));
+      hd.innerHTML = '<span><b>S' + s.num + '</b> (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')</span>' + (avT ? '<span style="color:#dc2626;font-weight:800;font-size:11px">'+avT+'</span>' : '');
       card.appendChild(hd);
 
       var rB = el('div','row');
-      var sB = el('select','inp-sm');
-      sB.style.cssText = 'min-width:165px;font-weight:700;background:' + (matchB ? '#fde047;border:1px solid #ca8a04' : '#eff6ff;border:1px solid #93c5fd;color:#1e40af');
-      sB.appendChild(new Option('— Sin guardia Bodión —', ''));
-      listaBodOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
-      if(s.guardia && listaBodOpciones.indexOf(s.guardia)===-1){ var oEx=new Option(s.guardia,s.guardia); oEx.selected=true; sB.appendChild(oEx); }
+      var sB = el('select','inp-sm'); sB.style.cssText = 'min-width:160px;font-weight:700;background:' + (mB ? '#fde047' : '#eff6ff');
+      sB.appendChild(new Option('— Sin guardia —', ''));
+      listaBod.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
+      if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option(s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
       sB.onchange = function(){ pushUndoT(); s.guardia = this.value; guardarTurnosNube(); renderApp(); };
       rB.append(el('span','','🔵 Bodión:'), sB);
 
       var rE = el('div','row');
-      var sE = el('select','inp-sm');
-      sE.style.cssText = 'min-width:165px;font-weight:700;background:' + (matchE ? '#fde047;border:1px solid #ca8a04' : '#f0fdf4;border:1px solid #86efac;color:#166534');
+      var sE = el('select','inp-sm'); sE.style.cssText = 'min-width:160px;font-weight:700;background:' + (mE ? '#fde047' : '#f0fdf4');
       sE.appendChild(new Option('— Sin guardia Escurís —', ''));
-      listaEscOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
-      if(s.guardiaEscuris && listaEscOpciones.indexOf(s.guardiaEscuris)===-1){ var oEx2=new Option(s.guardiaEscuris,s.guardiaEscuris); oEx2.selected=true; sE.appendChild(oEx2); }
+      listaEsc.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
+      if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option(s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
       sE.onchange = function(){ pushUndoT(); s.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); };
       rE.append(el('span','','🟢 Escurís:'), sE);
 
@@ -5411,9 +5348,9 @@ document.addEventListener('click', function(e){
     root.appendChild(grid);
   };
 
-  var _homeConDobleGuardia = renderHome;
+  var _homeGuardiaLimpio = renderHome;
   renderHome = function(root){
-    _homeConDobleGuardia(root);
+    _homeGuardiaLimpio(root);
     var hoyIso = new Date().toISOString().slice(0,10);
     var semH = pst.semanas.find(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; }) || pst.semanas[0];
     if(!semH) return;
@@ -5422,8 +5359,8 @@ document.addEventListener('click', function(e){
     if(pHoy && !document.getElementById('bannerGuardiasHoy')){
       var bG = el('div'); bG.id = 'bannerGuardiasHoy';
       bG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px';
-      bG.innerHTML = '<span style="background:#dbeafe;color:#1e40af;padding:4px 11px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
-        '<span style="background:#dcfce7;color:#166534;padding:4px 11px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
+      bG.innerHTML = '<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
+        '<span style="background:#dcfce7;color:#166534;padding:4px 10px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
       pHoy.insertBefore(bG, pHoy.children[1] || null);
     }
   };
