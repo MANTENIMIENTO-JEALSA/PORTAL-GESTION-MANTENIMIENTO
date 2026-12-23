@@ -144,6 +144,12 @@ function aplicarCatPersona(p, catKey){
   p.tipo = (catKey === 'EXTERNO') ? 'EXT' : ((catKey === 'DUAL' || catKey === 'PRACTICAS') ? 'DUAL' : 'PROPIO');
 }
 function esExtP(p){ return p.tipo === 'EXT' || p.cat === 'EXTERNO'; }
+function esApoyoP(p){
+  if(!p) return false;
+  var c = String(p.cat||'').toLowerCase(), n = String(p.n||'').toLowerCase();
+  return c.indexOf('apoyo') !== -1 || n.indexOf('apoyo') !== -1 || (p.cat && p.cat.indexOf('CAT_') === 0 && p.tipo !== 'EXT' && p.tipo !== 'DUAL' && p.rol === 'OPERARIO');
+}
+
 
 function normalizarPst(){
   if(!Array.isArray(pst.ausencias)) pst.ausencias=[];
@@ -259,6 +265,8 @@ function evaluarSemana(sem, listaT, filtroTip){
   pst.personal.forEach(function(p){
     var tal=p.taller||(p.rol==='RESPONSABLE'?'Responsables':'Cierre'), tip=p.tipo||'PROPIO';
     if(listaT.indexOf(tal)===-1) return;
+if(esApoyoP(p)) return;
+
     if(filtroTip==='PROPIOS'&&esExtP(p)) return;
     if(filtroTip==='EXTERNOS'&&!esExtP(p)) return;
     var cod=sem.asig[p.id]||'', est=estadoPersonaEnSemana(p,sem);
@@ -805,9 +813,26 @@ function renderTurnos(root){
         sec.list.forEach(function(it){
           var r=el('div','row'); r.style.cssText='margin-top:4px;padding-top:3px;border-top:1px dashed '+sec.br;
           var txt=sec.isB?(it.motivo+': '+fmtES(it.ini)+' → '+fmtES(it.fin)):(fmtES(it.ini)+' → '+fmtES(it.fin)+' ('+it.dias+'d)');
+                   var bEd=el('button','btn b8','✏️'); bEd.style.cssText='padding:1px 5px;margin-right:3px';
+          bEd.onclick=function(){
+            if(r.nextElementSibling && r.nextElementSibling.className==='frm-ed-v'){r.nextElementSibling.remove();return;}
+            var frm=el('div','frm-ed-v'); frm.style.cssText='background:#fff;border:1px solid #0284c7;border-radius:5px;padding:5px;margin-top:4px;display:flex;gap:4px;flex-wrap:wrap;align-items:center';
+            var iM=el('input','inp-sm'); if(sec.isB){iM.value=it.motivo||'';iM.style.width='100%';frm.appendChild(iM);}
+            var i1=el('input','inp-sm'); i1.type='date'; i1.value=it.ini;
+            var i2=el('input','inp-sm'); i2.type='date'; i2.value=it.fin||it.ini;
+            var bS=el('button','btn b2','💾'); bS.style.padding='2px 7px';
+            bS.onclick=function(){
+              if(!i1.value||!i2.value||i1.value>i2.value)return msg('Revisa fechas');
+              pushUndoT();
+              if(sec.isB){it.motivo=iM.value.trim()||'Baja';it.ini=i1.value;it.fin=i2.value;}
+              else{var d=contarDiasLaborables(i1.value,i2.value);if(d<=0)return msg('Sin días laborables');it.ini=i1.value;it.fin=i2.value;it.dias=d;}
+              guardarTurnosNube();renderApp();msg('✅ Fechas actualizadas',true);
+            };
+            frm.append(i1,el('span','','→'),i2,bS); r.parentNode.insertBefore(frm,r.nextSibling);
+          };
           var bDl=el('button','btn b4','×'); bDl.style.padding='1px 5px';
           bDl.onclick=function(){pushUndoT();if(sec.isB)p.bajas=p.bajas.filter(function(x){return x.id!==it.id;});else pst.ausencias=pst.ausencias.filter(function(x){return x.id!==it.id;});guardarTurnosNube();renderApp();};
-          r.append(el('span','',txt),bDl); boxS.appendChild(r);
+          var gB=el('span'); gB.append(bEd,bDl); r.append(el('span','',txt),gB); boxS.appendChild(r);
         });
         card.appendChild(boxS);
       });
@@ -815,7 +840,8 @@ function renderTurnos(root){
     });
     root.appendChild(grid);
   } else if(subVistaTurnos==='MATRIZ'){
-    var vis=pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1;}).sort(function(a,b){return CATS_DEF[getCatPersona(a)].ord-CATS_DEF[getCatPersona(b)].ord;});
+    var vis=pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1 && !esApoyoP(p);}).sort(function(a,b){return CATS_DEF[getCatPersona(a)].ord-CATS_DEF[getCatPersona(b)].ord;});
+.sort(function(a,b){return CATS_DEF[getCatPersona(a)].ord-CATS_DEF[getCatPersona(b)].ord;});
     var topB=el('div','box row no-p'), rAcc=el('div'); rAcc.style.cssText='display:flex;gap:5px;flex-wrap:wrap';
     var bCol=el('button','btn b7','🎨 Editar Colores'); bCol.onclick=function(){editColAbierto=!editColAbierto;renderApp();};
     var bEx=el('button','btn b2','📥 Exportar Excel (.xls)');
