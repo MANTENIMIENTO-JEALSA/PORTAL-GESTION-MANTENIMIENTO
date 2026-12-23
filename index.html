@@ -4954,6 +4954,135 @@ document.addEventListener('click', function(e){
   };
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
 })();
+(function(){
+  var _fechasParadasCache = [];
+
+  // Cargar fechas de campañas de parada para detectar choques con vacaciones
+  fetch(DB_BASE + 'paradas_camp.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(camps){
+      if(!camps || typeof camps !== 'object') return;
+      Object.keys(camps).forEach(function(cid){
+        var c = camps[cid];
+        if(c && Array.isArray(c.d) && c.d.length){
+          _fechasParadasCache.push({nom: cid, ini: c.d[0].f, fin: c.d[c.d.length - 1].f});
+        }
+      });
+    }).catch(function(){});
+
+  fetch(DB_BASE + 'cuadrante/d.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(Array.isArray(d) && d.length) _fechasParadasCache.push({nom: 'Parada Principal', ini: d[0].f, fin: d[d.length - 1].f});
+    }).catch(function(){});
+
+  function comprobarChoqueParada(ini, fin){
+    var ch = _fechasParadasCache.find(function(p){ return ini <= p.fin && fin >= p.ini; });
+    return ch ? ('⚠️ ATENCIÓN: Estas fechas (' + fmtES(ini) + ' → ' + fmtES(fin) + ') coinciden con una parada programada (' + fmtES(ch.ini) + ' → ' + fmtES(ch.fin) + ').\n\n¿Continuar de todas formas?') : '';
+  }
+
+  // 1. Avisar choque con parada al pulsar Aprobar + añadir botón "📲 Avisar WA" en historial de solicitudes
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    if(b.textContent.indexOf('Aprobar') !== -1){
+      var row = b.closest('.row');
+      var mF = row ? row.textContent.match(/(\d{2}\/\d{2}\/\d{4})/g) : null;
+      if(mF && mF.length){
+        var p1 = mF[0].split('/'), iso1 = p1[2]+'-'+p1[1]+'-'+p1[0];
+        var p2 = (mF[1] || mF[0]).split('/'), iso2 = p2[2]+'-'+p2[1]+'-'+p2[0];
+        var aviso = comprobarChoqueParada(iso1, iso2);
+        if(aviso && !confirm(aviso)){ e.stopImmediatePropagation(); return; }
+      }
+    }
+  }, true);
+
+  // 2. Botón Reset PIN (🔄 1234) + botón Avisar WA en Registro Histórico de Solicitudes
+  var _histConResetYWa = abrirModalHistorial;
+  window.abrirModalHistorial = abrirModalHistorial = function(){
+    _histConResetYWa();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    // Añadir botón 🔄 1234 junto al PIN de cada usuario
+    bx.querySelectorAll('input').forEach(function(inp){
+      if(inp.style.width === '50px' && inp.parentElement && !inp.parentElement.querySelector('.btn-rst-pin')){
+        var inps = inp.parentElement.querySelectorAll('input');
+        var nomU = inps[1] ? inps[1].value : '';
+        var uObj = listaUsuarios.find(function(x){ return x.nom === nomU; });
+        if(!uObj || uObj.id === 'u1') return;
+
+        var bRst = el('button','btn b6 btn-rst-pin','🔄 1234');
+        bRst.style.cssText = 'padding:1px 5px;font-size:10px';
+        bRst.title = 'Reiniciar PIN a 1234 (el usuario deberá cambiarlo al entrar)';
+        bRst.onclick = function(){
+          if(!confirm('¿Reiniciar el PIN de ' + uObj.nom + ' a 1234?')) return;
+          uObj.pin = '1234';
+          inp.value = '1234';
+          saveUsuarios();
+          msg('🔄 PIN de ' + uObj.nom + ' reiniciado a 1234', true);
+        };
+        inp.parentElement.insertBefore(bRst, inp.nextSibling);
+      }
+    });
+
+    // Añadir botón 📲 Avisar WA en cada solicitud resuelta
+    setTimeout(function(){
+      var lstS = document.getElementById('lstSolClean');
+      if(!lstS) return;
+      Array.from(lstS.children).forEach(function(divS){
+        if(divS.querySelector('.btn-wa-sol')) return;
+        var bWa = el('button','btn b2 btn-wa-sol','📲 WA');
+        bWa.style.cssText = 'padding:1px 6px;font-size:10px;float:right';
+        bWa.onclick = function(){
+          var txt = '*📋 NOTIFICACIÓN MANTENIMIENTO BODIÓN*\n' + divS.textContent.replace('📲 WA','').trim();
+          if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Mensaje copiado para WhatsApp', true); });
+          if(window.innerWidth <= 768) window.open('https://wa.me' + encodeURIComponent(txt), '_blank');
+        };
+        divS.appendChild(bWa);
+      });
+    }, 600);
+  };
+
+  // 3. Agrupar y etiquetar por taller en Matriz 52 Semanas cuando hay varios talleres activos
+  var _matConTallerGrupo = renderTurnos;
+  renderTurnos = function(root){
+    _matConTallerGrupo(root);
+    if(subVistaTurnos !== 'MATRIZ' || talleresActivos.length <= 1) return;
+
+    var tbody = root.querySelector('table.mat-t tbody');
+    if(!tbody) return;
+    var filas = Array.from(tbody.querySelectorAll('tr'));
+    var items = filas.map(function(tr){
+      var td = tr.querySelector('td.nom-fijo');
+      var nom = td ? normTxt(td.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, '')) : '';
+      var p = pst.personal.find(function(x){ return normTxt(x.n) === nom; });
+      return {tr: tr, p: p, tal: p ? (p.taller || 'Cierre') : 'Cierre'};
+    });
+
+    items.sort(function(a, b){
+      var ia = TALLERES_LISTA.indexOf(a.tal), ib = TALLERES_LISTA.indexOf(b.tal);
+      if(ia !== ib) return ia - ib;
+      return (a.p && b.p) ? (CATS_DEF[getCatPersona(a.p)].ord - CATS_DEF[getCatPersona(b.p)].ord) : 0;
+    });
+
+    var ultTal = '';
+    items.forEach(function(it){
+      if(it.tal !== ultTal){
+        ultTal = it.tal;
+        var trSep = document.createElement('tr');
+        var tdSep = document.createElement('td');
+        tdSep.colSpan = 53;
+        tdSep.style.cssText = 'background:#e0f2fe;color:#0369a1;font-weight:900;text-align:left;padding:4px 8px;font-size:11px';
+        tdSep.textContent = '🏭 ' + it.tal.toUpperCase();
+        trSep.appendChild(tdSep);
+        tbody.appendChild(trSep);
+      }
+      tbody.appendChild(it.tr);
+    });
+  };
+})();
 
 </script>
 </body>

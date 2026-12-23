@@ -2541,6 +2541,40 @@ function renderNav(){
   };
   pintarLoginParada();
 })();
+(function(){
+  function revisarBadgeSolicitudes(){
+    if(!navigator.onLine || !usuarioActivo) return;
+    if(usuarioActivo.rol !== 'ADMIN' && usuarioActivo.rol !== 'RESPONSABLE' && usuarioActivo.rol !== 'EDITOR') return;
+
+    fetch(DB_BASE + 'solicitudes_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if(!Array.isArray(arr)) return;
+        var pend = arr.filter(function(s){
+          if(s.estado !== 'PENDIENTE') return false;
+          if(usuarioActivo.rol === 'ADMIN') return true;
+          if(Array.isArray(s.jefesIds) && s.jefesIds.indexOf(usuarioActivo.id) !== -1) return true;
+          return s.jefeId === usuarioActivo.id;
+        }).length;
+
+        document.querySelectorAll('a, button').forEach(function(elB){
+          if(elB.textContent.indexOf('Turnos') !== -1){
+            var oldB = elB.querySelector('.badge-sol-pend');
+            if(oldB) oldB.remove();
+            if(pend > 0){
+              var sp = document.createElement('span');
+              sp.className = 'badge-sol-pend';
+              sp.textContent = ' 🔴' + pend;
+              sp.style.cssText = 'background:#dc2626;color:#fff;border-radius:10px;padding:1px 5px;font-size:10px;font-weight:900;margin-left:3px';
+              elB.appendChild(sp);
+            }
+          }
+        });
+      }).catch(function(){});
+  }
+  setTimeout(revisarBadgeSolicitudes, 1500);
+  setInterval(function(){ if(!document.hidden) revisarBadgeSolicitudes(); }, 15000);
+})();
 
 </script>
 </body>
