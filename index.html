@@ -5083,6 +5083,314 @@ document.addEventListener('click', function(e){
     });
   };
 })();
+(function(){
+  var _guardiasDoblePlanta = renderTurnos;
+  renderTurnos = function(root){
+    _guardiasDoblePlanta(root);
+    if(subVistaTurnos !== 'GUARDIAS') return;
+
+    var propList = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos'; });
+
+    // 1. Actualizar barra de Reparto Anual sumando Bodión + Escurís
+    var barEq = root.querySelectorAll('.box')[2];
+    if(barEq && barEq.textContent.indexOf('Reparto Anual') !== -1){
+      var conteo = {};
+      pst.semanas.forEach(function(s){
+        if(s.guardia){
+          if(!conteo[s.guardia]) conteo[s.guardia] = {bod:0, esc:0};
+          conteo[s.guardia].bod++;
+        }
+        if(s.guardiaEscuris){
+          if(!conteo[s.guardiaEscuris]) conteo[s.guardiaEscuris] = {bod:0, esc:0};
+          conteo[s.guardiaEscuris].esc++;
+        }
+      });
+      barEq.innerHTML = '<strong>⚖️ Reparto Anual:</strong> ';
+      Object.keys(conteo).sort(function(a,b){ return (conteo[b].bod+conteo[b].esc)-(conteo[a].bod+conteo[a].esc); }).forEach(function(nom){
+        var tot = conteo[nom].bod + conteo[nom].esc;
+        var det = conteo[nom].esc > 0 ? (' (' + conteo[nom].bod + ' Bod · ' + conteo[nom].esc + ' Esc)') : '';
+        var sp = el('span','', nom + ': ' + tot + ' sem.' + det);
+        sp.style.cssText = 'background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-weight:700';
+        barEq.appendChild(sp);
+      });
+    }
+
+    // 2. Añadir selector de Escurís en cada tarjeta de semana
+    var cards = root.querySelectorAll('.grid .fila-tec');
+    cards.forEach(function(card, idx){
+      var sem = pst.semanas[idx];
+      var selBod = card.querySelector('select');
+      if(!sem || !selBod || card.querySelector('.sel-guardia-escuris')) return;
+
+      card.style.flexDirection = 'column';
+      card.style.alignItems = 'stretch';
+      card.style.gap = '5px';
+
+      var rowBod = el('div','row');
+      var tagB = el('span','','🏭 Bodión:');
+      tagB.style.cssText = 'font-size:11px;font-weight:800;color:#0369a1';
+      var grpB = el('div'); grpB.style.cssText = 'display:flex;align-items:center;gap:4px';
+      selBod.parentNode.insertBefore(rowBod, selBod);
+      grpB.append(tagB, selBod);
+      rowBod.append(card.firstElementChild, grpB);
+
+      var rowEsc = el('div','row');
+      rowEsc.style.cssText = 'padding-top:4px;border-top:1px dashed #cbd5e1';
+      var tagE = el('span','','🏭 Escurís:');
+      tagE.style.cssText = 'font-size:11px;font-weight:800;color:#b45309';
+
+      var selEsc = el('select','inp-sm sel-guardia-escuris');
+      selEsc.style.cssText = sem.guardiaEscuris ? 'background:#fef3c7;border:1px solid #f59e0b;font-weight:700' : 'opacity:0.75';
+      selEsc.appendChild(new Option('— Sin guardia Escurís —', ''));
+      propList.forEach(function(p){
+        var o = new Option(p.n, p.n);
+        if(sem.guardiaEscuris === p.n) o.selected = true;
+        selEsc.appendChild(o);
+      });
+      selEsc.onchange = function(){
+        pushUndoT();
+        sem.guardiaEscuris = this.value;
+        guardarTurnosNube();
+        renderApp();
+      };
+
+      var avisoEsc = el('span','');
+      if(sem.guardiaEscuris){
+        if(sem.guardiaEscuris === sem.guardia){
+          avisoEsc.innerHTML = '<small style="color:#dc2626;font-weight:800">⚠️ Misma persona en ambas plantas</small>';
+        } else {
+          var pE = pst.personal.find(function(x){ return x.n.toLowerCase() === sem.guardiaEscuris.toLowerCase(); });
+          var estE = pE ? estadoPersonaEnSemana(pE, sem) : {tipo:'OK'};
+          if(estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L'){
+            avisoEsc.innerHTML = '<small style="color:#dc2626;font-weight:800">⚠️ ' + estE.txt + '</small>';
+            card.style.background = '#fee2e2';
+            card.style.borderColor = '#dc2626';
+          }
+        }
+      }
+
+      rowEsc.append(avisoEsc, el('div'));
+      rowEsc.lastChild.style.cssText = 'display:flex;align-items:center;gap:4px';
+      rowEsc.lastChild.append(tagE, selEsc);
+      card.appendChild(rowEsc);
+    });
+
+    // 3. Actualizar botón WhatsApp para incluir Bodión y Escurís
+    var bWa = Array.from(root.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Copiar Guardias WhatsApp') !== -1; });
+    if(bWa){
+      bWa.onclick = function(){
+        var txt = '*🚨 CUADRANTE GUARDIAS 2027 · JEALSA*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
+          var bTxt = 'Bodión: ' + (s.guardia || 'Sin asignar');
+          var eTxt = s.guardiaEscuris ? (' | Escurís: ' + s.guardiaEscuris) : '';
+          return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + '): ' + bTxt + eTxt;
+        }).join('\n');
+        if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Cuadrante de guardias (Bodión + Escurís) copiado', true); });
+      };
+    }
+  };
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'GUARDIAS') renderApp();
+})();
+(function(){
+  var _persEscuris = [
+    {ficha:'00011039', nom:'José Carlos Romero'},
+    {ficha:'00011991', nom:'José Manuel Suárez'},
+    {ficha:'00011878', nom:'Manuel Ramón León'},
+    {ficha:'00012009', nom:'Domingo Martínez'}
+  ];
+
+  fetch(DB_BASE + 'guardias_escuris_cfg.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && Array.isArray(d.escuris)) _persEscuris = d.escuris;
+      if(subVistaTurnos === 'GUARDIAS') renderApp();
+    }).catch(function(){});
+
+  function saveCfgGuardias(){
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO') return;
+    fetch(DB_BASE + 'guardias_escuris_cfg.json', {method:'PUT', body:JSON.stringify({escuris:_persEscuris})}).catch(function(){});
+  }
+
+  function resolverNombreBod(clave){
+    var p = pst.personal.find(function(x){
+      var n = normTxt(x.n);
+      if(clave === 'SANTIAGO') return n.indexOf('santiago') !== -1;
+      if(clave === 'JCARLOS') return n.indexOf('j. carlos') !== -1 || n.indexOf('carlos sanchez') !== -1;
+      if(clave === 'JVENTURA') return n.indexOf('ventura') !== -1;
+      if(clave === 'SUSO') return n.indexOf('jesus') !== -1 || n.indexOf('suso') !== -1;
+      if(clave === 'ROBERTO') return n.indexOf('roberto') !== -1;
+      if(clave === 'INSUA') return n.indexOf('insua') !== -1;
+      if(clave === 'DIESTE') return n.indexOf('dieste') !== -1 || n.indexOf('ramon') !== -1;
+      if(clave === 'VIDAL') return n.indexOf('vidal') !== -1 || n.indexOf('miguel') !== -1;
+      return false;
+    });
+    return p ? p.n : clave;
+  }
+
+  var _renderDualGuardias = renderTurnos;
+  renderTurnos = function(root){
+    _renderDualGuardias(root);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+      var iG = root.querySelector('input[placeholder*="Guardia"]');
+      if(iG && !document.getElementById('inpGuardiaEscSem')){
+        iG.placeholder = '🔵 Guardia Bodión...';
+        var iGE = el('input','inp-sm no-p'); iGE.id = 'inpGuardiaEscSem'; iGE.placeholder = '🟢 Guardia Escurís...';
+        iGE.value = sem.guardiaEscuris || '';
+        iGE.style.cssText = 'width:155px;background:#f0fdf4;border:1px solid #16a34a';
+        iGE.onchange = function(){ pushUndoT(); sem.guardiaEscuris = this.value.trim(); guardarTurnosNube(); };
+        iG.parentNode.insertBefore(iGE, iG.nextSibling);
+      }
+      return;
+    }
+
+    if(subVistaTurnos !== 'GUARDIAS') return;
+    while(root.children.length > 2) root.removeChild(root.lastChild);
+
+    var propBod = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p); });
+
+    var boxCfgG = el('div','box no-p');
+    boxCfgG.style.cssText = 'border-left:5px solid #0284c7;background:#f8fafc;margin-bottom:10px';
+
+    var rE1 = el('div','row');
+    rE1.appendChild(el('strong','','🟢 Personal Exclusivo Escurís (No aparecen en cuadrantes ni mínimos de Bodión):'));
+    var rAddE = el('div'); rAddE.style.cssText = 'display:flex;gap:4px';
+    var iNewE = el('input','inp-sm'); iNewE.placeholder = 'Nuevo en Escurís...'; iNewE.style.width = '145px';
+    var bAddE = el('button','btn b2','+ Añadir');
+    bAddE.onclick = function(){
+      if(!iNewE.value.trim()) return;
+      _persEscuris.push({ficha:'', nom:iNewE.value.trim()});
+      saveCfgGuardias(); renderApp();
+    };
+    rAddE.append(iNewE, bAddE); rE1.appendChild(rAddE); boxCfgG.appendChild(rE1);
+
+    var pChipsE = el('div'); pChipsE.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px';
+    _persEscuris.forEach(function(pe, idx){
+      var sp = el('span',''); sp.style.cssText = 'background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px';
+      var bX = el('b','','×'); bX.style.cssText = 'cursor:pointer;color:#dc2626';
+      bX.onclick = function(){ if(confirm('¿Quitar a '+pe.nom+'?')){ _persEscuris.splice(idx,1); saveCfgGuardias(); renderApp(); } };
+      sp.append(el('span','', '🟢 ' + pe.nom), bX); pChipsE.appendChild(sp);
+    });
+    boxCfgG.appendChild(pChipsE);
+
+    var rBot = el('div'); rBot.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;border-top:1px dashed #cbd5e1';
+    var sIniR = el('select','inp-sm');
+    pst.semanas.forEach(function(s, i){ sIniR.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ')', i)); });
+
+    var bGenOfi = el('button','btn b1','⚡ Generar Rueda Oficial Bodión + Escurís (52 Sem.)');
+    bGenOfi.onclick = function(){
+      if(!confirm('¿Generar las 52 semanas de guardia para Bodión y Escurís siguiendo la rueda equitativa de tus 12 técnicos?')) return;
+      pushUndoT();
+      var fijosBod = ['SANTIAGO','JCARLOS','JVENTURA','SUSO','ROBERTO'].map(resolverNombreBod);
+      var fijosEsc = _persEscuris.map(function(x){ return x.nom; });
+      var mixtos = ['INSUA','DIESTE','VIDAL'].map(resolverNombreBod);
+      var start = parseInt(sIniR.value, 10) || 0;
+
+      for(var i = start; i < 52; i++){
+        var paso = (i - start) % 6;
+        var mIdx = Math.floor((i - start) / 6);
+        pst.semanas[i].guardia = (paso < 5) ? fijosBod[paso] : mixtos[mIdx % mixtos.length];
+        if(paso < fijosEsc.length){
+          pst.semanas[i].guardiaEscuris = fijosEsc[paso];
+        } else {
+          var off = (paso - fijosEsc.length) + 1;
+          pst.semanas[i].guardiaEscuris = mixtos[(mIdx + off) % mixtos.length];
+        }
+      }
+      guardarTurnosNube(); renderApp();
+      msg('✅ Cuadrante anual Bodión + Escurís generado con éxito', true);
+    };
+
+    var bWa = el('button','btn b8','📲 Copiar Guardias WhatsApp');
+    bWa.onclick = function(){
+      var txt = '*🚨 CUADRANTE GUARDIAS 2027 · BODIÓN Y ESCURÍS*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
+        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + '): 🔵 Bodión: *' + (s.guardia || '-') + '* | 🟢 Escurís: *' + (s.guardiaEscuris || '-') + '*';
+      }).join('\n');
+      if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Cuadrante de guardias copiado', true); });
+    };
+    rBot.append(sIniR, bGenOfi, bWa);
+    boxCfgG.appendChild(rBot);
+    root.appendChild(boxCfgG);
+    var conteo = {};
+    pst.semanas.forEach(function(s){
+      if(s.guardia){ if(!conteo[s.guardia]) conteo[s.guardia]={b:0,e:0}; conteo[s.guardia].b++; }
+      if(s.guardiaEscuris){ if(!conteo[s.guardiaEscuris]) conteo[s.guardiaEscuris]={b:0,e:0}; conteo[s.guardiaEscuris].e++; }
+    });
+    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px';
+    barEq.appendChild(el('strong','','⚖️ Reparto Anual:'));
+    Object.keys(conteo).sort(function(a,b){ return (conteo[b].b+conteo[b].e)-(conteo[a].b+conteo[a].e); }).forEach(function(nom){
+      var c = conteo[nom], tot = c.b + c.e;
+      var esMixto = (c.b > 0 && c.e > 0), esSoloEsc = (c.e > 0 && c.b === 0);
+      var bg = esMixto ? '#fef3c7;color:#92400e' : (esSoloEsc ? '#dcfce7;color:#166534' : '#dbeafe;color:#1e40af');
+      var det = esMixto ? (' ('+c.b+' Bod + '+c.e+' Esc)') : (esSoloEsc ? ' (Escurís)' : ' (Bodión)');
+      var sp = el('span','', nom + ': ' + tot + ' sem.' + det);
+      sp.style.cssText = 'background:'+bg+';padding:2px 8px;border-radius:10px;font-weight:700';
+      barEq.appendChild(sp);
+    });
+    root.appendChild(barEq);
+
+    var listaBodOpciones = propBod.map(function(p){ return p.n; });
+    var listaEscOpciones = _persEscuris.map(function(x){ return x.nom; }).concat(listaBodOpciones);
+
+    var grid = el('div','grid');
+    pst.semanas.forEach(function(s){
+      var card = el('div','fila-tec');
+      var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
+      var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
+      var choqueB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
+
+      var pE = s.guardiaEscuris ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardiaEscuris); }) : null;
+      var estE = pE ? estadoPersonaEnSemana(pE, s) : {tipo:'OK'};
+      var choqueE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
+      var mismoEnAmbos = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
+
+      var hayAlerta = choqueB || choqueE || mismoEnAmbos;
+      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:5px;background:' + (hayAlerta ? '#fee2e2' : '#fff') + ';border:1px solid ' + (hayAlerta ? '#dc2626' : '#cbd5e1') + ';border-left:5px solid ' + (hayAlerta ? '#dc2626' : '#0284c7');
+
+      var hd = el('div','row');
+      var avTxt = mismoEnAmbos ? ' ⚠️ Misma persona' : (choqueB ? ' ⚠️ Bodión: '+estB.txt : (choqueE ? ' ⚠️ Escurís: '+estE.txt : ''));
+      hd.innerHTML = '<b>S' + s.num + '</b> (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')' + (avTxt ? '<span style="color:#dc2626;font-weight:800;font-size:11px">' + avTxt + '</span>' : '');
+      card.appendChild(hd);
+
+      var rB = el('div','row');
+      var sB = el('select','inp-sm'); sB.style.cssText = 'background:#eff6ff;border:1px solid #93c5fd;font-weight:700;min-width:155px';
+      sB.appendChild(new Option('— Sin guardia Bodión —', ''));
+      listaBodOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
+      sB.onchange = function(){ pushUndoT(); s.guardia = this.value; guardarTurnosNube(); renderApp(); };
+      rB.append(el('span','','🔵 Bodión:'), sB);
+
+      var rE = el('div','row');
+      var sE = el('select','inp-sm'); sE.style.cssText = 'background:#f0fdf4;border:1px solid #86efac;font-weight:700;min-width:155px';
+      sE.appendChild(new Option('— Sin guardia Escurís —', ''));
+      listaEscOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
+      sE.onchange = function(){ pushUndoT(); s.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); };
+      rE.append(el('span','','🟢 Escurís:'), sE);
+
+      card.append(rB, rE);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
+  };
+
+  var _homeConDobleGuardia = renderHome;
+  renderHome = function(root){
+    _homeConDobleGuardia(root);
+    var hoyIso = new Date().toISOString().slice(0,10);
+    var semH = pst.semanas.find(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; }) || pst.semanas[0];
+    if(!semH) return;
+
+    var pHoy = Array.from(root.querySelectorAll('.hoy-panel')).pop();
+    if(pHoy && !document.getElementById('bannerGuardiasHoy')){
+      var bG = el('div'); bG.id = 'bannerGuardiasHoy';
+      bG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px';
+      bG.innerHTML = '<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
+        '<span style="background:#dcfce7;color:#166534;padding:4px 10px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
+      pHoy.insertBefore(bG, pHoy.children[1] || null);
+    }
+  };
+
+  if(_nubeLista) renderApp();
+})();
 
 </script>
 </body>
