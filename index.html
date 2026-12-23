@@ -1036,6 +1036,8 @@ function renderApp(){
       if(!d || typeof d !== 'object') return;
       if(Array.isArray(d.talleres) && d.talleres.length) TALLERES_LISTA = d.talleres;
       if(d.cats && typeof d.cats === 'object') CATS_CUSTOM = d.cats;
+window.CATS_CUSTOM = CATS_CUSTOM;
+
       renderApp();
     }).catch(function(){});
 
@@ -1374,6 +1376,9 @@ function renderApp(){
       var esExt = (p.tipo === 'EXT' || p.taller === 'Externos');
       var talEfectivo = esExt ? (p.tallerDiario || '') : (p.taller || (p.rol === 'RESPONSABLE' ? 'Responsables' : 'Cierre'));
       if(!talEfectivo || listaT.indexOf(talEfectivo) === -1) return;
+var lblCatAp = (window.CATS_CUSTOM && window.CATS_CUSTOM[p.cat]) ? normTxt(window.CATS_CUSTOM[p.cat].lbl) : '';
+if(lblCatAp.indexOf('apoyo') !== -1 || normTxt(p.n).indexOf('apoyo') !== -1) return;
+
       if(filtroTip === 'PROPIOS' && esExt) return;
       if(filtroTip === 'EXTERNOS' && !esExt) return;
 
@@ -1882,7 +1887,9 @@ function renderApp(){
         var card = el('div','card'); card.style.borderTop = '4px solid ' + bl.br;
         card.appendChild(el('strong','', bl.tit + ' (' + lista.length + ')'));
         lista.forEach(function(it){
-          var ck = getCatPersona(it.p), infoC = CATS_DEF[ck] || CATS_DEF['MECANICO'];
+         var ck = (window.CATS_CUSTOM && window.CATS_CUSTOM[it.p.cat]) ? it.p.cat : getCatPersona(it.p);
+var infoC = (window.CATS_CUSTOM && window.CATS_CUSTOM[ck]) || CATS_DEF[ck] || CATS_DEF['MECANICO'];
+
           var rP = el('div','fila-tec'); rP.style.background = infoC.bg; rP.style.borderLeft = '4px solid ' + infoC.br;
           rP.appendChild(el('strong','', infoC.ico + ' ' + it.p.n));
           if(it.tip === 'EXT'){
