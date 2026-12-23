@@ -5101,16 +5101,34 @@ document.addEventListener('click', function(e){
   };
   var _guardiaFiltroNom = '', _cfgGuardiasAbierta = false;
 
-  function inicializarListasGuardias(){
-    if(_cfgG.bodion.length || _cfgG.mixtos.length) return;
+  function sincronizarNombresRealesExcel(){
     var prop = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p); });
-    ['santiago', 'carlos sanchez', 'j. carlos', 'ventura', 'jesus', 'suso', 'roberto alcalde'].forEach(function(q){
-      var f = prop.find(function(x){ return normTxt(x.n).indexOf(q) !== -1 && normTxt(x.n).indexOf('mecal') === -1; });
-      if(f && _cfgG.bodion.indexOf(f.n) === -1) _cfgG.bodion.push(f.n);
-    });
-    ['insua', 'dieste', 'ramon', 'vidal', 'miguel'].forEach(function(q){
-      var f = prop.find(function(x){ return normTxt(x.n).indexOf(q) !== -1; });
-      if(f && _cfgG.mixtos.indexOf(f.n) === -1 && _cfgG.bodion.indexOf(f.n) === -1) _cfgG.mixtos.push(f.n);
+    function buscarReal(claves, def){
+      var f = prop.find(function(x){
+        var n = normTxt(x.n);
+        if(n.indexOf('mecal') !== -1) return false;
+        return claves.some(function(c){ return n.indexOf(c) !== -1; });
+      });
+      return f ? f.n : def;
+    }
+    var bodExactos = [
+      buscarReal(['santiago'], 'Santiago Sampedro'),
+      buscarReal(['carlos sanchez', 'j. carlos'], 'J. Carlos'),
+      buscarReal(['ventura'], 'J. Ventura'),
+      buscarReal(['jesus', 'suso'], 'Jesus M. (Suso)'),
+      buscarReal(['roberto alcalde', 'alcalde'], 'Roberto Alcalde')
+    ];
+    var mixExactos = [
+      buscarReal(['insua'], 'Daniel Insua'),
+      buscarReal(['dieste', 'ramon'], 'Ramón Dieste'),
+      buscarReal(['vidal', 'miguel'], 'Miguel Vidal')
+    ];
+    _cfgG.bodion = _cfgG.bodion.filter(function(n){ return normTxt(n).indexOf('mecal') === -1; });
+    if(_cfgG.bodion.length < 5) _cfgG.bodion = bodExactos;
+    if(_cfgG.mixtos.length < 3) _cfgG.mixtos = mixExactos;
+    pst.semanas.forEach(function(s){
+      if(s.guardia && normTxt(s.guardia).indexOf('mecal') !== -1) s.guardia = bodExactos[4];
+      if(s.guardiaEscuris && normTxt(s.guardiaEscuris).indexOf('mecal') !== -1) s.guardiaEscuris = '';
     });
   }
 
@@ -5118,7 +5136,7 @@ document.addEventListener('click', function(e){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if(d && typeof d === 'object'){
-        if(Array.isArray(d.bodion) && d.bodion.length) _cfgG.bodion = d.bodion;
+        if(Array.isArray(d.bodion) && d.bodion.length) _cfgG.bodion = d.bodion.filter(function(n){ return normTxt(n).indexOf('mecal') === -1; });
         if(Array.isArray(d.escuris) && d.escuris.length) _cfgG.escuris = d.escuris.map(function(x){ return typeof x === 'string' ? x : x.nom; });
         if(Array.isArray(d.mixtos) && d.mixtos.length) _cfgG.mixtos = d.mixtos;
         if(subVistaTurnos === 'GUARDIAS') renderApp();
@@ -5130,9 +5148,9 @@ document.addEventListener('click', function(e){
     fetch(DB_BASE + 'guardias_escuris_cfg.json', {method:'PUT', body:JSON.stringify(_cfgG)}).catch(function(){});
   }
 
-  var _renderGuardiasPro = renderTurnos;
+  var _renderGuardiasEstetico = renderTurnos;
   renderTurnos = function(root){
-    _renderGuardiasPro(root);
+    _renderGuardiasEstetico(root);
 
     var tabsBar = root.querySelector('.tabs');
     if(tabsBar && !tabsBar.querySelector('[data-sub="GUARDIAS"]')){
@@ -5170,28 +5188,26 @@ document.addEventListener('click', function(e){
     if(subVistaTurnos !== 'GUARDIAS') return;
 
     while(tabsBar && tabsBar.nextSibling) root.removeChild(tabsBar.nextSibling);
-    inicializarListasGuardias();
+    sincronizarNombresRealesExcel();
 
-    var propBod = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p); });
+    var propBod = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p) && normTxt(p.n).indexOf('mecal') === -1; });
     var nombresPlantilla = propBod.map(function(p){ return p.n; });
-
-    // 1. Barra compacta de acciones y configuración desplegable de los 3 grupos
     var boxTop = el('div','box no-p');
-    boxTop.style.cssText = 'border-left:5px solid #0f172a;background:#fff;margin-bottom:8px;padding:8px 10px';
+    boxTop.style.cssText = 'border:1px solid #e2e8f0;border-left:5px solid #1e3a8a;background:#fff;margin-bottom:10px;padding:10px 12px;border-radius:10px';
     var rAcc = el('div','row');
 
-    var izqAcc = el('div'); izqAcc.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center';
-    var bCfgG = el('button','btn ' + (_cfgGuardiasAbierta ? 'b1' : 'b5'), _cfgGuardiasAbierta ? '⚙️ Ocultar Grupos ▲' : '⚙️ Gestionar Personas y Grupos (' + (_cfgG.bodion.length + _cfgG.escuris.length + _cfgG.mixtos.length) + ') ▼');
+    var izqAcc = el('div'); izqAcc.style.cssText = 'display:flex;gap:7px;flex-wrap:wrap;align-items:center';
+    var bCfgG = el('button','btn ' + (_cfgGuardiasAbierta ? 'b1' : 'b5'), _cfgGuardiasAbierta ? '⚙️ Cerrar Grupos ▲' : '👥 Equipos Guardia (' + (_cfgG.bodion.length + _cfgG.escuris.length + _cfgG.mixtos.length) + ') ▼');
     bCfgG.onclick = function(){ _cfgGuardiasAbierta = !_cfgGuardiasAbierta; renderApp(); };
 
     var sIniR = el('select','inp-sm');
     pst.semanas.forEach(function(s, i){ sIniR.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ')', i)); });
 
-    var bGen = el('button','btn b2','⚡ Rellenar Rueda 52 Sem.');
+    var bGen = el('button','btn b2','⚡ Generar Rueda 52 Sem.');
     bGen.onclick = function(){
       var bL = _cfgG.bodion, eL = _cfgG.escuris, mL = _cfgG.mixtos;
-      if(!bL.length || !eL.length) return msg('Añade personas en Bodión y Escurís antes de generar');
-      if(!confirm('¿Rellenar las 52 semanas con las personas configuradas en tus 3 grupos?')) return;
+      if(!bL.length || !eL.length) return msg('Configura los equipos antes de generar');
+      if(!confirm('¿Rellenar las 52 semanas con los 12 técnicos de tus equipos (Bodión + Escurís)?')) return;
       pushUndoT();
       var start = parseInt(sIniR.value, 10) || 0;
       var pasoBod = bL.length + (mL.length ? 1 : 0);
@@ -5209,14 +5225,14 @@ document.addEventListener('click', function(e){
           pst.semanas[i].guardiaEscuris = mL[idxM];
         }
       }
-      guardarTurnosNube(); renderApp();
-      msg('✅ Cuadrante anual actualizado con tus grupos reales', true);
+      saveCfgGuardias(); guardarTurnosNube(); renderApp();
+      msg('✅ Cuadrante anual generado con los 12 técnicos oficiales', true);
     };
 
-    var bWa = el('button','btn b8','📲 Copiar WA');
+    var bWa = el('button','btn b8','📲 WhatsApp');
     bWa.onclick = function(){
       var txt = '*🚨 GUARDIAS 2027 · BODIÓN Y ESCURÍS*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
-        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '): 🔵 ' + (s.guardia || '-') + ' | 🟢 ' + (s.guardiaEscuris || '-');
+        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + '→' + fmtES(s.fin).slice(0,5) + '): 🔵 ' + (s.guardia || '-') + ' | 🟢 ' + (s.guardiaEscuris || '-');
       }).join('\n');
       if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Guardias copiadas para WhatsApp', true); });
     };
@@ -5227,19 +5243,19 @@ document.addEventListener('click', function(e){
 
     if(_cfgGuardiasAbierta){
       var panelG = el('div');
-      panelG.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;font-size:12px';
+      panelG.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;font-size:12px';
 
       [
-        {k:'bodion', tit:'🔵 Fijos Bodión (' + _cfgG.bodion.length + ')', bg:'#dbeafe', col:'#1e40af', libre:false},
-        {k:'escuris', tit:'🟢 Fijos Escurís (' + _cfgG.escuris.length + ')', bg:'#dcfce7', col:'#166534', libre:true},
-        {k:'mixtos', tit:'🟡 Mixtos Bodión + Escurís (' + _cfgG.mixtos.length + ')', bg:'#fef3c7', col:'#92400e', libre:false}
+        {k:'bodion', tit:'🔵 Fijos Bodión (' + _cfgG.bodion.length + ')', bg:'#eff6ff', col:'#1e40af', libre:false},
+        {k:'escuris', tit:'🟢 Fijos Escurís (' + _cfgG.escuris.length + ')', bg:'#f0fdf4', col:'#166534', libre:true},
+        {k:'mixtos', tit:'🟡 Mixtos Bodión + Escurís (' + _cfgG.mixtos.length + ')', bg:'#fefce8', col:'#92400e', libre:false}
       ].forEach(function(g){
-        var cG = el('div'); cG.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:7px';
+        var cG = el('div'); cG.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px';
         cG.appendChild(el('strong','', g.tit));
 
-        var chips = el('div'); chips.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;margin:6px 0';
+        var chips = el('div'); chips.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:7px 0';
         _cfgG[g.k].forEach(function(nom, idx){
-          var sp = el('span',''); sp.style.cssText = 'background:'+g.bg+';color:'+g.col+';padding:2px 7px;border-radius:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px';
+          var sp = el('span',''); sp.style.cssText = 'background:'+g.bg+';color:'+g.col+';border:1px solid rgba(0,0,0,0.08);padding:3px 9px;border-radius:14px;font-weight:700;display:inline-flex;align-items:center;gap:5px';
           var bX = el('b','','×'); bX.style.cssText = 'cursor:pointer;color:#dc2626';
           bX.onclick = function(){ _cfgG[g.k].splice(idx,1); saveCfgGuardias(); renderApp(); };
           sp.append(el('span','',nom), bX); chips.appendChild(sp);
@@ -5248,13 +5264,13 @@ document.addEventListener('click', function(e){
 
         var rAdd = el('div'); rAdd.style.cssText = 'display:flex;gap:4px';
         if(g.libre){
-          var inp = el('input','inp-sm'); inp.placeholder = 'Nombre Escurís...'; inp.style.flex = '1';
+          var inp = el('input','inp-sm'); inp.placeholder = 'Añadir Escurís...'; inp.style.flex = '1';
           var bA = el('button','btn b2','+');
           bA.onclick = function(){ if(!inp.value.trim())return; _cfgG.escuris.push(inp.value.trim()); saveCfgGuardias(); renderApp(); };
           rAdd.append(inp, bA);
         } else {
           var sel = el('select','inp-sm'); sel.style.flex = '1';
-          sel.appendChild(new Option('+ Elegir de plantilla...', ''));
+          sel.appendChild(new Option('+ Añadir de plantilla...', ''));
           nombresPlantilla.forEach(function(n){
             if(_cfgG.bodion.indexOf(n) === -1 && _cfgG.mixtos.indexOf(n) === -1) sel.appendChild(new Option(n, n));
           });
@@ -5267,16 +5283,15 @@ document.addEventListener('click', function(e){
       boxTop.appendChild(panelG);
     }
     root.appendChild(boxTop);
-    // 2. Reparto Anual Compacto y Clicable
     var conteo = {};
     pst.semanas.forEach(function(s){
       if(s.guardia){ if(!conteo[s.guardia]) conteo[s.guardia]={b:0,e:0}; conteo[s.guardia].b++; }
       if(s.guardiaEscuris){ if(!conteo[s.guardiaEscuris]) conteo[s.guardiaEscuris]={b:0,e:0}; conteo[s.guardiaEscuris].e++; }
     });
-    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:8px;padding:7px 10px';
+    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px;padding:8px 12px;border-radius:10px;border:1px solid #e2e8f0';
     barEq.appendChild(el('strong','','⚖️ Reparto Anual:'));
     if(_guardiaFiltroNom){
-      var bCl = el('button','btn b4','✕ Todos'); bCl.style.cssText = 'padding:2px 7px;font-size:10.5px';
+      var bCl = el('button','btn b4','✕ Ver todos'); bCl.style.cssText = 'padding:2px 8px;font-size:11px;border-radius:12px';
       bCl.onclick = function(){ _guardiaFiltroNom = ''; renderApp(); };
       barEq.appendChild(bCl);
     }
@@ -5284,75 +5299,89 @@ document.addEventListener('click', function(e){
       var c = conteo[nom], tot = c.b + c.e, act = (_guardiaFiltroNom === nom);
       var det = (c.b && c.e) ? (' ('+c.b+'B+'+c.e+'E)') : (c.e ? ' (Esc)' : ' (Bod)');
       var sp = el('span','', nom + ': ' + tot + det);
-      sp.style.cssText = 'padding:2px 8px;border-radius:10px;font-weight:700;cursor:pointer;' +
-        (act ? 'background:#fde047;color:#0f172a;border:2px solid #ca8a04' : ((c.b && c.e) ? 'background:#fef3c7;color:#92400e' : (c.e ? 'background:#dcfce7;color:#166534' : 'background:#dbeafe;color:#1e40af')));
+      sp.style.cssText = 'padding:3px 10px;border-radius:14px;font-weight:700;cursor:pointer;transition:all 0.15s;' +
+        (act ? 'background:#facc15;color:#0f172a;box-shadow:0 0 0 2px #ca8a04' : ((c.b && c.e) ? 'background:#fef3c7;color:#92400e' : (c.e ? 'background:#dcfce7;color:#166534' : 'background:#dbeafe;color:#1e40af')));
       sp.onclick = function(){ _guardiaFiltroNom = act ? '' : nom; renderApp(); };
       barEq.appendChild(sp);
     });
     root.appendChild(barEq);
 
-    // 3. Tarjetas Compactas y Visuales (Semana y Fechas grandes + 2 líneas limpias)
     var listaBod = _cfgG.bodion.concat(_cfgG.mixtos);
     nombresPlantilla.forEach(function(n){ if(listaBod.indexOf(n) === -1) listaBod.push(n); });
     var listaEsc = _cfgG.escuris.concat(_cfgG.mixtos).concat(listaBod.filter(function(n){ return _cfgG.mixtos.indexOf(n) === -1; }));
 
-    var grid = el('div','grid');
-    grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(285px, 1fr))';
-    grid.style.gap = '7px';
+    var gridTrim = el('div');
+    gridTrim.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px';
+    var trimTitulos = ['❄️ 1er Trimestre (Ene – Mar)', '🌸 2º Trimestre (Abr – Jun)', '☀️ 3er Trimestre (Jul – Sep)', '🍂 4º Trimestre (Oct – Dic)'];
 
-    pst.semanas.forEach(function(s){
-      var card = el('div','card');
-      var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
-      var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
-      var chB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
+    for(var t = 0; t < 4; t++){
+      var cardT = el('div','box');
+      cardT.style.cssText = 'padding:0;margin-bottom:0;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 3px 10px rgba(15,23,42,0.06)';
 
-      var pE = s.guardiaEscuris ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardiaEscuris); }) : null;
-      var estE = pE ? estadoPersonaEnSemana(pE, s) : {tipo:'OK'};
-      var chE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
-      var dup = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
+      var headT = el('div');
+      headT.style.cssText = 'background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;padding:8px 12px;font-weight:800;font-size:13px;display:flex;justify-content:space-between;align-items:center';
+      headT.innerHTML = '<span>' + trimTitulos[t] + '</span><span style="font-size:11px;opacity:0.8">S' + (t*13+1) + ' – S' + ((t+1)*13) + '</span>';
+      cardT.appendChild(headT);
 
-      var mB = (_guardiaFiltroNom && s.guardia === _guardiaFiltroNom);
-      var mE = (_guardiaFiltroNom && s.guardiaEscuris === _guardiaFiltroNom);
-      var hayM = mB || mE, hayAl = chB || chE || dup;
+      var subH = el('div');
+      subH.style.cssText = 'display:grid;grid-template-columns:108px 1fr 1fr;gap:6px;padding:5px 10px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:800;color:#475569';
+      subH.innerHTML = '<span>SEMANA</span><span style="color:#1e40af">🔵 BODIÓN</span><span style="color:#166534">🟢 ESCURÍS</span>';
+      cardT.appendChild(subH);
 
-      card.style.cssText = 'padding:7px 9px;gap:4px;background:' + (hayAl ? '#fef2f2' : (hayM ? '#fefce8' : '#fff')) +
-        ';border:' + (hayM ? '2px solid #eab308' : ('1px solid ' + (hayAl ? '#dc2626' : '#cbd5e1'))) +
-        ';border-left:5px solid ' + (hayAl ? '#dc2626' : (hayM ? '#ca8a04' : '#0f172a')) +
-        (_guardiaFiltroNom && !hayM ? ';opacity:0.35' : '');
+      for(var idx = t * 13; idx < (t + 1) * 13; idx++){
+        var s = pst.semanas[idx];
+        if(!s) continue;
 
-      var hd = el('div','row');
-      var avT = dup ? '⚠️ Misma persona' : (chB ? '⚠️ '+estB.txt : (chE ? '⚠️ '+estE.txt : ''));
-      hd.innerHTML = '<span style="font-size:13.5px;font-weight:900;color:#0f172a">S' + s.num + ' · <span style="color:#0284c7">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</span></span>' +
-                     (avT ? '<span style="color:#dc2626;font-weight:800;font-size:10.5px">'+avT+'</span>' : '');
-      card.appendChild(hd);
+        var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
+        var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
+        var chB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
 
-      var rB = el('div','row');
-      var sB = el('select','inp-sm');
-      sB.style.cssText = 'flex:1;max-width:195px;padding:3px 5px;font-weight:700;font-size:12px;background:' + (mB ? '#fde047;color:#0f172a' : '#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a');
-      sB.appendChild(new Option('— Sin guardia —', ''));
-      listaBod.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
-      if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option(s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
-      sB.onchange = function(){ pushUndoT(); s.guardia = this.value; guardarTurnosNube(); renderApp(); };
-      rB.append(el('span','','🔵 Bodión'), sB);
+        var pE = s.guardiaEscuris ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardiaEscuris); }) : null;
+        var estE = pE ? estadoPersonaEnSemana(pE, s) : {tipo:'OK'};
+        var chE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
+        var dup = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
 
-      var rE = el('div','row');
-      var sE = el('select','inp-sm');
-      sE.style.cssText = 'flex:1;max-width:195px;padding:3px 5px;font-weight:700;font-size:12px;background:' + (mE ? '#fde047;color:#0f172a' : '#f0fdf4;border:1px solid #bbf7d0;color:#166534');
-      sE.appendChild(new Option('— Sin guardia —', ''));
-      listaEsc.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
-      if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option(s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
-      sE.onchange = function(){ pushUndoT(); s.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); };
-      rE.append(el('span','','🟢 Escurís'), sE);
+        var mB = (_guardiaFiltroNom && s.guardia === _guardiaFiltroNom);
+        var mE = (_guardiaFiltroNom && s.guardiaEscuris === _guardiaFiltroNom);
+        var hayM = mB || mE, hayAl = chB || chE || dup;
 
-      card.append(rB, rE);
-      grid.appendChild(card);
-    });
-    root.appendChild(grid);
+        var fila = el('div');
+        fila.style.cssText = 'display:grid;grid-template-columns:108px 1fr 1fr;gap:6px;align-items:center;padding:5px 10px;border-bottom:1px solid #f1f5f9;transition:opacity 0.15s;' +
+          (hayAl ? 'background:#fef2f2;' : (hayM ? 'background:#fef9c3;' : (idx % 2 === 1 ? 'background:#fafbfc;' : 'background:#fff;'))) +
+          (_guardiaFiltroNom && !hayM ? 'opacity:0.32;' : '');
+
+        var colSem = el('div');
+        colSem.style.cssText = 'line-height:1.15;white-space:nowrap';
+        colSem.innerHTML = '<div style="font-size:13px;font-weight:900;color:#0f172a">S' + s.num + (hayAl ? ' ⚠️' : '') + '</div>' +
+                           '<div style="font-size:10.5px;font-weight:600;color:#64748b">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</div>';
+
+        var sB = el('select','inp-sm');
+        sB.style.cssText = 'width:100%;border:none;border-radius:12px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;' +
+          (mB ? 'background:#facc15;color:#0f172a;' : (chB ? 'background:#fecaca;color:#991b1b;' : 'background:#eff6ff;color:#1e40af;'));
+        sB.appendChild(new Option('—', ''));
+        listaBod.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
+        if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option(s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
+        sB.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardia = this.value; guardarTurnosNube(); renderApp(); }; }(s);
+
+        var sE = el('select','inp-sm');
+        sE.style.cssText = 'width:100%;border:none;border-radius:12px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;' +
+          (mE ? 'background:#facc15;color:#0f172a;' : ((chE||dup) ? 'background:#fecaca;color:#991b1b;' : 'background:#f0fdf4;color:#166534;'));
+        sE.appendChild(new Option('—', ''));
+        listaEsc.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
+        if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option(s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
+        sE.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); }; }(s);
+
+        fila.append(colSem, sB, sE);
+        cardT.appendChild(fila);
+      }
+      gridTrim.appendChild(cardT);
+    }
+    root.appendChild(gridTrim);
   };
 
-  var _homeGuardiaUnico = renderHome;
+  var _homeGuardiaEstetico = renderHome;
   renderHome = function(root){
-    _homeGuardiaUnico(root);
+    _homeGuardiaEstetico(root);
     var hoyIso = new Date().toISOString().slice(0,10);
     var semH = pst.semanas.find(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; }) || pst.semanas[0];
     if(!semH) return;
@@ -5372,3 +5401,4 @@ document.addEventListener('click', function(e){
 </script>
 </body>
 </html>
+
