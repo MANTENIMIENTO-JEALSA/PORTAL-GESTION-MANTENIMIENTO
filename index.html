@@ -697,7 +697,37 @@ function renderTurnos(root){
       var sC=el('select','inp-sm'); Object.keys(CICLOS_DEF).forEach(function(k){sC.appendChild(new Option(CICLOS_DEF[k].lbl,k));});
       var bAp=el('button','btn b2','⚡ Aplicar Ciclo');
       bAp.onclick=function(){var i1=+sI.value,i2=+sF.value,seq=CICLOS_DEF[sC.value].seq;if(i1>i2)return msg('Revisa semanas');pushUndoT();for(var i=i1;i<=i2;i++)pst.semanas[i].asig[sP.value]=seq[(i-i1)%seq.length];guardarTurnosNube();renderApp();};
-      bx.append(sP,sI,sF,sC,bAp); root.appendChild(bx);
+            bx.append(sP,sI,sF,sC,bAp); root.appendChild(bx);
+
+      var bxClon=el('div','box row');
+      bxClon.style.borderLeft='5px solid #0284c7';
+      var sOrig=el('select','inp-sm'), sDest=el('select','inp-sm');
+      pst.personal.forEach(function(p){
+        if(!esExtP(p)){
+          sOrig.appendChild(new Option('Copiar de: '+p.n+' ['+p.taller+']',p.id));
+          sDest.appendChild(new Option('Aplicar a: '+p.n+' ['+p.taller+']',p.id));
+        }
+      });
+      var sI2=el('select','inp-sm'), sF2=el('select','inp-sm');
+      pst.semanas.forEach(function(s,i){
+        sI2.appendChild(new Option('Desde S'+s.num,i));
+        var o=new Option('Hasta S'+s.num,i); if(i===51)o.selected=true; sF2.appendChild(o);
+      });
+      var bClon=el('button','btn b8','📋 Clonar Cuadrante');
+      bClon.onclick=function(){
+        if(sOrig.value===sDest.value) return msg('Elige dos operarios distintos');
+        var i1=+sI2.value, i2=+sF2.value;
+        if(i1>i2) return msg('Revisa el rango de semanas');
+        var pO=pst.personal.find(function(x){return x.id===sOrig.value;}), pD=pst.personal.find(function(x){return x.id===sDest.value;});
+        if(!confirm('¿Copiar el cuadrante de '+(pO?pO.n:'')+' a '+(pD?pD.n:'')+' desde S'+(i1+1)+' hasta S'+(i2+1)+'?')) return;
+        pushUndoT();
+        for(var i=i1;i<=i2;i++) pst.semanas[i].asig[sDest.value]=pst.semanas[i].asig[sOrig.value]||'';
+        guardarTurnosNube(); renderApp();
+        msg('✅ Cuadrante copiado de '+(pO?pO.n:'')+' a '+(pD?pD.n:''),true);
+      };
+      bxClon.append(el('strong','','📋 Clonar Pareja:'),sOrig,sDest,sI2,sF2,bClon);
+      root.appendChild(bxClon);
+
     } else if(subVistaTurnos==='FEST'){
       var iF=el('input','inp-sm');iF.type='date';iF.value='2027-01-01'; var iN=el('input','inp-sm');iN.placeholder='Nombre festivo...';
       var bA=el('button','btn b2','+ Añadir'); bA.onclick=function(){if(iF.value&&iN.value.trim()){pushUndoT();pst.festivos.push({f:iF.value,n:iN.value.trim()});guardarTurnosNube();renderApp();}};
