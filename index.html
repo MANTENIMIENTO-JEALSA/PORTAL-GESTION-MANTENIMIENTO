@@ -5231,7 +5231,7 @@ document.addEventListener('click', function(e){
   renderTurnos = function(root){
     _renderDualGuardias(root);
 
-    // 1. En vista SEMANAL: quitar inputs sueltos y poner barra visual limpia de Guardia de Finde
+    // 1. Vista SEMANAL: ocultar caja de texto suelta y mostrar franja visual limpia
     if(subVistaTurnos === 'SEMANAL'){
       var sem = pst.semanas[semSelIdx] || pst.semanas[0];
       var iG = root.querySelector('input[placeholder*="Guardia"]');
@@ -5241,15 +5241,15 @@ document.addEventListener('click', function(e){
       if(navS && !document.getElementById('bannerGuardiaSemanal')){
         var barG = el('div','box no-p');
         barG.id = 'bannerGuardiaSemanal';
-        barG.style.cssText = 'background:linear-gradient(90deg,#f8fafc,#eff6ff);border:1px solid #cbd5e1;border-left:5px solid #1e3a8a;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
+        barG.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #0284c7;padding:7px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
 
-        var izqG = el('div'); izqG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px';
-        izqG.innerHTML = '<strong style="color:#0f172a">🚨 GUARDIA FIN DE SEMANA:</strong>' +
-          '<span style="background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;padding:3px 10px;border-radius:14px;font-weight:800">🔵 Bodión: ' + (sem.guardia || 'Sin asignar') + '</span>' +
-          '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:3px 10px;border-radius:14px;font-weight:800">🟢 Escurís: ' + (sem.guardiaEscuris || 'Sin asignar') + '</span>';
+        var izqG = el('div'); izqG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px';
+        izqG.innerHTML = '<strong style="color:#0f172a">🚨 Guardia Finde:</strong>' +
+          '<span style="background:#dbeafe;color:#1e40af;padding:3px 10px;border-radius:12px;font-weight:800">🔵 Bodión: ' + (sem.guardia || 'Sin asignar') + '</span>' +
+          '<span style="background:#dcfce7;color:#166534;padding:3px 10px;border-radius:12px;font-weight:800">🟢 Escurís: ' + (sem.guardiaEscuris || 'Sin asignar') + '</span>';
 
-        var bIrG = el('button','btn b8','✏️ Gestionar Guardias');
-        bIrG.style.cssText = 'padding:4px 9px;font-size:11px';
+        var bIrG = el('button','btn b5','✏️ Cambiar');
+        bIrG.style.cssText = 'padding:3px 8px;font-size:11px';
         bIrG.onclick = function(){ subVistaTurnos = 'GUARDIAS'; renderApp(); };
 
         barG.append(izqG, bIrG);
@@ -5260,18 +5260,18 @@ document.addEventListener('click', function(e){
 
     if(subVistaTurnos !== 'GUARDIAS') return;
 
-    // Conservar las 3 barras superiores (Talleres, Próximas Ausencias y Pestañas) sin borrarlas
+    // Mantener intactas las pestañas superiores (.tabs)
     var tabsEl = root.querySelector('.tabs');
     while(tabsEl && tabsEl.nextSibling) root.removeChild(tabsEl.nextSibling);
 
     var propBod = pst.personal.filter(function(p){ return p.tipo !== 'EXT' && p.taller !== 'Externos' && !esApoyoP(p); });
 
-    // Panel superior de configuración de Escurís y Generador
+    // Panel superior compacto de Escurís y Generador de Rueda
     var boxCfgG = el('div','box no-p');
-    boxCfgG.style.cssText = 'border-left:5px solid #0f172a;background:#fff;margin-bottom:10px';
+    boxCfgG.style.cssText = 'border-left:5px solid #0284c7;background:#f8fafc;margin-bottom:10px';
 
     var rE1 = el('div','row');
-    rE1.appendChild(el('strong','','🟢 Técnicos Exclusivos Escurís (Independientes de Bodión):'));
+    rE1.appendChild(el('strong','','🟢 Personal Exclusivo Escurís (Solo para guardias, no afecta al resto):'));
     var rAddE = el('div'); rAddE.style.cssText = 'display:flex;gap:4px';
     var iNewE = el('input','inp-sm'); iNewE.placeholder = 'Nuevo en Escurís...'; iNewE.style.width = '145px';
     var bAddE = el('button','btn b2','+ Añadir');
@@ -5284,10 +5284,10 @@ document.addEventListener('click', function(e){
 
     var pChipsE = el('div'); pChipsE.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 8px';
     _persEscuris.forEach(function(pe, idx){
-      var sp = el('span',''); sp.style.cssText = 'background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px';
+      var sp = el('span',''); sp.style.cssText = 'background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px';
       var bX = el('b','','×'); bX.style.cssText = 'cursor:pointer;color:#dc2626';
       bX.onclick = function(){ if(confirm('¿Quitar a '+pe.nom+'?')){ _persEscuris.splice(idx,1); saveCfgGuardias(); renderApp(); } };
-      sp.append(el('span','', '🏭 ' + pe.nom), bX); pChipsE.appendChild(sp);
+      sp.append(el('span','', '🟢 ' + pe.nom), bX); pChipsE.appendChild(sp);
     });
     boxCfgG.appendChild(pChipsE);
 
@@ -5295,9 +5295,9 @@ document.addEventListener('click', function(e){
     var sIniR = el('select','inp-sm');
     pst.semanas.forEach(function(s, i){ sIniR.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')', i)); });
 
-    var bGenOfi = el('button','btn b1','⚡ Generar 52 Semanas (Bodión + Escurís)');
+    var bGenOfi = el('button','btn b2','⚡ Rellenar 52 Semanas Completas');
     bGenOfi.onclick = function(){
-      if(!confirm('¿Rellenar las 52 semanas completas (1 Bodión + 1 Escurís por semana) con reparto equitativo?')) return;
+      if(!confirm('¿Rellenar las 52 semanas completas (1 Bodión + 1 Escurís cada semana) con reparto equitativo?')) return;
       pushUndoT();
       var b1 = resolverNombreBod('SANTIAGO','Santiago Sampedro'), b2 = resolverNombreBod('JCARLOS','J. Carlos'), b3 = resolverNombreBod('JVENTURA','J. Ventura'), b4 = resolverNombreBod('SUSO','Jesus M. (Suso)'), b5 = resolverNombreBod('ROBERTO','Roberto Alcalde');
       var m1 = resolverNombreBod('INSUA','Daniel Insua'), m2 = resolverNombreBod('DIESTE','Ramón Dieste'), m3 = resolverNombreBod('VIDAL','Miguel Vidal');
@@ -5311,30 +5311,30 @@ document.addEventListener('click', function(e){
         pst.semanas[i].guardiaEscuris = cicloEsc[k];
       }
       guardarTurnosNube(); renderApp();
-      msg('✅ 52 semanas generadas al 100%', true);
+      msg('✅ 52 semanas rellenadas al 100%', true);
     };
 
     var bWa = el('button','btn b8','📲 Copiar Guardias WhatsApp');
     bWa.onclick = function(){
       var txt = '*🚨 CUADRANTE GUARDIAS 2027 · BODIÓN Y ESCURÍS*\n━━━━━━━━━━━━━━━━━━━━\n' + pst.semanas.map(function(s){
-        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + '→' + fmtES(s.fin).slice(0,5) + '): 🔵 *' + (s.guardia || '-') + '* | 🟢 *' + (s.guardiaEscuris || '-') + '*';
+        return '• *S' + s.num + '* (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '): 🔵 *' + (s.guardia || '-') + '* | 🟢 *' + (s.guardiaEscuris || '-') + '*';
       }).join('\n');
       if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ msg('Cuadrante copiado para WhatsApp', true); });
     };
     rBot.append(sIniR, bGenOfi, bWa);
     boxCfgG.appendChild(rBot);
     root.appendChild(boxCfgG);
-    // Barra de Reparto Anual CLICABLE para resaltar semanas de un técnico
+    // Barra de Reparto Anual CLICABLE (pincha un nombre para iluminar sus tarjetas)
     var conteo = {};
     pst.semanas.forEach(function(s){
       if(s.guardia){ if(!conteo[s.guardia]) conteo[s.guardia]={b:0,e:0}; conteo[s.guardia].b++; }
       if(s.guardiaEscuris){ if(!conteo[s.guardiaEscuris]) conteo[s.guardiaEscuris]={b:0,e:0}; conteo[s.guardiaEscuris].e++; }
     });
-    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px;padding:8px 10px;border-left:5px solid #eab308';
-    barEq.appendChild(el('strong','','⚖️ Reparto Anual (Pulsa un nombre para resaltar sus semanas):'));
+    var barEq = el('div','box'); barEq.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:11.5px;margin-bottom:10px';
+    barEq.appendChild(el('strong','','⚖️ Reparto Anual (Pincha un nombre para resaltarlo):'));
 
     if(_guardiaResaltada){
-      var bClear = el('button','btn b4','✕ Quitar filtro (' + _guardiaResaltada + ')');
+      var bClear = el('button','btn b4','✕ Ver todos');
       bClear.style.cssText = 'padding:2px 8px;font-size:11px';
       bClear.onclick = function(){ _guardiaResaltada = ''; renderApp(); };
       barEq.appendChild(bClear);
@@ -5344,84 +5344,71 @@ document.addEventListener('click', function(e){
       var c = conteo[nom], tot = c.b + c.e;
       var esMixto = (c.b > 0 && c.e > 0), esSoloEsc = (c.e > 0 && c.b === 0);
       var activo = (_guardiaResaltada === nom);
-      var bg = activo ? '#fde047;color:#0f172a;border:2px solid #ca8a04;transform:scale(1.04)' :
+      var bg = activo ? '#fde047;color:#0f172a;border:2px solid #ca8a04' :
                (esMixto ? '#fef3c7;color:#92400e;border:1px solid #fcd34d' : (esSoloEsc ? '#dcfce7;color:#166534;border:1px solid #86efac' : '#dbeafe;color:#1e40af;border:1px solid #93c5fd'));
-      var det = esMixto ? (' ('+c.b+'B+'+c.e+'E)') : (esSoloEsc ? ' (Esc)' : ' (Bod)');
-      var sp = el('span','', nom + ': ' + tot + det);
-      sp.style.cssText = 'background:'+bg+';padding:3px 9px;border-radius:12px;font-weight:800;cursor:pointer;transition:all 0.15s';
+      var det = esMixto ? (' ('+c.b+'B + '+c.e+'E)') : (esSoloEsc ? ' (Escurís)' : ' (Bodión)');
+      var sp = el('span','', nom + ': ' + tot + ' sem.' + det);
+      sp.style.cssText = 'background:'+bg+';padding:3px 9px;border-radius:12px;font-weight:800;cursor:pointer';
       sp.onclick = function(){ _guardiaResaltada = activo ? '' : nom; renderApp(); };
       barEq.appendChild(sp);
     });
     root.appendChild(barEq);
 
-    // Tablas por Trimestre con fechas completas (dd/mm → dd/mm) y resaltado instantáneo
+    // Diseño clásico de Tarjetas por Semana (con fechas completas y resaltado)
     var listaBodOpciones = propBod.map(function(p){ return p.n; });
     var listaEscOpciones = _persEscuris.map(function(x){ return x.nom; }).concat(listaBodOpciones);
 
-    var gridTrim = el('div');
-    gridTrim.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:10px';
+    var grid = el('div','grid');
+    pst.semanas.forEach(function(s){
+      var card = el('div','fila-tec');
+      var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
+      var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
+      var chB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
 
-    for(var t = 0; t < 4; t++){
-      var boxT = el('div','box');
-      boxT.style.cssText = 'padding:8px;margin-bottom:0;border-top:4px solid #0f172a';
-      boxT.innerHTML = '<div style="font-weight:800;font-size:12.5px;margin-bottom:6px;color:#0f172a">📆 TRIMESTRE ' + (t+1) + ' (S' + (t*13+1) + ' → S' + ((t+1)*13) + ')</div>';
+      var pE = s.guardiaEscuris ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardiaEscuris); }) : null;
+      var estE = pE ? estadoPersonaEnSemana(pE, s) : {tipo:'OK'};
+      var chE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
+      var dup = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
 
-      var tbl = el('table','mat-t');
-      tbl.style.fontSize = '11.5px';
-      tbl.innerHTML = '<thead><tr><th style="width:130px;background:#1e293b">Semana y Fechas</th><th style="background:#0369a1">🔵 Bodión</th><th style="background:#0f766e">🟢 Escurís</th></tr></thead>';
-      var tb = el('tbody');
+      var matchB = (_guardiaResaltada && s.guardia === _guardiaResaltada);
+      var matchE = (_guardiaResaltada && s.guardiaEscuris === _guardiaResaltada);
+      var hayMatch = matchB || matchE;
+      var hayAlerta = chB || chE || dup;
 
-      for(var idx = t * 13; idx < (t + 1) * 13; idx++){
-        var s = pst.semanas[idx];
-        if(!s) continue;
-        var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
-        var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
-        var chB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
+      card.style.cssText = 'flex-direction:column;align-items:stretch;gap:6px;background:' +
+        (hayAlerta ? '#fee2e2' : (hayMatch ? '#fef9c3' : '#fff')) +
+        ';border:' + (hayMatch ? '2px solid #eab308' : ('1px solid ' + (hayAlerta ? '#dc2626' : '#cbd5e1'))) +
+        ';border-left:5px solid ' + (hayAlerta ? '#dc2626' : (hayMatch ? '#ca8a04' : '#0284c7')) +
+        (_guardiaResaltada && !hayMatch ? ';opacity:0.42' : '');
 
-        var pE = s.guardiaEscuris ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardiaEscuris); }) : null;
-        var estE = pE ? estadoPersonaEnSemana(pE, s) : {tipo:'OK'};
-        var chE = (estE.tipo === 'BAJA' || estE.tipo === 'V' || estE.tipo === 'L');
-        var dup = (s.guardia && s.guardiaEscuris && normTxt(s.guardia) === normTxt(s.guardiaEscuris));
+      var hd = el('div','row');
+      var avTxt = dup ? ' ⚠️ Misma persona' : (chB ? ' ⚠️ Bodión: '+estB.txt : (chE ? ' ⚠️ Escurís: '+estE.txt : ''));
+      hd.innerHTML = '<span><b>S' + s.num + '</b> · <span style="color:#475569">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</span></span>' +
+                     (avTxt ? '<span style="color:#dc2626;font-weight:800;font-size:11px">' + avTxt + '</span>' : '');
+      card.appendChild(hd);
 
-        var matchB = (_guardiaResaltada && s.guardia === _guardiaResaltada);
-        var matchE = (_guardiaResaltada && s.guardiaEscuris === _guardiaResaltada);
-        var hayMatch = matchB || matchE;
+      var rB = el('div','row');
+      var sB = el('select','inp-sm');
+      sB.style.cssText = 'min-width:165px;font-weight:700;background:' + (matchB ? '#fde047;border:1px solid #ca8a04' : '#eff6ff;border:1px solid #93c5fd;color:#1e40af');
+      sB.appendChild(new Option('— Sin guardia Bodión —', ''));
+      listaBodOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
+      if(s.guardia && listaBodOpciones.indexOf(s.guardia)===-1){ var oEx=new Option(s.guardia,s.guardia); oEx.selected=true; sB.appendChild(oEx); }
+      sB.onchange = function(){ pushUndoT(); s.guardia = this.value; guardarTurnosNube(); renderApp(); };
+      rB.append(el('span','','🔵 Bodión:'), sB);
 
-        var tr = el('tr');
-        if(chB || chE || dup) tr.style.background = '#fee2e2';
-        else if(hayMatch) tr.style.cssText = 'background:#fef08a;outline:2px solid #ca8a04';
-        else if(_guardiaResaltada) tr.style.opacity = '0.45';
+      var rE = el('div','row');
+      var sE = el('select','inp-sm');
+      sE.style.cssText = 'min-width:165px;font-weight:700;background:' + (matchE ? '#fde047;border:1px solid #ca8a04' : '#f0fdf4;border:1px solid #86efac;color:#166534');
+      sE.appendChild(new Option('— Sin guardia Escurís —', ''));
+      listaEscOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
+      if(s.guardiaEscuris && listaEscOpciones.indexOf(s.guardiaEscuris)===-1){ var oEx2=new Option(s.guardiaEscuris,s.guardiaEscuris); oEx2.selected=true; sE.appendChild(oEx2); }
+      sE.onchange = function(){ pushUndoT(); s.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); };
+      rE.append(el('span','','🟢 Escurís:'), sE);
 
-        var tdS = el('td');
-        tdS.style.cssText = 'text-align:left;font-weight:700;white-space:nowrap;background:' + (hayMatch ? '#fde047' : '#f8fafc') + ';padding:4px 6px';
-        tdS.innerHTML = '<b>S' + s.num + '</b> · <span style="color:#475569;font-size:11px">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</span>' + ((chB||chE||dup)?' ⚠️':'');
-
-        var tdB = el('td'); tdB.style.padding = '2px 4px';
-        var sB = el('select','inp-sm');
-        sB.style.cssText = 'width:100%;border:none;border-radius:4px;background:' + (matchB ? '#facc15;color:#0f172a;font-weight:900' : (chB ? '#fecaca;color:#991b1b' : '#f0f9ff;color:#0369a1;font-weight:700')) + ';padding:3px';
-        sB.appendChild(new Option('— Vacío —', ''));
-        listaBodOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
-        if(s.guardia && listaBodOpciones.indexOf(s.guardia)===-1){ var oEx=new Option(s.guardia,s.guardia); oEx.selected=true; sB.appendChild(oEx); }
-        sB.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardia = this.value; guardarTurnosNube(); renderApp(); }; }(s);
-        tdB.appendChild(sB);
-
-        var tdE = el('td'); tdE.style.padding = '2px 4px';
-        var sE = el('select','inp-sm');
-        sE.style.cssText = 'width:100%;border:none;border-radius:4px;background:' + (matchE ? '#facc15;color:#0f172a;font-weight:900' : ((chE||dup) ? '#fecaca;color:#991b1b' : '#f0fdfa;color:#0f766e;font-weight:700')) + ';padding:3px';
-        sE.appendChild(new Option('— Vacío —', ''));
-        listaEscOpciones.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
-        if(s.guardiaEscuris && listaEscOpciones.indexOf(s.guardiaEscuris)===-1){ var oEx2=new Option(s.guardiaEscuris,s.guardiaEscuris); oEx2.selected=true; sE.appendChild(oEx2); }
-        sE.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); }; }(s);
-        tdE.appendChild(sE);
-
-        tr.append(tdS, tdB, tdE);
-        tb.appendChild(tr);
-      }
-      tbl.appendChild(tb);
-      boxT.appendChild(tbl);
-      gridTrim.appendChild(boxT);
-    }
-    root.appendChild(gridTrim);
+      card.append(rB, rE);
+      grid.appendChild(card);
+    });
+    root.appendChild(grid);
   };
 
   var _homeConDobleGuardia = renderHome;
@@ -5435,17 +5422,15 @@ document.addEventListener('click', function(e){
     if(pHoy && !document.getElementById('bannerGuardiasHoy')){
       var bG = el('div'); bG.id = 'bannerGuardiasHoy';
       bG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px';
-      bG.innerHTML = '<span style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;padding:4px 11px;border-radius:14px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
-        '<span style="background:#ccfbf1;color:#0f766e;border:1px solid #5eead4;padding:4px 11px;border-radius:14px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
+      bG.innerHTML = '<span style="background:#dbeafe;color:#1e40af;padding:4px 11px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
+        '<span style="background:#dcfce7;color:#166534;padding:4px 11px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
       pHoy.insertBefore(bG, pHoy.children[1] || null);
     }
   };
 
   if(_nubeLista) renderApp();
 })();
-
 </script>
 </body>
 </html>
-
 
