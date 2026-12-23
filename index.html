@@ -188,6 +188,8 @@ function registrarMovimiento(mod, txt){
 }
 
 function sincronizarTodo(avisar){
+if(!avisar && window._pausarSyncMatriz && Date.now() < window._pausarSyncMatriz) return;
+
   Promise.all([
     fetch(DB_BASE+"turnos2027.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
     fetch(DB_BASE+"usuarios_bodion.json?t="+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
@@ -900,7 +902,24 @@ function renderTurnos(root){
         else if(dLab>0){var tA=aSem[0].tipo,colB=tA==='V'?'#16a34a':'#0284c7';td.style.background=tA==='V'?'#dcfce7':'#e0f2fe';td.style.border='1.5px dashed '+colB;td.innerHTML='<b>'+turnoReal+'</b> <span style="background:'+colB+';color:#fff;border-radius:3px;padding:0 3px;font-size:9px;font-weight:800">'+dLab+tA+'</span>';}
         else{td.textContent=turnoReal;td.style.background=coloresMatriz[turnoReal.split(' ')[0]]||'#fff';}
         td.style.cursor='pointer';
-        td.onclick=function(){pushUndoT();var ord=['M','T','N','N (D-V)','N (L-S)','JP',''];s.asig[p.id]=ord[(ord.indexOf(s.asig[p.id]||'')+1)%ord.length];guardarTurnosNube();renderApp();};
+      td.onclick = function(){
+  if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Sin permiso para editar'); return; }
+  var ord = ['M','T','N','N (D-V)','N (L-S)','JP',''];
+  var act = s.asig[p.id] || '';
+  var nxt = ord[(ord.indexOf(act) + 1) % ord.length];
+  s.asig[p.id] = nxt;
+  td.textContent = nxt;
+  td.style.background = coloresMatriz[nxt.split(' ')[0]] || '#fff';
+  window._pausarSyncMatriz = Date.now() + 8000;
+  clearTimeout(window._tSaveMatrizDirecto);
+  window._tSaveMatrizDirecto = setTimeout(function(){
+    var j = JSON.stringify(pst);
+    _lastTurnosStr = j;
+    fetch(DB_BASE + "turnos2027.json", {method:'PUT', body:j})
+      .then(function(r){ if(r.ok) msg('☁️ Cambios de matriz guardados', true); });
+  }, 1200);
+};
+
         tr.appendChild(td);
       });
       tb.appendChild(tr);
