@@ -5309,29 +5309,30 @@ document.addEventListener('click', function(e){
     var listaBod = _cfgG.bodion.concat(_cfgG.mixtos);
     nombresPlantilla.forEach(function(n){ if(listaBod.indexOf(n) === -1) listaBod.push(n); });
     var listaEsc = _cfgG.escuris.concat(_cfgG.mixtos).concat(listaBod.filter(function(n){ return _cfgG.mixtos.indexOf(n) === -1; }));
+    var gridMes = el('div');
+    gridMes.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(315px,1fr));gap:12px';
+    var mesesNombres = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-    var gridTrim = el('div');
-    gridTrim.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px';
-    var trimTitulos = ['❄️ 1er Trimestre (Ene – Mar)', '🌸 2º Trimestre (Abr – Jun)', '☀️ 3er Trimestre (Jul – Sep)', '🍂 4º Trimestre (Oct – Dic)'];
+    for(var m = 0; m < 12; m++){
+      var msStr = String(m + 1).padStart(2, '0');
+      var semsMes = pst.semanas.filter(function(s){ return s.ini.slice(5, 7) === msStr; });
+      if(!semsMes.length) continue;
 
-    for(var t = 0; t < 4; t++){
-      var cardT = el('div','box');
-      cardT.style.cssText = 'padding:0;margin-bottom:0;border-radius:12px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 3px 10px rgba(15,23,42,0.06)';
+      var cardM = el('div','box');
+      cardM.style.cssText = 'padding:0;margin-bottom:0;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,0.04)';
 
-      var headT = el('div');
-      headT.style.cssText = 'background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;padding:8px 12px;font-weight:800;font-size:13px;display:flex;justify-content:space-between;align-items:center';
-      headT.innerHTML = '<span>' + trimTitulos[t] + '</span><span style="font-size:11px;opacity:0.8">S' + (t*13+1) + ' – S' + ((t+1)*13) + '</span>';
-      cardT.appendChild(headT);
+      var headM = el('div');
+      headM.style.cssText = 'background:#f8fafc;border-bottom:1px solid #e2e8f0;padding:8px 12px;display:flex;justify-content:space-between;align-items:center';
+      headM.innerHTML = '<span style="font-weight:800;font-size:13.5px;color:#0f172a">🗓️ ' + mesesNombres[m] + ' 2027</span>' +
+                        '<span style="font-size:11px;font-weight:700;color:#64748b;background:#e2e8f0;padding:2px 8px;border-radius:10px">' + semsMes.length + ' sem.</span>';
+      cardM.appendChild(headM);
 
       var subH = el('div');
-      subH.style.cssText = 'display:grid;grid-template-columns:108px 1fr 1fr;gap:6px;padding:5px 10px;background:#f1f5f9;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:800;color:#475569';
-      subH.innerHTML = '<span>SEMANA</span><span style="color:#1e40af">🔵 BODIÓN</span><span style="color:#166534">🟢 ESCURÍS</span>';
-      cardT.appendChild(subH);
+      subH.style.cssText = 'display:grid;grid-template-columns:96px 1fr 1fr;gap:6px;padding:4px 10px;background:#ffffff;border-bottom:1px solid #f1f5f9;font-size:10px;font-weight:800;letter-spacing:0.4px;color:#94a3b8';
+      subH.innerHTML = '<span>SEMANA</span><span style="color:#3b82f6">● BODIÓN</span><span style="color:#10b981">● ESCURÍS</span>';
+      cardM.appendChild(subH);
 
-      for(var idx = t * 13; idx < (t + 1) * 13; idx++){
-        var s = pst.semanas[idx];
-        if(!s) continue;
-
+      semsMes.forEach(function(s, idxM){
         var pB = s.guardia ? pst.personal.find(function(x){ return normTxt(x.n) === normTxt(s.guardia); }) : null;
         var estB = pB ? estadoPersonaEnSemana(pB, s) : {tipo:'OK'};
         var chB = (estB.tipo === 'BAJA' || estB.tipo === 'V' || estB.tipo === 'L');
@@ -5346,37 +5347,36 @@ document.addEventListener('click', function(e){
         var hayM = mB || mE, hayAl = chB || chE || dup;
 
         var fila = el('div');
-        fila.style.cssText = 'display:grid;grid-template-columns:108px 1fr 1fr;gap:6px;align-items:center;padding:5px 10px;border-bottom:1px solid #f1f5f9;transition:opacity 0.15s;' +
-          (hayAl ? 'background:#fef2f2;' : (hayM ? 'background:#fef9c3;' : (idx % 2 === 1 ? 'background:#fafbfc;' : 'background:#fff;'))) +
-          (_guardiaFiltroNom && !hayM ? 'opacity:0.32;' : '');
+        fila.style.cssText = 'display:grid;grid-template-columns:96px 1fr 1fr;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid #f8fafc;transition:all 0.15s;' +
+          (hayAl ? 'background:#fef2f2;' : (hayM ? 'background:#fefce8;' : '#fff;')) +
+          (_guardiaFiltroNom && !hayM ? 'opacity:0.3;' : '');
 
         var colSem = el('div');
-        colSem.style.cssText = 'line-height:1.15;white-space:nowrap';
-        colSem.innerHTML = '<div style="font-size:13px;font-weight:900;color:#0f172a">S' + s.num + (hayAl ? ' ⚠️' : '') + '</div>' +
-                           '<div style="font-size:10.5px;font-weight:600;color:#64748b">' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + '</div>';
-
+        colSem.style.cssText = 'line-height:1.2;white-space:nowrap';
+        colSem.innerHTML = '<div style="font-size:12.5px;font-weight:800;color:#1e293b">S' + s.num + (hayAl ? ' ⚠️' : '') + '</div>' +
+                           '<div style="font-size:10.5px;font-weight:500;color:#64748b">' + fmtES(s.ini).slice(0,5) + ' – ' + fmtES(s.fin).slice(0,5) + '</div>';
         var sB = el('select','inp-sm');
-        sB.style.cssText = 'width:100%;border:none;border-radius:12px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;' +
-          (mB ? 'background:#facc15;color:#0f172a;' : (chB ? 'background:#fecaca;color:#991b1b;' : 'background:#eff6ff;color:#1e40af;'));
+        sB.style.cssText = 'width:100%;border:1px solid ' + (mB ? '#eab308' : (chB ? '#fca5a5' : '#dbeafe')) + ';border-radius:8px;padding:4px 6px;font-size:11.5px;font-weight:700;cursor:pointer;' +
+          (mB ? 'background:#fef08a;color:#0f172a;' : (chB ? 'background:#fee2e2;color:#991b1b;' : 'background:#f0f7ff;color:#1d4ed8;'));
         sB.appendChild(new Option('—', ''));
         listaBod.forEach(function(n){ var o=new Option(n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
         if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option(s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
         sB.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardia = this.value; guardarTurnosNube(); renderApp(); }; }(s);
 
         var sE = el('select','inp-sm');
-        sE.style.cssText = 'width:100%;border:none;border-radius:12px;padding:4px 7px;font-size:11.5px;font-weight:700;cursor:pointer;' +
-          (mE ? 'background:#facc15;color:#0f172a;' : ((chE||dup) ? 'background:#fecaca;color:#991b1b;' : 'background:#f0fdf4;color:#166534;'));
+        sE.style.cssText = 'width:100%;border:1px solid ' + (mE ? '#eab308' : ((chE||dup) ? '#fca5a5' : '#d1fae5')) + ';border-radius:8px;padding:4px 6px;font-size:11.5px;font-weight:700;cursor:pointer;' +
+          (mE ? 'background:#fef08a;color:#0f172a;' : ((chE||dup) ? 'background:#fee2e2;color:#991b1b;' : 'background:#ecfdf5;color:#047857;'));
         sE.appendChild(new Option('—', ''));
         listaEsc.forEach(function(n){ var o=new Option(n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
         if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option(s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
         sE.onchange = function(semRef){ return function(){ pushUndoT(); semRef.guardiaEscuris = this.value; guardarTurnosNube(); renderApp(); }; }(s);
 
         fila.append(colSem, sB, sE);
-        cardT.appendChild(fila);
-      }
-      gridTrim.appendChild(cardT);
+        cardM.appendChild(fila);
+      });
+      gridMes.appendChild(cardM);
     }
-    root.appendChild(gridTrim);
+    root.appendChild(gridMes);
   };
 
   var _homeGuardiaEstetico = renderHome;
@@ -5390,8 +5390,8 @@ document.addEventListener('click', function(e){
     if(pHoy && !document.getElementById('bannerGuardiasHoy')){
       var bG = el('div'); bG.id = 'bannerGuardiasHoy';
       bG.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px';
-      bG.innerHTML = '<span style="background:#dbeafe;color:#1e40af;padding:4px 10px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
-        '<span style="background:#dcfce7;color:#166534;padding:4px 10px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
+      bG.innerHTML = '<span style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:4px 11px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + '</span>' +
+        '<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 11px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + '</span>';
       pHoy.insertBefore(bG, pHoy.children[1] || null);
     }
   };
@@ -5402,3 +5402,5 @@ document.addEventListener('click', function(e){
 </body>
 </html>
 
+
+  
