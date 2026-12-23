@@ -841,7 +841,6 @@ function renderTurnos(root){
     root.appendChild(grid);
   } else if(subVistaTurnos==='MATRIZ'){
     var vis=pst.personal.filter(function(p){return talleresActivos.indexOf(p.taller)!==-1 && !esApoyoP(p);}).sort(function(a,b){return CATS_DEF[getCatPersona(a)].ord-CATS_DEF[getCatPersona(b)].ord;});
-.sort(function(a,b){return CATS_DEF[getCatPersona(a)].ord-CATS_DEF[getCatPersona(b)].ord;});
     var topB=el('div','box row no-p'), rAcc=el('div'); rAcc.style.cssText='display:flex;gap:5px;flex-wrap:wrap';
     var bCol=el('button','btn b7','🎨 Editar Colores'); bCol.onclick=function(){editColAbierto=!editColAbierto;renderApp();};
     var bEx=el('button','btn b2','📥 Exportar Excel (.xls)');
