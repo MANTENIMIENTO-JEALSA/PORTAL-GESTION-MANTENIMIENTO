@@ -5668,6 +5668,188 @@ document.addEventListener('click', function(e){
   };
   renderNav();
 })();
+(function(){
+  var _comunicadosLista = [];
+
+  function cargarComunicados(){
+    if(!navigator.onLine) return;
+    fetch(DB_BASE + 'comunicados_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        _comunicadosLista = Array.isArray(arr) ? arr : [];
+        if(moduloActivo === 'HOME' && _nubeLista && usuarioActivo) pintarTablonComunicados();
+      }).catch(function(){});
+  }
+
+  function guardarComunicados(arr, okMsg){
+    fetch(DB_BASE + 'comunicados_bodion.json', {method:'PUT', body:JSON.stringify(arr)})
+      .then(function(){
+        _comunicadosLista = arr;
+        pintarTablonComunicados();
+        if(okMsg) msg(okMsg, true);
+      }).catch(function(){ msg('⚠️ Error guardando comunicado'); });
+  }
+
+  function pintarTablonComunicados(){
+    var root = document.getElementById('appRoot');
+    if(!root || moduloActivo !== 'HOME' || !usuarioActivo) return;
+    var oldT = document.getElementById('boxTablonComunicados');
+    if(oldT) oldT.remove();
+
+    var esAdmin = (usuarioActivo.rol === 'ADMIN');
+    var leidosLoc = [];
+    try { leidosLoc = JSON.parse(localStorage.getItem('bodion_com_leidos') || '[]'); } catch(e){}
+
+    var visibles = _comunicadosLista.filter(function(c){
+      if(esAdmin) return true;
+      var enNube = Array.isArray(c.leidosPor) && c.leidosPor.indexOf(usuarioActivo.nom) !== -1;
+      return !enNube && leidosLoc.indexOf(c.id) === -1;
+    });
+
+    if(!esAdmin && !visibles.length) return;
+
+    var wrap = el('div','box no-p');
+    wrap.id = 'boxTablonComunicados';
+    wrap.style.cssText = 'border-left:6px solid #0284c7;background:#f0f9ff;margin-bottom:10px;padding:10px 12px';
+
+    var rHead = el('div','row');
+    rHead.appendChild(el('strong','','📢 TABLÓN DE COMUNICADOS · MANTENIMIENTO BODIÓN'));
+
+    if(esAdmin){
+      var bNew = el('button','btn b1','+ Publicar Aviso');
+      bNew.onclick = function(){
+        var frm = document.getElementById('frmNuevoComunicado');
+        if(frm){ frm.remove(); return; }
+        var f = el('div'); f.id = 'frmNuevoComunicado';
+        f.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #93c5fd;display:flex;gap:6px;flex-wrap:wrap;align-items:center';
+        var sUrg = el('select','inp-sm');
+        sUrg.append(new Option('🔵 Informativo', 'INFO'), new Option('🚨 Urgente / Importante', 'URG'));
+        var iTxt = el('input','inp-sm'); iTxt.placeholder = 'Escribe el comunicado para toda la plantilla...'; iTxt.style.cssText = 'flex:1;min-width:200px';
+        var bPub = el('button','btn b2','📨 Publicar');
+        bPub.onclick = function(){
+          if(!iTxt.value.trim()) return msg('Escribe el texto del aviso');
+          var fHoy = new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+          _comunicadosLista.unshift({id:'com_'+Date.now(), tipo:sUrg.value, fecha:fHoy, txt:iTxt.value.trim(), leidosPor:[]});
+          guardarComunicados(_comunicadosLista, '📢 Comunicado publicado en Inicio');
+        };
+        f.append(sUrg, iTxt, bPub);
+        wrap.appendChild(f);
+      };
+      rHead.appendChild(bNew);
+    }
+    wrap.appendChild(rHead);
+
+    if(!visibles.length && esAdmin){
+      var vac = el('div','','Sin comunicados activos. Pulsa "+ Publicar Aviso" para dejar un mensaje en Inicio a toda la plantilla.');
+      vac.style.cssText = 'font-size:12px;color:#475569;margin-top:5px';
+      wrap.appendChild(vac);
+    }
+
+    visibles.forEach(function(c, idx){
+      var urg = (c.tipo === 'URG');
+      var item = el('div','row');
+      item.style.cssText = 'background:' + (urg ? '#fef2f2' : '#fff') + ';border:1px solid ' + (urg ? '#fca5a5' : '#bae6fd') + ';border-left:4px solid ' + (urg ? '#dc2626' : '#0284c7') + ';border-radius:6px;padding:7px 9px;margin-top:6px;font-size:12.5px';
+
+      var izq = el('div'); izq.style.flex = '1';
+      izq.innerHTML = (urg ? '🚨 ' : '📌 ') + '<b>[' + c.fecha + ']</b> ' + c.txt +
+        (esAdmin ? ('<div style="font-size:11px;color:#64748b;margin-top:2px">👁️ Leído por (' + (c.leidosPor ? c.leidosPor.length : 0) + '): ' + (c.leidosPor && c.leidosPor.length ? c.leidosPor.join(', ') : 'Nadie todavía') + '</div>') : '');
+
+      var der = el('div'); der.style.cssText = 'display:flex;gap:4px';
+      if(!esAdmin){
+        var bOk = el('button','btn b2','✓ Entendido');
+        bOk.style.cssText = 'padding:3px 8px;font-size:11px';
+        bOk.onclick = function(){
+          leidosLoc.push(c.id);
+          localStorage.setItem('bodion_com_leidos', JSON.stringify(leidosLoc));
+          if(!Array.isArray(c.leidosPor)) c.leidosPor = [];
+          if(c.leidosPor.indexOf(usuarioActivo.nom) === -1) c.leidosPor.push(usuarioActivo.nom);
+          guardarComunicados(_comunicadosLista);
+        };
+        der.appendChild(bOk);
+      } else {
+        var bDel = el('button','btn b4','🗑️');
+        bDel.style.cssText = 'padding:3px 7px;font-size:11px';
+        bDel.onclick = function(){
+          if(!confirm('¿Retirar este comunicado?')) return;
+          _comunicadosLista.splice(idx, 1);
+          guardarComunicados(_comunicadosLista, 'Comunicado retirado');
+        };
+        der.appendChild(bDel);
+      }
+      item.append(izq, der);
+      wrap.appendChild(item);
+    });
+
+    root.insertBefore(wrap, root.firstChild);
+  }
+
+  var _appConTablon = renderApp;
+  renderApp = function(){
+    _appConTablon();
+    if(_nubeLista && moduloActivo === 'HOME' && usuarioActivo) pintarTablonComunicados();
+  };
+
+  cargarComunicados();
+  setInterval(function(){ if(!document.hidden && usuarioActivo) cargarComunicados(); }, 20000);
+})();
+(function(){
+  var _dudasPendAdmin = 0, _respNuevaUsr = 0;
+
+  function revisarDudasNube(){
+    if(!navigator.onLine || !usuarioActivo) return;
+    fetch(DB_BASE + 'dudas_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(arr){
+        if(!Array.isArray(arr)) return;
+        if(usuarioActivo.rol === 'ADMIN'){
+          _dudasPendAdmin = arr.filter(function(x){ return !x.respuesta; }).length;
+        } else {
+          _respNuevaUsr = arr.filter(function(x){ return (x.uid === usuarioActivo.id || x.nom === usuarioActivo.nom) && x.respuesta && !x.leidaPorUsr; }).length;
+        }
+        actualizarBadgesAyuda();
+      }).catch(function(){});
+  }
+
+  function actualizarBadgesAyuda(){
+    var nAvisos = (usuarioActivo && usuarioActivo.rol === 'ADMIN') ? _dudasPendAdmin : _respNuevaUsr;
+    var txtBadge = nAvisos > 0 ? (' 🔴' + nAvisos) : '';
+    var bTop = document.getElementById('btnAyudaTop');
+    if(bTop) bTop.textContent = '❓ Ayuda' + txtBadge;
+    var bMob = document.getElementById('btnAyudaMob');
+    if(bMob) bMob.textContent = '❓' + txtBadge;
+
+    if(moduloActivo === 'HOME' && nAvisos > 0 && !document.getElementById('bannerAvisoDudaHome')){
+      var root = document.getElementById('appRoot');
+      if(!root) return;
+      var ban = el('div','box'); ban.id = 'bannerAvisoDudaHome';
+      ban.style.cssText = 'border-left:5px solid #16a34a;background:#f0fdf4;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
+      ban.innerHTML = '<strong>' + (usuarioActivo.rol === 'ADMIN' ? ('💬 Tienes ' + nAvisos + ' pregunta(s) nueva(s) de usuarios en Ayuda') : '✅ Administración ha respondido a tu pregunta en Ayuda') + '</strong>' +
+        '<a class="btn b2" href="guia.html#zonaBuzon" style="text-decoration:none">Ver ahora →</a>';
+      root.insertBefore(ban, root.firstChild);
+    }
+  }
+
+  var _navConAyudaPro = renderNav;
+  renderNav = function(){
+    _navConAyudaPro();
+    var nav = document.getElementById('topNavBtns');
+    if(nav && !document.getElementById('btnAyudaTop')){
+      var a = document.createElement('a'); a.id='btnAyudaTop'; a.className='nbtn'; a.href='guia.html'; a.textContent='❓ Ayuda'; nav.appendChild(a);
+    }
+    var mob = document.querySelector('.mob-top-acc');
+    if(mob && !document.getElementById('btnAyudaMob')){
+      var m = document.createElement('a'); m.id='btnAyudaMob'; m.className='btn b8'; m.href='guia.html'; m.textContent='❓'; m.style.textDecoration='none'; mob.insertBefore(m, mob.firstChild);
+    }
+    actualizarBadgesAyuda();
+  };
+
+  var _appConDudas = renderApp;
+  renderApp = function(){ _appConDudas(); actualizarBadgesAyuda(); };
+
+  renderNav();
+  setTimeout(revisarDudasNube, 1200);
+  setInterval(function(){ if(!document.hidden) revisarDudasNube(); }, 15000);
+})();
 
 </script>
 </body>
