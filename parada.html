@@ -2575,6 +2575,74 @@ function renderNav(){
   setTimeout(revisarBadgeSolicitudes, 1500);
   setInterval(function(){ if(!document.hidden) revisarBadgeSolicitudes(); }, 15000);
 })();
+(function(){
+  window._bloqueoSyncParada = 0;
+  var _tSaveParada = null;
+
+  var _pullSegPar = _fbPull;
+  _fbPull = function(av){
+    if(!av && Date.now() < window._bloqueoSyncParada) return;
+    _pullSegPar(av);
+  };
+
+  _fbPush = function(){
+    if(!_fbCargado){ msg('⏳ Esperando conexión con Firebase...'); return; }
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Introduce tu PIN para guardar'); return; }
+    if(_habiaZonas && (!st.z || st.z.length === 0)){ msg('🛡️ Bloqueo anti-vacío'); return; }
+
+    if(!navigator.onLine){
+      localStorage.setItem('bodion_cola_parada_' + campActiva, JSON.stringify(st));
+      msg('📴 Sin cobertura: guardado en móvil, se subirá solo al volver la señal');
+      return;
+    }
+
+    window._bloqueoSyncParada = Date.now() + 12000;
+    clearTimeout(_tSaveParada);
+
+    _tSaveParada = setTimeout(function(){
+      var locCopy = JSON.parse(JSON.stringify(st));
+      var prvBase = _fbHash ? JSON.parse(_fbHash) : null;
+
+      fetch(FB_URL + '?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(nub){
+          if(nub && Array.isArray(nub.z) && nub.z.length && prvBase && Array.isArray(prvBase.z)){
+            locCopy.z.forEach(function(zL){
+              var zN = nub.z.find(function(x){ return x.id === zL.id; });
+              var zP = prvBase.z.find(function(x){ return x.id === zL.id; });
+              if(zN && zP){
+                // Fusionar tareas individuales (checks, falta de material o tareas nuevas) sin pisarse
+                (zN.t || []).forEach(function(tN){
+                  var tL = (zL.t || []).find(function(x){ return x.id === tN.id; });
+                  var tP = (zP.t || []).find(function(x){ return x.id === tN.id; });
+                  if(!tL && !tP) zL.t.push(tN);
+                  else if(tL && tP && JSON.stringify(tL) === JSON.stringify(tP) && JSON.stringify(tN) !== JSON.stringify(tP)){
+                    Object.assign(tL, tN);
+                  }
+                });
+                if(zL.nota === zP.nota && zN.nota !== zP.nota) zL.nota = zN.nota;
+              }
+            });
+          }
+          locCopy._tsMod = Date.now();
+          st = locCopy;
+          var bodyStr = JSON.stringify(st);
+          _fbHash = bodyStr;
+
+          return fetch(FB_URL, {method:'PUT', headers:{'Content-Type':'application/json'}, body:bodyStr})
+            .then(function(r){
+              if(r.ok){
+                window._bloqueoSyncParada = Date.now() + 6000;
+                msg('☁️ Parada guardada y fusionada', true);
+                logParada('Actualización en ' + vistaActual);
+              } else {
+                msg('⚠️ Error al guardar en Firebase');
+              }
+            });
+        }).catch(function(){ msg('⚠️ Error de conexión al guardar parada'); });
+    }, 300);
+  };
+})();
 
 </script>
 </body>

@@ -983,6 +983,60 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
   setTimeout(revisarBadgeSolicitudes, 1500);
   setInterval(function(){ if(!document.hidden) revisarBadgeSolicitudes(); }, 15000);
 })();
+(function(){
+  window._bloqueoSyncPlan = 0;
+  var _tSavePlan = null;
+
+  var _pullSegPlan = pullAll;
+  pullAll = function(av){
+    if(!av && Date.now() < window._bloqueoSyncPlan) return;
+    _pullSegPlan(av);
+  };
+
+  savePlan = function(){
+    if(!_planListoNube){ msg('⏳ Esperando conexión con Firebase...'); return; }
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Solo Admin y Encargados pueden guardar'); return; }
+    if(_habiaEvs && (!Array.isArray(eventos) || eventos.length === 0)){ msg('🛡️ Bloqueo anti-vacío'); return; }
+
+    window._bloqueoSyncPlan = Date.now() + 12000;
+    clearTimeout(_tSavePlan);
+
+    _tSavePlan = setTimeout(function(){
+      var locEvs = JSON.parse(JSON.stringify(eventos));
+      var prvEvs = _fbHash ? JSON.parse(_fbHash) : [];
+
+      fetch(FB_PLAN + '?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(resNube){
+          var nubEvs = Array.isArray(resNube) ? resNube : (resNube && Array.isArray(resNube.eventos) ? resNube.eventos : []);
+          if(nubEvs.length){
+            nubEvs.forEach(function(evN){
+              var enL = locEvs.find(function(x){ return x.id === evN.id; });
+              var enP = prvEvs.find(function(x){ return x.id === evN.id; });
+              if(!enL && !enP) locEvs.push(evN);
+              else if(enL && enP && JSON.stringify(enL) === JSON.stringify(enP) && JSON.stringify(evN) !== JSON.stringify(enP)){
+                Object.assign(enL, evN);
+              }
+            });
+          }
+          eventos = locEvs;
+          var jStr = JSON.stringify(eventos);
+          _fbHash = jStr;
+          fetch(DB_BASE + 'planificacion_ts.json', {method:'PUT', body:JSON.stringify(Date.now())}).catch(function(){});
+
+          return fetch(FB_PLAN, {method:'PUT', body:jStr}).then(function(r){
+            if(r.ok){
+              window._bloqueoSyncPlan = Date.now() + 6000;
+              msg('☁️ Planificación guardada y fusionada', true);
+              logPlan('Actualización en calendario (' + fmtES(diaSel) + ')');
+            } else {
+              msg('⚠️ Error al guardar en Firebase');
+            }
+          });
+        }).catch(function(){ msg('⚠️ Error de conexión al guardar'); });
+    }, 300);
+  };
+})();
 
 </script>
 </body>

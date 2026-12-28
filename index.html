@@ -5534,6 +5534,26 @@ document.addEventListener('click', function(e){
     }, 300);
   };
 })();
+(function(){
+  saveRepuestos = function(){
+    if(!_nubeLista || !usuarioActivo) return;
+    window._bloqueoSyncHasta = Date.now() + 8000;
+    var locRep = JSON.parse(JSON.stringify(repuestosLista));
+
+    fetch(DB_BASE + 'repuestos_bodion.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(nubRep){
+        if(Array.isArray(nubRep)){
+          nubRep.forEach(function(itemN){
+            if(!locRep.some(function(x){ return x.id === itemN.id; })) locRep.push(itemN);
+          });
+        }
+        repuestosLista = locRep;
+        fetch(DB_BASE + 'repuestos_bodion.json', {method:'PUT', body:JSON.stringify(repuestosLista)})
+          .then(function(){ msg('☁️ Repuestos guardados y fusionados', true); });
+      }).catch(function(){ msg('⚠️ Error guardando repuestos'); });
+  };
+})();
 
 </script>
 </body>
