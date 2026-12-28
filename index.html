@@ -5870,6 +5870,153 @@ document.addEventListener('click', function(e){
   setTimeout(revisarDudasNube, 1200);
   setInterval(function(){ if(!document.hidden) revisarDudasNube(); }, 15000);
 })();
+(function(){
+  var ROLES_GRANULARES = [
+    {id:'ADMIN', nom:'👑 Admin', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, paradas:true, plan:true, repuestos:true, costes:true}},
+    {id:'JEFE_TALLER', nom:'🏆 Jefe Taller / Resp.', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, paradas:true, plan:true, repuestos:true, costes:false}},
+    {id:'ENCARGADO', nom:'⭐ Encargado Turno', perm:{turnos:true, matriz:false, guardias:false, aprobar:true, vacEdit:false, paradas:true, plan:true, repuestos:true, costes:false}},
+    {id:'ESPECIALISTA', nom:'🛠️ Téc. Especialista', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, paradas:true, plan:false, repuestos:true, costes:false}},
+    {id:'TECNICO', nom:'🔧 Técnico Planta', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, paradas:false, plan:false, repuestos:false, costes:false}}
+  ];
+
+  var LISTA_PERMISOS_DEF = [
+    ['turnos','📅 Turnos Sem.'],
+    ['matriz','📊 52 Sem./Mín.'],
+    ['guardias','🚨 Guardias'],
+    ['aprobar','✅ Aprobar Vac.'],
+    ['vacEdit','🏖️ Edit. Vac/Bajas'],
+    ['paradas','🔧 Paradas'],
+    ['plan','📆 Planif.'],
+    ['repuestos','🔩 Repuestos'],
+    ['costes','💰 Costes']
+  ];
+
+  var _permPorRol = {};
+  ROLES_GRANULARES.forEach(function(r){ _permPorRol[r.id] = Object.assign({}, r.perm); });
+
+  fetch(DB_BASE + 'grupos_roles_bodion.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(arr){
+      if(Array.isArray(arr)) arr.forEach(function(g){ if(g && g.id && g.perm) _permPorRol[g.id] = Object.assign(_permPorRol[g.id]||{}, g.perm); });
+    }).catch(function(){});
+
+  function normalizarRolId(r){
+    var u = String(r || 'TECNICO').toUpperCase();
+    if(u === 'RESPONSABLE' || u === 'EDITOR') return 'ENCARGADO';
+    if(u === 'OPERARIO') return 'TECNICO';
+    return _permPorRol[u] ? u : 'TECNICO';
+  }
+
+  window.tienePermiso = function(clave){
+    if(!usuarioActivo) return false;
+    if(usuarioActivo.rol === 'ADMIN') return true;
+    if(usuarioActivo.perm && usuarioActivo.perm[clave] !== undefined) return !!usuarioActivo.perm[clave];
+    var rId = normalizarRolId(usuarioActivo.rol);
+    var pRol = _permPorRol[rId] || {};
+    if(pRol[clave] !== undefined) return !!pRol[clave];
+    if(clave === 'matriz' || clave === 'guardias' || clave === 'vacEdit') return !!pRol.turnos;
+    return false;
+  };
+
+  // Aplicar permisos granulares en Guardias, Matriz 52 Semanas y Repuestos
+  var _renderGranular = renderTurnos;
+  renderTurnos = function(root){
+    _renderGranular(root);
+    if(subVistaTurnos === 'MATRIZ' && !window.tienePermiso('matriz')){
+      var bLkM = document.getElementById('btnCandadoMatriz');
+      if(bLkM) bLkM.onclick = function(){ msg('🔒 Tu nivel (' + normalizarRolId(usuarioActivo.rol) + ') no tiene permiso para editar 52 Semanas'); };
+    }
+    if(subVistaTurnos === 'GUARDIAS' && !window.tienePermiso('guardias')){
+      var bLkG = document.getElementById('btnLockGuardias');
+      if(bLkG) bLkG.onclick = function(){ msg('🔒 Tu nivel (' + normalizarRolId(usuarioActivo.rol) + ') no tiene permiso para editar Guardias'); };
+    }
+  };
+  var _permUsrOpen = {};
+  var _histConPermisosPro = abrirModalHistorial;
+  window.abrirModalHistorial = abrirModalHistorial = function(){
+    _histConPermisosPro();
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    var bx = document.querySelector('#modLog .box');
+    if(!bx || document.getElementById('boxMatrizPermisosGranular')) return;
+
+    // 1. Panel de Matriz de Permisos por Grupo (los 4 niveles editables)
+    var panP = el('div'); panP.id = 'boxMatrizPermisosGranular';
+    panP.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #7c3aed;border-radius:7px;padding:9px;margin-bottom:10px;font-size:11.5px';
+    panP.innerHTML = '<strong>🔐 PERMISOS POR NIVEL DE ROL (Marca qué puede hacer cada grupo):</strong>';
+
+    ROLES_GRANULARES.filter(function(r){ return r.id !== 'ADMIN'; }).forEach(function(g){
+      var rowG = el('div'); rowG.style.cssText = 'margin-top:6px;padding:6px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:6px';
+      var titG = el('div','', g.nom); titG.style.cssText = 'font-weight:800;margin-bottom:4px;color:#1e293b';
+      var cksW = el('div'); cksW.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+
+      LISTA_PERMISOS_DEF.forEach(function(pm){
+        var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700';
+        var ck = el('input'); ck.type = 'checkbox'; ck.checked = !!(_permPorRol[g.id] && _permPorRol[g.id][pm[0]]);
+        ck.onchange = function(){
+          if(!_permPorRol[g.id]) _permPorRol[g.id] = {};
+          _permPorRol[g.id][pm[0]] = this.checked;
+          var arrSave = ROLES_GRANULARES.map(function(x){ return {id:x.id, nom:x.nom, perm:_permPorRol[x.id]}; });
+          fetch(DB_BASE + 'grupos_roles_bodion.json', {method:'PUT', body:JSON.stringify(arrSave)})
+            .then(function(){ msg('☁️ Permisos de ' + g.nom + ' guardados', true); });
+        };
+        lb.append(ck, el('span','', pm[1]));
+        cksW.appendChild(lb);
+      });
+      rowG.append(titG, cksW);
+      panP.appendChild(rowG);
+    });
+
+    var wrapU = Array.from(bx.children).find(function(c){ return c.textContent.indexOf('GESTIÓN DE USUARIOS') !== -1; });
+    if(wrapU) wrapU.parentNode.insertBefore(panP, wrapU);
+    else bx.insertBefore(panP, bx.children[2] || null);
+
+    // 2. Ampliar selector de Rol en cada ficha individual + botón "🔑 Permisos Extra" por persona
+    if(!wrapU) return;
+    wrapU.querySelectorAll('select').forEach(function(sel){
+      var hasAdmin = Array.from(sel.options).some(function(o){ return o.value === 'ADMIN'; });
+      if(!hasAdmin) return;
+      var cardU = sel.closest('div').parentNode.parentNode;
+      var inps = cardU ? cardU.querySelectorAll('input') : [];
+      var nomU = inps[1] ? inps[1].value.trim() : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom.trim() === nomU; });
+      if(!uObj || uObj.id === 'u1') return;
+
+      var rolAct = normalizarRolId(uObj.rol);
+      sel.innerHTML = '';
+      ROLES_GRANULARES.forEach(function(r){
+        var o = new Option(r.nom, r.id);
+        if(rolAct === r.id) o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.onchange = function(){ uObj.rol = this.value; saveUsuarios(); abrirModalHistorial(); };
+
+      var barAp = cardU.lastElementChild;
+      if(barAp && !barAp.querySelector('.btn-perm-ind')){
+        var isOpen = !!_permUsrOpen[uObj.id];
+        var bInd = el('button','btn b7 btn-perm-ind', isOpen ? '🔑 Ocultar Extra ▲' : '🔑 Permisos Extra ▼');
+        bInd.style.cssText = 'padding:2px 7px;font-size:10.5px';
+        bInd.onclick = function(){ _permUsrOpen[uObj.id] = !isOpen; abrirModalHistorial(); };
+        barAp.appendChild(bInd);
+
+        if(isOpen){
+          var panInd = el('div');
+          panInd.style.cssText = 'width:100%;margin-top:5px;padding:5px;background:#faf5ff;border:1px solid #ddd6fe;border-radius:5px;display:flex;gap:5px;flex-wrap:wrap;font-size:10.5px';
+          if(!uObj.perm || typeof uObj.perm !== 'object') uObj.perm = {};
+          LISTA_PERMISOS_DEF.forEach(function(pm){
+            var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:2px;cursor:pointer;background:#fff;padding:2px 5px;border-radius:4px;border:1px solid #e9d5ff;font-weight:700';
+            var valAct = (uObj.perm[pm[0]] !== undefined) ? !!uObj.perm[pm[0]] : !!(_permPorRol[rolAct] && _permPorRol[rolAct][pm[0]]);
+            var ck = el('input'); ck.type = 'checkbox'; ck.checked = valAct;
+            ck.onchange = function(){ uObj.perm[pm[0]] = this.checked; saveUsuarios(); };
+            lb.append(ck, el('span','', pm[1]));
+            panInd.appendChild(lb);
+          });
+          barAp.appendChild(panInd);
+        }
+      }
+    });
+  };
+})();
+
 </script>
 </body>
 </html>
