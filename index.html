@@ -6016,6 +6016,278 @@ document.addEventListener('click', function(e){
     });
   };
 })();
+(function(){
+  var DIAS_CORTO = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+  function fmtDiaSem(iso){
+    if(!iso || iso.indexOf('-') === -1) return iso || '';
+    var p = iso.split('-'), dt = new Date(+p[0], +p[1]-1, +p[2]);
+    return DIAS_CORTO[dt.getDay()] + ' ' + p[2] + '/' + p[1];
+  }
+
+  function calcHorasDeTramo(h1, h2){
+    if(!h1 || !h2 || h1.indexOf(':') === -1 || h2.indexOf(':') === -1) return 0;
+    var a = h1.split(':'), b = h2.split(':');
+    var m1 = (+a[0])*60 + (+a[1]), m2 = (+b[0])*60 + (+b[1]);
+    return m2 > m1 ? Math.round(((m2 - m1) / 60) * 100) / 100 : 0;
+  }
+
+  // 1. Descuento exacto de horas (8h = 1 día) en la bolsa de Vacaciones y Días Libres
+  var _saldoConHoras = saldoPersona;
+  saldoPersona = function(p){
+    var vu = 0, lu = 0;
+    (pst.ausencias || []).forEach(function(a){
+      if(a.pid !== p.id) return;
+      var h = parseFloat(a.horas) || 0;
+      var equiv = h > 0 ? Math.round((h / 8) * 100) / 100 : (a.dias || 0);
+      if(a.tipo === 'V') vu = Math.round((vu + equiv) * 100) / 100;
+      if(a.tipo === 'L') lu = Math.round((lu + equiv) * 100) / 100;
+    });
+    return {
+      vacTot: p.vacTot || 0, vacUsadas: vu, vacRest: Math.round(((p.vacTot || 0) - vu) * 100) / 100,
+      libTot: p.libTot || 0, libUsados: lu, libRest: Math.round(((p.libTot || 0) - lu) * 100) / 100
+    };
+  };
+
+  // 2. Estado detallado por semana (fecha exacta, tramo horario y anotación)
+  var _estConDetalle = estadoPersonaEnSemana;
+  estadoPersonaEnSemana = function(p, sem){
+    var base = _estConDetalle(p, sem);
+    if(base.tipo === 'BAJA') return base;
+    var aSem = (pst.ausencias || []).filter(function(a){ return a.pid === p.id && a.ini <= sem.fin && (a.fin || a.ini) >= sem.ini; });
+    if(!aSem.length) return base;
+
+    var dA = 0, hTot = 0, lbls = [], dets = [];
+    aSem.forEach(function(a){
+      var f1 = a.ini > sem.ini ? a.ini : sem.ini;
+      var f2 = (a.fin || a.ini) < sem.fin ? (a.fin || a.ini) : sem.fin;
+      var d = contarDiasLaborables(f1, f2);
+      var h = parseFloat(a.horas) || 0;
+      var tipoTxt = a.tipo === 'V' ? 'Vac.' : 'Lib.';
+      var tramoTxt = (a.hIni && a.hFin) ? (' ' + a.hIni + '–' + a.hFin) : '';
+      var notaTxt = a.nota ? (' · ' + a.nota) : '';
+      var fechaTxt = (a.ini === (a.fin || a.ini)) ? fmtDiaSem(a.ini) : (fmtDiaSem(a.ini) + ' → ' + fmtDiaSem(a.fin));
+
+      if(h > 0){
+        hTot += h;
+        lbls.push(tipoTxt + ' ' + h + 'h');
+        dets.push(tipoTxt + ' ' + h + 'h (' + fechaTxt + tramoTxt + notaTxt + ')');
+      } else {
+        dA += d;
+        lbls.push(tipoTxt + ' ' + d + 'd');
+        dets.push(tipoTxt + ' ' + d + 'd (' + fechaTxt + notaTxt + ')');
+      }
+    });
+
+    var esCompleta = (dA >= 5);
+    return {
+      tipo: esCompleta ? aSem[0].tipo : 'PARCIAL',
+      txt: lbls.join(' + '),
+      detalle: dets.join(' | '),
+      dias: dA,
+      horas: hTot
+    };
+  };
+  // 3. Solicitudes de Inicio con selector Días/Horas, Tramo Horario (10:00–12:00) y Anotación
+  var _appConSolHoras = renderApp;
+  renderApp = function(){
+    _appConSolHoras();
+    var boxBuzon = document.getElementById('boxBuzonSolicitudes');
+    if(!boxBuzon) return;
+
+    boxBuzon.querySelectorAll('.row').forEach(function(r){
+      var bOk = r.querySelector('.btn.b2');
+      if(!bOk || r.dataset.tramoHook) return;
+      r.dataset.tramoHook = '1';
+      var origOk = bOk.onclick;
+      bOk.onclick = function(){
+        var txtRow = r.textContent || '';
+        var mTr = txtRow.match(/\[(\d+(?:\.\d+)?)h(?:\s+(\d{2}:\d{2})-(\d{2}:\d{2}))?\]/);
+        var mNota = txtRow.match(/📝\s*(.+)$/);
+        if(origOk) origOk();
+        if(mTr || mNota){
+          setTimeout(function(){
+            var ult = pst.ausencias[pst.ausencias.length - 1];
+            if(ult){
+              if(mTr){
+                ult.horas = parseFloat(mTr[1]); ult.dias = 0;
+                if(mTr[2] && mTr[3]){ ult.hIni = mTr[2]; ult.hFin = mTr[3]; }
+              }
+              if(mNota){
+                ult.nota = mNota[1].replace(/\[[^\]]+\]\s*/g, '').replace(/✅ Aprobar.*$/, '').trim();
+              }
+              guardarTurnosNube();
+            }
+          }, 180);
+        }
+      };
+    });
+
+    var selTipo = boxBuzon.querySelector('select');
+    var btnEnv = Array.from(boxBuzon.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Enviar Solicitud') !== -1; });
+    if(selTipo && btnEnv && !document.getElementById('selModoTramoSol')){
+      var sModo = el('select','inp-sm'); sModo.id = 'selModoTramoSol';
+      sModo.append(new Option('📆 Días completos', 'DIAS'), new Option('⏱️ Por horas', 'HORAS'));
+
+      var wHoras = el('span',''); wHoras.style.cssText = 'display:none;align-items:center;gap:4px';
+      var iH1 = el('input','inp-sm'); iH1.type = 'time'; iH1.value = '10:00';
+      var iH2 = el('input','inp-sm'); iH2.type = 'time'; iH2.value = '12:00';
+      wHoras.append(el('span','','De:'), iH1, el('span','','a:'), iH2);
+
+      sModo.onchange = function(){ wHoras.style.display = (this.value === 'HORAS') ? 'inline-flex' : 'none'; };
+      selTipo.parentNode.insertBefore(sModo, selTipo.nextSibling);
+      selTipo.parentNode.insertBefore(wHoras, sModo.nextSibling);
+
+      var iNota = boxBuzon.querySelector('input[placeholder*="Nota"]');
+      if(iNota) iNota.placeholder = 'Anotación / Motivo (ej. Médico, asunto propio, permuta...)';
+
+      var origEnv = btnEnv.onclick;
+      btnEnv.onclick = function(){
+        if(sModo.value === 'HORAS' && iNota){
+          var hrs = calcHorasDeTramo(iH1.value, iH2.value);
+          if(hrs <= 0) return msg('La hora de fin debe ser mayor que la de inicio');
+          var tagH = '[' + hrs + 'h ' + iH1.value + '-' + iH2.value + '] ';
+          if(iNota.value.indexOf(tagH) === -1) iNota.value = tagH + iNota.value.trim();
+        }
+        if(origEnv) origEnv();
+      };
+    }
+  };
+  // 4. Tooltip en 52 Semanas + Insignias y Alerta Parcial en Semanal + Registro con horas en Vac/Bajas + Parte WA
+  var _renderCompletoTurnos = renderTurnos;
+  renderTurnos = function(root){
+    _renderCompletoTurnos(root);
+
+    if(subVistaTurnos === 'SEMANAL'){
+      var sem = pst.semanas[semSelIdx] || pst.semanas[0];
+      if(!sem) return;
+
+      // A) Insignia junto al nombre si tiene día/horas libres esa semana
+      root.querySelectorAll('.grid .card').forEach(function(card){
+        var parcialesCard = 0;
+        card.querySelectorAll('.fila-tec').forEach(function(fila){
+          var st = fila.querySelector('strong');
+          if(!st || st.querySelector('.badge-info-sem')) return;
+          var nomL = normTxt(st.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'').replace(/\s*\[[^\]]+\]/g,''));
+          var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
+          if(!pObj) return;
+
+          var est = estadoPersonaEnSemana(pObj, sem);
+          if(est.tipo === 'PARCIAL' || est.horas > 0 || est.dias > 0){
+            parcialesCard++;
+            var tag = el('span','badge-info-sem', ' 📅 ' + (est.detalle || est.txt));
+            tag.style.cssText = 'display:inline-block;margin-left:5px;padding:1px 6px;border-radius:8px;font-size:10.5px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc';
+            st.appendChild(tag);
+          }
+        });
+
+        // B) Aviso en el semáforo de mínimos si hay técnicos con ausencia parcial en ese turno
+        if(parcialesCard > 0){
+          var hCard = card.firstElementChild;
+          var badgeMin = hCard ? hCard.querySelector('span[style*="float:right"]') : null;
+          if(badgeMin && badgeMin.textContent.indexOf('parcial') === -1){
+            badgeMin.style.background = '#fef3c7';
+            badgeMin.style.color = '#92400e';
+            badgeMin.textContent += ' · ⚠️ ' + parcialesCard + ' parcial';
+          }
+        }
+      });
+
+      // C) Incluir las notas parciales al pulsar "📲 Parte Turnos WA"
+      var bWa = document.getElementById('btnWaSemanal');
+      if(bWa && !bWa.dataset.waNotasOk){
+        bWa.dataset.waNotasOk = '1';
+        var origWa = bWa.onclick;
+        bWa.onclick = function(){
+          if(origWa) origWa();
+          setTimeout(function(){
+            if(!navigator.clipboard || !navigator.clipboard.readText) return;
+            navigator.clipboard.readText().then(function(txt){
+              if(!txt) return;
+              var modTxt = txt;
+              pst.personal.forEach(function(p){
+                var est = estadoPersonaEnSemana(p, sem);
+                if((est.tipo === 'PARCIAL' || est.horas > 0 || est.dias > 0) && modTxt.indexOf(p.n) !== -1 && modTxt.indexOf(p.n + ' [📅') === -1){
+                  modTxt = modTxt.split(p.n).join(p.n + ' [📅 ' + (est.detalle || est.txt) + ']');
+                }
+              });
+              if(modTxt !== txt) navigator.clipboard.writeText(modTxt).catch(function(){});
+            }).catch(function(){});
+          }, 150);
+        };
+      }
+      return;
+    }
+
+    if(subVistaTurnos === 'MATRIZ'){
+      var vis = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1 && !esApoyoP(p); });
+      var tbody = root.querySelector('table.mat-t tbody');
+      if(!tbody) return;
+
+      Array.from(tbody.querySelectorAll('tr')).forEach(function(tr){
+        var tdNom = tr.querySelector('td.nom-fijo');
+        if(!tdNom) return;
+        var nomL = normTxt(tdNom.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,''));
+        var pObj = vis.find(function(x){ return normTxt(x.n) === nomL; });
+        if(!pObj) return;
+
+        var tds = tr.querySelectorAll('td');
+        pst.semanas.forEach(function(s, sIdx){
+          var td = tds[sIdx + 1];
+          if(!td) return;
+          var est = estadoPersonaEnSemana(pObj, s);
+          if(est.tipo !== 'OK'){
+            td.title = '📌 ' + pObj.n + ' · S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ' → ' + fmtES(s.fin).slice(0,5) + ')\n' + (est.detalle || est.txt);
+            if(est.horas > 0 && est.dias === 0){
+              var turnoReal = s.asig[pObj.id] || '';
+              td.style.background = '#e0f2fe';
+              td.style.border = '1.5px dashed #0284c7';
+              td.innerHTML = '<b>' + turnoReal + '</b> <span style="background:#0284c7;color:#fff;border-radius:3px;padding:0 3px;font-size:9px;font-weight:800">' + est.horas + 'h</span>';
+            }
+          }
+        });
+      });
+      return;
+    }
+
+    if(subVistaTurnos === 'VAC'){
+      root.querySelectorAll('.grid .card').forEach(function(card){
+        var fBox = card.querySelector('div[style*="background:#fff;border:1px solid #cbd5e1"]');
+        var btnSv = fBox ? fBox.querySelector('.btn.b1') : null;
+        if(!fBox || !btnSv || fBox.querySelector('.inp-nota-vac')) return;
+
+        var rH = el('div'); rH.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap';
+        var sModV = el('select','inp-sm'); sModV.append(new Option('Días completos','DIAS'), new Option('Por horas','HORAS'));
+        var wHV = el('span',''); wHV.style.cssText = 'display:none;align-items:center;gap:3px';
+        var iH1V = el('input','inp-sm'); iH1V.type='time'; iH1V.value='10:00';
+        var iH2V = el('input','inp-sm'); iH2V.type='time'; iH2V.value='12:00';
+        wHV.append(iH1V, el('span','','a'), iH2V);
+        sModV.onchange = function(){ wHV.style.display = (this.value==='HORAS')?'inline-flex':'none'; };
+
+        var iNot = el('input','inp-sm inp-nota-vac'); iNot.placeholder = 'Anotación / Motivo (visible en 52 Sem)...'; iNot.style.flex = '1';
+        rH.append(sModV, wHV, iNot);
+        fBox.insertBefore(rH, btnSv);
+
+        var origSv = btnSv.onclick;
+        btnSv.onclick = function(){
+          var esH = (sModV.value === 'HORAS'), hrsV = esH ? calcHorasDeTramo(iH1V.value, iH2V.value) : 0, nV = iNot.value.trim();
+          if(esH && hrsV <= 0) return msg('Revisa el tramo horario');
+          if(origSv) origSv();
+          setTimeout(function(){
+            var ult = pst.ausencias[pst.ausencias.length - 1];
+            if(ult && (hrsV > 0 || nV)){
+              if(hrsV > 0){ ult.horas = hrsV; ult.dias = 0; ult.hIni = iH1V.value; ult.hFin = iH2V.value; }
+              if(nV) ult.nota = nV;
+              guardarTurnosNube(); renderApp();
+            }
+          }, 150);
+        };
+      });
+    }
+  };
+
+  if(_nubeLista) renderApp();
+})();
 
 </script>
 </body>
