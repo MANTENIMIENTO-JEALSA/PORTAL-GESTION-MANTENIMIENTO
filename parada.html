@@ -2643,6 +2643,58 @@ function renderNav(){
     }, 300);
   };
 })();
+(function(){
+  var stMobCardP = document.createElement('style');
+  stMobCardP.textContent = '@media(max-width:768px){' +
+    '.ctr-plegado-mob{display:none!important}' +
+    '.ctr-abierto-mob{display:flex!important;width:100%!important;margin-top:6px!important;padding-top:6px!important;border-top:1px dashed #cbd5e1!important}' +
+    '}';
+  document.head.appendChild(stMobCardP);
+
+  var _renderParadaMobPro = renderSinPush;
+  renderSinPush = function(){
+    _renderParadaMobPro();
+    if(window.innerWidth > 768) return;
+
+    // 1. Compactar botones de cabecera de cada tarjeta en móvil bajo "⚙️ Opciones"
+    document.querySelectorAll('#zonas .card').forEach(function(card){
+      var head = card.firstElementChild;
+      var ctr = head ? head.querySelector('.no-p') : null;
+      if(!ctr || head.querySelector('.btn-opc-mob')) return;
+
+      ctr.classList.add('ctr-plegado-mob');
+      var bOpc = el('button','btn b5 btn-opc-mob','⚙️');
+      bOpc.style.cssText = 'padding:4px 8px;font-size:12px;margin-left:auto';
+      bOpc.onclick = function(ev){
+        ev.stopPropagation();
+        var abierto = ctr.classList.toggle('ctr-abierto-mob');
+        ctr.classList.toggle('ctr-plegado-mob', !abierto);
+      };
+      head.insertBefore(bOpc, ctr);
+    });
+
+    // 2. Deslizar dedo (Swipe) en Resumen Diario para pasar de día
+    if(vistaActual === 'PENDIENTES'){
+      var zCont = document.getElementById('zonas');
+      if(zCont && !zCont.dataset.swipeOk){
+        zCont.dataset.swipeOk = '1';
+        var xIni = 0;
+        zCont.addEventListener('touchstart', function(e){ if(e.touches[0]) xIni = e.touches[0].clientX; }, {passive:true});
+        zCont.addEventListener('touchend', function(e){
+          if(!xIni || !e.changedTouches[0]) return;
+          var diff = e.changedTouches[0].clientX - xIni;
+          xIni = 0;
+          if(Math.abs(diff) < 65) return;
+          var idxD = st.d.findIndex(function(x){ return x.f === diaResumen; });
+          if(idxD === -1) idxD = 0;
+          if(diff < 0 && idxD < st.d.length - 1){ diaResumen = st.d[idxD + 1].f; renderSinPush(); }
+          else if(diff > 0 && idxD > 0){ diaResumen = st.d[idxD - 1].f; renderSinPush(); }
+        }, {passive:true});
+      }
+    }
+  };
+  renderSinPush();
+})();
 
 </script>
 </body>

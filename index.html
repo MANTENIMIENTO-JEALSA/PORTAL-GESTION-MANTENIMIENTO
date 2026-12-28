@@ -5554,6 +5554,105 @@ document.addEventListener('click', function(e){
       }).catch(function(){ msg('⚠️ Error guardando repuestos'); });
   };
 })();
+(function(){
+  // 1. Ahorro de batería y datos en móvil tras 3 min sin tocar pantalla
+  window._ultimaActividadUsuario = Date.now();
+  ['touchstart','click','keydown','scroll'].forEach(function(ev){
+    window.addEventListener(ev, function(){ window._ultimaActividadUsuario = Date.now(); }, {passive:true});
+  });
+  var _syncAhorroBat = sincronizarTodo;
+  sincronizarTodo = function(av){
+    if(!av && window.innerWidth <= 768 && (Date.now() - window._ultimaActividadUsuario) > 180000){
+      if(Math.random() > 0.15) return; // Baja frecuencia de 3.5s a ~30s en reposo
+    }
+    _syncAhorroBat(av);
+  };
+
+  // 2. Vista vertical limpia por operario en móvil dentro de 52 Semanas (sin arrastrar tabla gigante)
+  var _verTablaCompletaMob = false, _tecMatMobSel = '';
+  var _renderMatMobPro = renderTurnos;
+  renderTurnos = function(root){
+    _renderMatMobPro(root);
+    if(subVistaTurnos !== 'MATRIZ' || window.innerWidth > 768) return;
+
+    var topM = root.querySelector('.box.row.no-p');
+    var wrapTbl = root.querySelector('.box table.mat-t') ? root.querySelector('.box table.mat-t').parentNode : null;
+    if(!topM || !wrapTbl) return;
+
+    var bToggleTbl = el('button','btn b8 no-p', _verTablaCompletaMob ? '📱 Vista Ficha por Operario' : '↔ Ver Tabla 52 Col.');
+    bToggleTbl.style.cssText = 'width:100%;margin-top:6px';
+    bToggleTbl.onclick = function(){ _verTablaCompletaMob = !_verTablaCompletaMob; renderApp(); };
+    topM.appendChild(bToggleTbl);
+
+    if(_verTablaCompletaMob) return;
+    wrapTbl.style.display = 'none';
+
+    var vis = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1 && !esApoyoP(p); });
+    if(!vis.length) return;
+    if(!_tecMatMobSel || !vis.some(function(x){ return x.id === _tecMatMobSel; })) _tecMatMobSel = vis[0].id;
+    var pAct = vis.find(function(x){ return x.id === _tecMatMobSel; }) || vis[0];
+
+    var boxSel = el('div','box');
+    boxSel.style.cssText = 'border-left:5px solid #0284c7;background:#f8fafc;margin-bottom:8px';
+    var sOp = el('select','inp-sm'); sOp.style.cssText = 'width:100%;font-weight:800';
+    vis.forEach(function(p){ var o = new Option('👤 ' + p.n + ' [' + p.taller + ']', p.id); if(p.id === pAct.id) o.selected = true; sOp.appendChild(o); });
+    sOp.onchange = function(){ _tecMatMobSel = this.value; renderApp(); };
+    boxSel.appendChild(sOp);
+    root.appendChild(boxSel);
+
+    var meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    meses.forEach(function(mn, mi){
+      var ms = String(mi + 1).padStart(2, '0');
+      var semsM = pst.semanas.filter(function(s){ return s.ini.slice(5, 7) === ms; });
+      if(!semsM.length) return;
+      var cardM = el('div','card'); cardM.style.marginBottom = '8px';
+      cardM.innerHTML = '<strong style="color:#1e3a8a;border-bottom:1px solid #e2e8f0;padding-bottom:3px">🗓️ ' + mn + ' 2027</strong>';
+      semsM.forEach(function(s){
+        var est = estadoPersonaEnSemana(pAct, s), cod = s.asig[pAct.id] || '-';
+        var val = est.tipo !== 'OK' ? est.txt : cod;
+        var cls = est.tipo === 'BAJA' ? 't-B' : (est.tipo === 'V' ? 't-V' : (est.tipo === 'L' ? 't-L' : ('t-' + cod.split(' ')[0])));
+        var r = el('div','row'); r.style.cssText = 'padding:4px 6px;background:#f8fafc;border-radius:5px;font-size:12.5px';
+        r.innerHTML = '<span><b>S' + s.num + '</b> (' + fmtES(s.ini).slice(0,5) + '→' + fmtES(s.fin).slice(0,5) + ')</span><span class="t-badge ' + cls + '">' + val + '</span>';
+        cardM.appendChild(r);
+      });
+      root.appendChild(cardM);
+    });
+  };
+
+  // 3. WhatsApp directo con número en Agenda + Botón Llamar en Guardias de Inicio
+  var _agendaConWaDirecto = renderAgenda;
+  renderAgenda = function(root){
+    _agendaConWaDirecto(root);
+    root.querySelectorAll('.card').forEach(function(c, idx){
+      var contacto = agendaContactos[idx];
+      var aWa = c.querySelector('a.b2');
+      if(contacto && contacto.tel && aWa){
+        var numLimpio = contacto.tel.replace(/\D/g, '');
+        if(numLimpio.length === 9) numLimpio = '34' + numLimpio;
+        aWa.href = 'https://wa.me' + numLimpio;
+      }
+    });
+  };
+
+  var _homeConTelG = renderHome;
+  renderHome = function(root){
+    _homeConTelG(root);
+    var hoyIso = new Date().toISOString().slice(0,10);
+    var semH = pst.semanas.find(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; }) || pst.semanas[0];
+    var bG = document.getElementById('bannerGuardiasHoy');
+    if(!semH || !bG || !Array.isArray(agendaContactos)) return;
+    function telDe(n){
+      if(!n) return '';
+      var f = agendaContactos.find(function(c){ return c.tel && (normTxt(c.nom) === normTxt(n) || normTxt(c.nom).indexOf(normTxt(n)) !== -1); });
+      return f ? f.tel : '';
+    }
+    var tB = telDe(semH.guardia), tE = telDe(semH.guardiaEscuris);
+    if(tB || tE){
+      bG.innerHTML = '<span style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:4px 11px;border-radius:12px;font-weight:800">🔵 Guardia Bodión: ' + (semH.guardia || 'Sin asignar') + (tB ? ' <a href="tel:' + tB + '" style="background:#1d4ed8;color:#fff;padding:1px 7px;border-radius:8px;text-decoration:none;margin-left:4px">📞 Llamar</a>' : '') + '</span>' +
+        '<span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:4px 11px;border-radius:12px;font-weight:800">🟢 Guardia Escurís: ' + (semH.guardiaEscuris || 'Sin asignar') + (tE ? ' <a href="tel:' + tE + '" style="background:#047857;color:#fff;padding:1px 7px;border-radius:8px;text-decoration:none;margin-left:4px">📞 Llamar</a>' : '') + '</span>';
+    }
+  };
+})();
 
 </script>
 </body>
