@@ -121,21 +121,21 @@ var GUIAS = [
     lvl: 'TECNICO',
     tit: '📅 2. Ver qué turno me toca esta semana y el mes',
     pasos: [
-      'Al entrar con tu usuario verás arriba un cuadro con tu <b>turno de esta semana</b> (M, T, N o JP) y los días de vacaciones que te quedan.',
-      'Si quieres mirar los próximos meses, pulsa en <b>Turnos → 52 Semanas</b> (en el móvil se ordena mes a mes en vertical automáticamente).'
+      'Al entrar con tu usuario verás arriba un cuadro con tu <b>turno de esta semana</b> (M, T, N o JP) y los días de vacaciones y libres que te quedan.',
+      'Para mirar los próximos meses, pulsa en <b>Turnos</b> (arriba en ordenador o abajo en móvil) y entra en <b>👤 Ficha 12 Meses</b> o en <b>📊 52 Semanas</b>.'
     ],
-    ej: 'Si hoy ves <b>Turno T</b>, esta semana vas de Tarde. En 52 Semanas puedes mirar qué turno tendrás en agosto o Navidad.',
+    ej: 'Si hoy ves <b>Turno T</b>, esta semana vas de Tarde. En 52 Semanas (en móvil) ves tus 12 meses ordenados en vertical.',
     btn: '📅 Ver mis Turnos',
     href: 'index.html?mod=TURNOS',
-    k: 'turno mañana tarde noche semana mes año'
+    k: 'turno mañana tarde noche semana mes año ficha 12 meses'
   },
   {
     lvl: 'TECNICO',
     tit: '🏖️ 3. Pedir vacaciones, días libres o salir por horas',
     pasos: [
-      'Al entrar con tu usuario (Ficha y PIN), verás arriba del todo el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>.',
+      'Al entrar con tu usuario (Ficha y PIN), verás arriba del todo el apartado <b>🏖️ Solicitar Vacaciones / Día Libre / Cambio de Turno</b> <i>(nota: al Admin no le aparece porque es quien las aprueba)</i>.',
       'Elige si pides <b>Días completos</b> o <b>Por horas</b> (ej. de 10:00 a 12:00) y selecciona el motivo: <b>Médico</b> (no te resta días libres), <b>Compensación de jornada</b>, <b>Asuntos propios</b> u <b>Otro</b> (sí restan de tu bolsa).',
-      'Escribe una anotación si quieres detallar algo y pulsa <b>Enviar Solicitud</b>.'
+      'Escribe una anotación si quieres detallar algo y pulsa <b>📨 Enviar Solicitud</b>.'
     ],
     ej: 'Si vas al médico de 10:00 a 12:00, elige <b>Por horas</b> y motivo <b>Médico</b>: tu encargado verá la nota en el cuadrante y no se te restará de tus días libres.',
     btn: '🏠 Ir a mi pantalla principal',
@@ -146,7 +146,7 @@ var GUIAS = [
     lvl: 'TECNICO',
     tit: '🔧 4. Ver qué máquinas me tocan en la Parada',
     pasos: [
-      'Entra en <b>Paradas</b> (o pulsa el botón naranja <b>Ver Mis Tareas en Parada</b> dentro de <i>Mi Hoja de Ruta</i>) y usa el filtro de tu nombre arriba.',
+      'Entra en <b>Paradas</b> (o pulsa <b>🔧 Ver Mis Tareas en Parada</b> dentro de <i>Mi Hoja de Ruta</i>) y elige tu nombre en el filtro superior.',
       'Fíjate siempre en las etiquetas de seguridad de la cabecera de cada máquina (<b>LOTO</b>, <b>Fuego</b>, <b>Altura</b>, <b>Confinado</b>) antes de empezar.'
     ],
     ej: 'Si estás apuntado en <i>Cerradora L4</i>, al filtrar por tu nombre solo te saldrá esa máquina con su lista de trabajos.',
@@ -183,8 +183,8 @@ var GUIAS = [
     lvl: 'RESPONSABLE',
     tit: '✅ 7. Aceptar o rechazar vacaciones de mi gente',
     pasos: [
-      'Cuando alguien de tu taller pida días, te saldrá un <b>aviso rojo arriba</b> en Inicio y un punto rojo en <b>Turnos</b>.',
-      'Pulsa <b>Aprobar</b> (se apunta solo en el cuadrante y resta sus días) o <b>Denegar</b> poniendo el motivo.'
+      'Cuando alguien de tu equipo pida días, verás arriba en Inicio el aviso rojo <b>🔔 SOLICITUDES PENDIENTES DE APROBAR</b> (y un punto rojo <b>🔴</b> en el botón Turnos si estás dentro de Paradas o Planificación).',
+      'Pulsa <b>✅ Aprobar</b> (se apunta solo en el cuadrante y resta sus días) o <b>❌ Denegar</b> poniendo el motivo.'
     ],
     ej: 'Si las fechas coinciden con una parada programada, el programa te avisará antes de aprobar por si prefieres denegarlo.',
     btn: '🔔 Revisar solicitudes',
@@ -195,8 +195,8 @@ var GUIAS = [
     lvl: 'RESPONSABLE',
     tit: '🔒 8. Cambiar turnos, guardias o fechas de baja',
     pasos: [
-      'En <b>Turnos → Semanal</b> cambia turnos o usa <b>Permutar</b> para intercambiar dos compañeros.',
-      'En <b>52 Semanas</b> y <b>Guardias Anuales</b> pulsa primero el <b>Candado (🔒)</b> para poder editar sin tocar nada por error.',
+      'En <b>Turnos → Semanal</b> cambia turnos o usa <b>⇄ Permutar</b> para intercambiar dos compañeros.',
+      'En <b>52 Semanas</b> y <b>Guardias Anuales</b> pulsa primero el botón del <b>Candado (🔒)</b> para poder editar sin tocar nada por error.',
       'En <b>Vac/Bajas</b> pulsa el lápiz <b>✏️</b> junto a cualquier fecha para cambiarla sin borrarla.'
     ],
     ej: 'Si un compañero te pide cambiar solo esta semana de Mañana a Tarde, usa <b>Permutar</b> en Semanal y así no le cambias todo el año.',
@@ -208,8 +208,8 @@ var GUIAS = [
     lvl: 'ADMIN',
     tit: '👑 9. Control de usuarios, PINs y copias de seguridad',
     pasos: [
-      'En <b>Historial</b> ves quién está conectado en directo, reinicias claves olvidadas con <b>🔄 1234</b> y eliges qué encargados aprueban a cada técnico.',
-      'Si alguien borra algo por error, pulsa <b>Restaurar Día</b> para volver a la copia de ayer.'
+      'En <b>Historial</b> ves quién está conectado en directo, reinicias claves olvidadas con <b>🔄 1234</b>, regulas los permisos por rol y eliges qué encargados aprueban a cada técnico.',
+      'Si alguien borra algo por error, pulsa <b>♻️ Restaurar Día</b> para volver a la copia de ayer.'
     ],
     ej: 'Si un operario olvida su PIN, busca su nombre en Historial y pulsa <b>🔄 1234</b>; la próxima vez que entre pondrá uno nuevo.',
     btn: '📜 Abrir Panel Admin',
@@ -217,13 +217,14 @@ var GUIAS = [
     k: 'admin usuarios pin historial copias restaurar'
   }
 ];
+
 var TOUR_PASOS = [
   { ico:'📲', t:'Paso 1 de 7 · Ponlo como una App en tu móvil', d:'Para no tener que buscar el enlace cada día: pulsa los <b>3 puntitos arriba</b> en Chrome (o el botón <b>Compartir</b> en iPhone) y toca en <b>Añadir a pantalla de inicio</b>.' },
   { ico:'🔑', t:'Paso 2 de 7 · Tu clave secreta (PIN)', d:'Entra con tu <b>Nº de Ficha</b> y <b>1234</b>. La primera vez te pedirá inventar tu propio PIN de 4 números para que nadie más pueda ver tus días ni pedir vacaciones en tu nombre.' },
   { ico:'🏠', t:'Paso 3 de 7 · Tu pantalla principal (Inicio)', d:'Nada más entrar verás tu <b>turno de esta semana</b> (Mañana, Tarde, Noche o JP) y cuántos días de vacaciones y libres te quedan disponibles.' },
-  { ico:'🏖️', t:'Paso 4 de 7 · Cómo pedir vacaciones o días libres', d:'En Inicio tienes el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>. Eliges las fechas y le das a <b>Enviar</b>. Cuando tu encargado lo acepte se pondrá en verde.' },
-  { ico:'🔧', t:'Paso 5 de 7 · Tus trabajos en Parada', d:'Si estamos en parada, pulsa el botón naranja <b>Ver Mis Tareas en Parada</b>. Te saldrán solo tus máquinas y los avisos de seguridad (LOTO, Fuego, Altura).' },
-  { ico:'🚨', t:'Paso 6 de 7 · Guardias y Teléfonos', d:'En Inicio ves quién está de guardia en <b>Bodión</b> y en <b>Escurís</b> con botón para llamarle directo. En la barra de abajo tienes <b>Teléf.</b> con toda la agenda.' },
+  { ico:'🏖️', t:'Paso 4 de 7 · Cómo pedir vacaciones, días libres o salir por horas', d:'Al entrar con tu usuario verás arriba el apartado <b>🏖️ Solicitar Vacaciones / Día Libre / Cambio de Turno</b>. Eliges días completos o por horas, marcas el motivo y le das a <b>Enviar</b>.' },
+  { ico:'🔧', t:'Paso 5 de 7 · Tus trabajos en Parada', d:'Entra en <b>Paradas</b> (o pulsa <b>Ver Mis Tareas en Parada</b> en tu Hoja de Ruta) y filtra por tu nombre. Te saldrán solo tus máquinas y los avisos de seguridad (LOTO, Fuego, Altura).' },
+  { ico:'🚨', t:'Paso 6 de 7 · Guardias y Teléfonos', d:'En Inicio ves quién está de guardia en <b>Bodión</b> y en <b>Escurís</b> con botón para llamarle directo. En <b>Teléf.</b> tienes toda la agenda.' },
   { ico:'📶', t:'Paso 7 de 7 · Sin cobertura y botón de Ayuda', d:'Si entras en una nave sin señal no pasa nada: el teléfono guarda todo y lo sube solo al salir. Y si te pierdes, pulsa siempre <b>❓ Ayuda</b> arriba.' }
 ];
 
