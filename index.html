@@ -5203,30 +5203,54 @@ document.addEventListener('click', function(e){
     var sIniR = el('select','inp-sm');
     pst.semanas.forEach(function(s, i){ sIniR.appendChild(new Option('Desde S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ')', i)); });
 
-    var bGen = el('button','btn b2','⚡ Generar Rueda 52 Sem.');
+       var bGen = el('button','btn b2','⚡ Generar Rueda 52 Sem.');
     bGen.onclick = function(){
       var bL = _cfgG.bodion, eL = _cfgG.escuris, mL = _cfgG.mixtos;
       if(!bL.length || !eL.length) return msg('Configura los equipos antes de generar');
-      if(!confirm('¿Rellenar las 52 semanas con los 12 técnicos de tus equipos (Bodión + Escurís)?')) return;
+      if(!confirm('¿Rellenar las 52 semanas con las personas configuradas en tus 3 grupos?')) return;
       pushUndoT();
       var start = parseInt(sIniR.value, 10) || 0;
+      var idxDan = mL.findIndex(function(n){ return normTxt(n).indexOf('insua') !== -1 || normTxt(n).indexOf('daniel') !== -1; });
+      var otrosM = mL.filter(function(_, ix){ return ix !== idxDan; });
+      var danNom = idxDan !== -1 ? mL[idxDan] : (mL[0] || '');
+
       var pasoBod = bL.length + (mL.length ? 1 : 0);
       var pasoEsc = eL.length + (mL.length ? 2 : 0);
+
       for(var i = start; i < 52; i++){
         var d = i - start;
         var pB = d % pasoBod, cB = Math.floor(d / pasoBod);
-        pst.semanas[i].guardia = (pB < bL.length) ? bL[pB] : mL[cB % mL.length];
+        if(pB < bL.length){
+          pst.semanas[i].guardia = bL[pB];
+        } else {
+          // Daniel entra en Bodión solo en los ciclos 0 y 3 (2 veces al año); el resto los otros mixtos
+          if(danNom && (cB === 0 || cB === 3)) pst.semanas[i].guardia = danNom;
+          else pst.semanas[i].guardia = otrosM.length ? otrosM[cB % otrosM.length] : danNom;
+        }
 
         var pE = d % pasoEsc, cE = Math.floor(d / pasoEsc);
         if(pE < eL.length){
           pst.semanas[i].guardiaEscuris = eL[pE];
         } else {
-          var idxM = (cE + (pE - eL.length) + 1) % mL.length;
-          pst.semanas[i].guardiaEscuris = mL[idxM];
+          var sub = pE - eL.length;
+          if(danNom && sub === 1 && cE < 6){
+            pst.semanas[i].guardiaEscuris = danNom;
+          } else {
+            var poolE = otrosM.length ? otrosM : mL;
+            pst.semanas[i].guardiaEscuris = poolE[(cE + sub) % poolE.length];
+          }
         }
       }
+
+      // Ajuste silencioso de cierre anual para asegurar 1 guardia por mes de cobro y 7 Escurís + 2 Bodión para Daniel
+      if(danNom && start === 0 && pst.semanas[1] && pst.semanas[48] && eL.length >= 2){
+        pst.semanas[1].guardiaEscuris = danNom;
+        pst.semanas[48].guardiaEscuris = eL[1];
+      }
+
       saveCfgGuardias(); guardarTurnosNube(); renderApp();
       msg('✅ Cuadrante anual generado con los 12 técnicos oficiales', true);
+    };
     };
 
     var bWa = el('button','btn b8','📲 WhatsApp');
