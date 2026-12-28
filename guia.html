@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayuda y Guía Fácil · Mantenimiento Bodión</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; color: #1e293b; margin: 0; line-height: 1.5; }
+  .top-bar { background: #0f172a; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 200; }
+  .wrap { max-width: 920px; margin: 12px auto; padding: 0 12px 40px; }
+  .hero { background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff; padding: 20px; border-radius: 12px; margin-bottom: 12px; }
+  .hero h1 { margin: 4px 0; font-size: 21px; }
+  .search-box { background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 12px; }
+  .search-inp { width: 100%; padding: 11px; font-size: 16px; border: 2px solid #0284c7; border-radius: 8px; outline: none; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { background: #e0f2fe; color: #0369a1; padding: 5px 10px; border-radius: 15px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tbtn { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; background: #fff; }
+  .tbtn.act { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .card { background: #fff; border: 1px solid #cbd5e1; border-top: 5px solid #0284c7; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .card h3 { margin: 0 0 6px; font-size: 15.5px; color: #0f172a; }
+  .card ol { margin: 0; padding-left: 18px; font-size: 13.5px; color: #334155; }
+  .card li { margin-bottom: 6px; }
+  .btn { padding: 8px 12px; border: none; border-radius: 7px; font-weight: 800; font-size: 12.5px; cursor: pointer; color: #fff; text-decoration: none; display: inline-block; text-align: center; }
+  .btn-go { background: #0284c7; width: 100%; }
+  .faq { background: #fff; border: 1px solid #cbd5e1; border-left: 5px solid #d97706; border-radius: 10px; padding: 14px; margin-top: 16px; }
+  @media print { .no-p { display: none !important; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="top-bar no-p">
+  <strong>❓ AYUDA FÁCIL · BODIÓN</strong>
+  <div style="display:flex;gap:6px">
+    <button class="btn" style="background:#16a34a" onclick="window.print()">🖨️ PDF</button>
+    <a class="btn" style="background:#0284c7" href="index.html">← Volver al Programa</a>
+  </div>
+</div>
+<div class="wrap">
+  <div class="hero">
+    <h1>📘 ¿Cómo funciona el programa?</h1>
+    <p style="margin:0;font-size:13.5px">Guía sencilla paso a paso. Escribe lo que quieres hacer y pulsa el botón azul para ir directo.</p>
+  </div>
+
+  <div class="search-box no-p">
+    <input type="text" id="bus" class="search-inp" placeholder="🔍 Escribe aquí tu duda (ej: vacaciones, turno, PIN, guardia, parada)...">
+    <div class="chips">
+      <span class="chip" onclick="irA('PIN')">🔑 Cambiar mi clave (PIN)</span>
+      <span class="chip" onclick="irA('vacaciones')">🏖️ Pedir vacaciones</span>
+      <span class="chip" onclick="irA('turno')">📅 Ver mi turno</span>
+      <span class="chip" onclick="irA('parada')">🔧 Mis trabajos en parada</span>
+      <span class="chip" onclick="irA('aprobar')">✅ Aprobar permisos</span>
+      <span class="chip" onclick="irA('guardia')">🚨 Guardias finde</span>
+    </div>
+  </div>
+
+  <div class="tabs no-p">
+    <button class="tbtn" id="bTec" onclick="ver('TECNICO')">🔧 Soy Técnico</button>
+    <button class="tbtn" id="bEnc" onclick="ver('RESPONSABLE')">⭐ Soy Encargado</button>
+    <button class="tbtn" id="bAdm" onclick="ver('ADMIN')">👑 Soy Admin</button>
+    <button class="tbtn" id="bAll" onclick="ver('TODOS')">🌐 Ver Todo</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="faq">
+    <h3 style="margin:0 0 8px;color:#b45309">💡 Dudas rápidas del día a día</h3>
+    <div id="faqs"></div>
+  </div>
+</div>
+<script>
+var GUIAS = [
+  { lvl:'TODOS', tit:'1. Cómo entrar y poner tu clave (PIN)',
+    pasos:['Escribe tu <b>Nº de Ficha</b> (o tu nombre) y tu <b>PIN</b>.','Si es tu primer día y entras con <b>1234</b>, el móvil te pedirá inventar tu propio PIN de 4 números para que nadie más vea tus cosas.','<b>Para guardarlo como App:</b> Pulsa los 3 puntitos arriba en Chrome (o Compartir en iPhone) y dale a <i>Añadir a pantalla de inicio</i>.'],
+    btn:'🏠 Ir a la pantalla de Inicio', href:'index.html?mod=HOME', k:'entrar ficha pin 1234 clave movil app' },
+  { lvl:'TECNICO', tit:'2. Ver qué turno te toca esta semana y el mes',
+    pasos:['Nada más entrar verás un cuadro grande arriba con tu <b>turno de esta semana</b> (Mañana, Tarde, Noche o JP) y los días de vacaciones que te quedan.','Si quieres ver el resto del año, pulsa en <b>Turnos → 52 Semanas</b> y elige tu nombre en la lista.'],
+    btn:'📅 Ver mis Turnos', href:'index.html?mod=TURNOS', k:'turno mañana tarde noche semana año' },
+  { lvl:'TECNICO', tit:'3. Pedir vacaciones, días libres o cambiar turno',
+    pasos:['En tu pantalla de Inicio verás el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>.','Elige qué quieres pedir, marca <b>desde qué día hasta qué día</b> y pulsa <b>Enviar Solicitud</b>.','Saldrá en amarillo (<i>Pendiente</i>). Cuando tu encargado lo acepte se pondrá en verde (<i>Aprobada</i>).'],
+    btn:'🏖️ Ir a pedir Vacaciones', href:'index.html?mod=HOME', k:'pedir vacaciones dia libre cambio turno permuta' },
+  { lvl:'TECNICO', tit:'4. Ver qué máquinas tienes en la Parada',
+    pasos:['Pulsa el botón naranja <b>Ver Mis Tareas en Parada</b>.','El programa filtrará solo las máquinas donde estás tú apuntado.','Fíjate siempre en las etiquetas de arriba de cada máquina (<b>LOTO / Bloqueo</b>, <b>Fuego</b>, <b>Altura</b>) antes de empezar.'],
+    btn:'🔧 Ir a Paradas', href:'parada.html', k:'parada maquinas trabajos loto seguridad' },
+  { lvl:'RESPONSABLE', tit:'5. Aceptar o rechazar vacaciones de tu gente',
+    pasos:['Cuando alguien de tu taller pida días, te saldrá un <b>aviso rojo arriba</b> nada más entrar (y un punto rojo en el botón Turnos).','Pulsa <b>Aprobar</b> (se apunta solo en el cuadrante y resta sus días) o <b>Denegar</b> poniendo el motivo.'],
+    btn:'🔔 Ver avisos en Inicio', href:'index.html?mod=HOME', k:'aprobar denegar vacaciones encargado equipo' },
+  { lvl:'RESPONSABLE', tit:'6. Cambiar turnos, guardias o fechas de baja',
+    pasos:['En <b>Turnos → Semanal</b> puedes cambiar a cualquiera de turno o usar <b>Permutar</b> para intercambiar dos compañeros.','En <b>52 Semanas</b> y en <b>Guardias Anuales</b> pulsa primero el botón rojo del <b>Candado (🔒)</b> para poder editar sin tocar nada por error.','En <b>Vac/Bajas</b> pulsa el lápiz <b>✏️</b> al lado de una fecha si quieres cambiarla sin borrarla.'],
+    btn:'📅 Ir a gestión de Turnos', href:'index.html?mod=TURNOS', k:'cambiar turnos guardias candado vac bajas' },
+  { lvl:'RESPONSABLE', tit:'7. Apuntar trabajos en Parada y Calendario',
+    pasos:['En <b>Paradas</b> marca las tareas hechas, avisa si falta material (<b>Mat</b>) y apunta qué técnico va a cada máquina.','En <b>Planificación</b> pincha y arrastra con el dedo sobre varios días para marcar revisiones o auditorías.'],
+    btn:'📆 Ir a Planificación', href:'planificacion.html', k:'parada planificacion calendario preventivos' },
+  { lvl:'ADMIN', tit:'8. Control de usuarios, PINs olvidados y copias',
+    pasos:['En <b>Historial</b> puedes ver quién está conectado en directo, reiniciar un PIN olvidado pulsando <b>🔄 1234</b> y elegir qué encargados aprueban a cada técnico.','Si alguien borra algo sin querer, pulsa <b>Restaurar Día</b> para volver a la copia de ayer.'],
+    btn:'📜 Abrir Panel Admin (Historial)', href:'index.html?mod=HISTORIAL', k:'admin usuarios pin historial copias restaurar' }
+];
+var DUDAS = [
+  { q:'¿Por qué pulso en un turno o guardia y no cambia?', a:'Porque tiene puesto el <b>Candado de Seguridad (🔒)</b> para que no lo cambies sin querer con el dedo. Pulsa el botón del candado arriba y ya te deja.' },
+  { q:'¿Qué pasa si me quedo sin cobertura dentro de una nave?', a:'No pasa nada. Puedes seguir apuntando cosas y en cuanto salgas y vuelvas a tener cobertura el teléfono lo guarda solo.' },
+  { q:'¿Cómo deshago algo si me he equivocado?', a:'Pulsa el botón <b>↩</b> arriba a la derecha para volver atrás.' }
+];
+
+var nivel = 'TECNICO';
+function ver(n){
+  nivel = n;
+  ['bTec','bEnc','bAdm','bAll'].forEach(function(id){ document.getElementById(id).className = 'tbtn'; });
+  var map = {TECNICO:'bTec', RESPONSABLE:'bEnc', ADMIN:'bAdm', TODOS:'bAll'};
+  if(document.getElementById(map[n])) document.getElementById(map[n]).className = 'tbtn act';
+  pintar();
+}
+function irA(t){ document.getElementById('bus').value = t; ver('TODOS'); }
+function pintar(){
+  var q = document.getElementById('bus').value.toLowerCase().trim();
+  var g = document.getElementById('grid'); g.innerHTML = '';
+  GUIAS.forEach(function(it){
+    if(nivel !== 'TODOS' && it.lvl !== 'TODOS' && it.lvl !== nivel) return;
+    if(q && (it.tit + ' ' + it.pasos.join(' ') + ' ' + it.k).toLowerCase().indexOf(q) === -1) return;
+    var c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = '<div><h3>' + it.tit + '</h3><ol>' + it.pasos.map(function(p){ return '<li>' + p + '</li>'; }).join('') + '</ol></div>' +
+      '<a class="btn btn-go no-p" href="' + it.href + '">' + it.btn + ' →</a>';
+    g.appendChild(c);
+  });
+  var f = document.getElementById('faqs'); f.innerHTML = '';
+  DUDAS.forEach(function(d){
+    f.innerHTML += '<p style="margin:6px 0;font-size:13px"><b>❓ ' + d.q + '</b><br><span style="color:#475569">' + d.a + '</span></p>';
+  });
+}
+document.getElementById('bus').oninput = pintar;
+try {
+  var u = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null');
+  if(u && u.rol) nivel = (u.rol === 'ADMIN') ? 'ADMIN' : ((u.rol === 'RESPONSABLE' || u.rol === 'EDITOR') ? 'RESPONSABLE' : 'TECNICO');
+} catch(e){}
+ver(nivel);
+</script>
+</body>
+</html>
+

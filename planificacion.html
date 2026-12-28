@@ -1057,6 +1057,12 @@ function render(){ renderNav(); renderAlertasYKpis(); renderZonaIzquierda(); ren
     }
   }, {passive:true});
 })();
+(function(){
+  var nav = document.getElementById('topNavBtns');
+  if(nav && !document.getElementById('btnAyudaSub')){
+    var a = document.createElement('a'); a.id='btnAyudaSub'; a.className='nbtn'; a.href='guia.html'; a.textContent='❓ Ayuda'; nav.appendChild(a);
+  }
+})();
 
 </script>
 </body>

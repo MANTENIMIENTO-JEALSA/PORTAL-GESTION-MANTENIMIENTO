@@ -5653,6 +5653,21 @@ document.addEventListener('click', function(e){
     }
   };
 })();
+(function(){
+  var _navConAyuda = renderNav;
+  renderNav = function(){
+    _navConAyuda();
+    var nav = document.getElementById('topNavBtns');
+    if(nav && !document.getElementById('btnAyudaTop')){
+      var a = document.createElement('a'); a.id='btnAyudaTop'; a.className='nbtn'; a.href='guia.html'; a.textContent='❓ Ayuda'; nav.appendChild(a);
+    }
+    var mob = document.querySelector('.mob-top-acc');
+    if(mob && !document.getElementById('btnAyudaMob')){
+      var m = document.createElement('a'); m.id='btnAyudaMob'; m.className='btn b8'; m.href='guia.html'; m.textContent='❓'; m.style.textDecoration='none'; mob.insertBefore(m, mob.firstChild);
+    }
+  };
+  renderNav();
+})();
 
 </script>
 </body>
