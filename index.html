@@ -5871,12 +5871,13 @@ document.addEventListener('click', function(e){
   setInterval(function(){ if(!document.hidden) revisarDudasNube(); }, 15000);
 })();
 (function(){
+  var _panelPermisosOpen = false;
   var ROLES_GRANULARES = [
-    {id:'ADMIN', nom:'👑 Admin', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, paradas:true, plan:true, repuestos:true, costes:true}},
-    {id:'JEFE_TALLER', nom:'🏆 Jefe Taller / Resp.', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, paradas:true, plan:true, repuestos:true, costes:false}},
-    {id:'ENCARGADO', nom:'⭐ Encargado Turno', perm:{turnos:true, matriz:false, guardias:false, aprobar:true, vacEdit:false, paradas:true, plan:true, repuestos:true, costes:false}},
-    {id:'ESPECIALISTA', nom:'🛠️ Téc. Especialista', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, paradas:true, plan:false, repuestos:true, costes:false}},
-    {id:'TECNICO', nom:'🔧 Técnico Planta', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, paradas:false, plan:false, repuestos:false, costes:false}}
+    {id:'ADMIN', nom:'👑 Admin', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, plantilla:true, contratas:true, festivos:true, paradas:true, plan:true, repuestos:true, costes:true, avisos:true, dudas:true}},
+    {id:'JEFE_TALLER', nom:'🏆 Jefe Taller / Resp.', perm:{turnos:true, matriz:true, guardias:true, aprobar:true, vacEdit:true, plantilla:true, contratas:true, festivos:true, paradas:true, plan:true, repuestos:true, costes:false, avisos:true, dudas:true}},
+    {id:'ENCARGADO', nom:'⭐ Encargado Turno', perm:{turnos:true, matriz:false, guardias:false, aprobar:true, vacEdit:false, plantilla:false, contratas:true, festivos:false, paradas:true, plan:true, repuestos:true, costes:false, avisos:false, dudas:false}},
+    {id:'ESPECIALISTA', nom:'🛠️ Téc. Especialista', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, plantilla:false, contratas:false, festivos:false, paradas:true, plan:false, repuestos:true, costes:false, avisos:false, dudas:false}},
+    {id:'TECNICO', nom:'🔧 Técnico Planta', perm:{turnos:false, matriz:false, guardias:false, aprobar:false, vacEdit:false, plantilla:false, contratas:false, festivos:false, paradas:false, plan:false, repuestos:false, costes:false, avisos:false, dudas:false}}
   ];
 
   var LISTA_PERMISOS_DEF = [
@@ -5885,10 +5886,15 @@ document.addEventListener('click', function(e){
     ['guardias','🚨 Guardias'],
     ['aprobar','✅ Aprobar Vac.'],
     ['vacEdit','🏖️ Edit. Vac/Bajas'],
-    ['paradas','🔧 Paradas'],
-    ['plan','📆 Planif.'],
+    ['plantilla','👷 Edit. Plantilla'],
+    ['contratas','🏢 Edit. Contratas'],
+    ['festivos','🗓️ Edit. Festivos'],
+    ['paradas','🔧 Edit. Paradas'],
+    ['plan','📆 Edit. Planif.'],
     ['repuestos','🔩 Repuestos'],
-    ['costes','💰 Costes']
+    ['costes','💰 Ver Costes'],
+    ['avisos','📢 Tablón Avisos'],
+    ['dudas','💬 Resp. Dudas']
   ];
 
   var _permPorRol = {};
@@ -5914,11 +5920,10 @@ document.addEventListener('click', function(e){
     var rId = normalizarRolId(usuarioActivo.rol);
     var pRol = _permPorRol[rId] || {};
     if(pRol[clave] !== undefined) return !!pRol[clave];
-    if(clave === 'matriz' || clave === 'guardias' || clave === 'vacEdit') return !!pRol.turnos;
+    if(['matriz','guardias','vacEdit','plantilla','contratas','festivos'].indexOf(clave) !== -1) return !!pRol.turnos;
     return false;
   };
 
-  // Aplicar permisos granulares en Guardias, Matriz 52 Semanas y Repuestos
   var _renderGranular = renderTurnos;
   renderTurnos = function(root){
     _renderGranular(root);
@@ -5931,6 +5936,7 @@ document.addEventListener('click', function(e){
       if(bLkG) bLkG.onclick = function(){ msg('🔒 Tu nivel (' + normalizarRolId(usuarioActivo.rol) + ') no tiene permiso para editar Guardias'); };
     }
   };
+(function(){
   var _permUsrOpen = {};
   var _histConPermisosPro = abrirModalHistorial;
   window.abrirModalHistorial = abrirModalHistorial = function(){
@@ -5939,32 +5945,38 @@ document.addEventListener('click', function(e){
     var bx = document.querySelector('#modLog .box');
     if(!bx || document.getElementById('boxMatrizPermisosGranular')) return;
 
-    // 1. Panel de Matriz de Permisos por Grupo (los 4 niveles editables)
+    // 1. Panel Plegable (Acordeón) de Permisos por Nivel de Rol
     var panP = el('div'); panP.id = 'boxMatrizPermisosGranular';
-    panP.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #7c3aed;border-radius:7px;padding:9px;margin-bottom:10px;font-size:11.5px';
-    panP.innerHTML = '<strong>🔐 PERMISOS POR NIVEL DE ROL (Marca qué puede hacer cada grupo):</strong>';
+    panP.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #7c3aed;border-radius:7px;padding:9px 11px;margin-bottom:10px;font-size:11.5px';
 
-    ROLES_GRANULARES.filter(function(r){ return r.id !== 'ADMIN'; }).forEach(function(g){
-      var rowG = el('div'); rowG.style.cssText = 'margin-top:6px;padding:6px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:6px';
-      var titG = el('div','', g.nom); titG.style.cssText = 'font-weight:800;margin-bottom:4px;color:#1e293b';
-      var cksW = el('div'); cksW.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+    var rTitP = el('div','row'); rTitP.style.cursor = 'pointer';
+    rTitP.innerHTML = '<strong>🔐 PERMISOS POR NIVEL DE ROL (14 opciones configurables)</strong><span style="font-weight:900;color:#7c3aed">' + (_panelPermisosOpen ? '▲ Ocultar' : '▼ Desplegar') + '</span>';
+    rTitP.onclick = function(){ _panelPermisosOpen = !_panelPermisosOpen; abrirModalHistorial(); };
+    panP.appendChild(rTitP);
 
-      LISTA_PERMISOS_DEF.forEach(function(pm){
-        var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700';
-        var ck = el('input'); ck.type = 'checkbox'; ck.checked = !!(_permPorRol[g.id] && _permPorRol[g.id][pm[0]]);
-        ck.onchange = function(){
-          if(!_permPorRol[g.id]) _permPorRol[g.id] = {};
-          _permPorRol[g.id][pm[0]] = this.checked;
-          var arrSave = ROLES_GRANULARES.map(function(x){ return {id:x.id, nom:x.nom, perm:_permPorRol[x.id]}; });
-          fetch(DB_BASE + 'grupos_roles_bodion.json', {method:'PUT', body:JSON.stringify(arrSave)})
-            .then(function(){ msg('☁️ Permisos de ' + g.nom + ' guardados', true); });
-        };
-        lb.append(ck, el('span','', pm[1]));
-        cksW.appendChild(lb);
+    if(_panelPermisosOpen){
+      ROLES_GRANULARES.filter(function(r){ return r.id !== 'ADMIN'; }).forEach(function(g){
+        var rowG = el('div'); rowG.style.cssText = 'margin-top:7px;padding:7px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:6px';
+        var titG = el('div','', g.nom); titG.style.cssText = 'font-weight:800;margin-bottom:5px;color:#1e293b;font-size:12px';
+        var cksW = el('div'); cksW.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap';
+
+        LISTA_PERMISOS_DEF.forEach(function(pm){
+          var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;cursor:pointer;background:#f1f5f9;padding:2px 6px;border-radius:4px;font-weight:700';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = !!(_permPorRol[g.id] && _permPorRol[g.id][pm[0]]);
+          ck.onchange = function(){
+            if(!_permPorRol[g.id]) _permPorRol[g.id] = {};
+            _permPorRol[g.id][pm[0]] = this.checked;
+            var arrSave = ROLES_GRANULARES.map(function(x){ return {id:x.id, nom:x.nom, perm:_permPorRol[x.id]}; });
+            fetch(DB_BASE + 'grupos_roles_bodion.json', {method:'PUT', body:JSON.stringify(arrSave)})
+              .then(function(){ msg('☁️ Permisos de ' + g.nom + ' guardados', true); });
+          };
+          lb.append(ck, el('span','', pm[1]));
+          cksW.appendChild(lb);
+        });
+        rowG.append(titG, cksW);
+        panP.appendChild(rowG);
       });
-      rowG.append(titG, cksW);
-      panP.appendChild(rowG);
-    });
+    }
 
     var wrapU = Array.from(bx.children).find(function(c){ return c.textContent.indexOf('GESTIÓN DE USUARIOS') !== -1; });
     if(wrapU) wrapU.parentNode.insertBefore(panP, wrapU);
@@ -6016,7 +6028,7 @@ document.addEventListener('click', function(e){
     });
   };
 })();
-(function(){
+
   var DIAS_CORTO = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 
   function fmtDiaSem(iso){
