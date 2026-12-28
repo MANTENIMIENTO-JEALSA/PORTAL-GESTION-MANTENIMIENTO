@@ -5445,6 +5445,95 @@ document.addEventListener('click', function(e){
     }
   });
 })();
+(function(){
+  window._bloqueoSyncHasta = 0;
+  var _maxPersBlindado = 0, _tSaveUnificado = null;
+
+  var _syncProtegido = sincronizarTodo;
+  sincronizarTodo = function(av){
+    if(pst && Array.isArray(pst.personal) && pst.personal.length >= 40){
+      _maxPersBlindado = Math.max(_maxPersBlindado, pst.personal.length);
+    }
+    if(!av && Date.now() < window._bloqueoSyncHasta) return;
+    _syncProtegido(av);
+  };
+
+  function limpiarObjetos(v){
+    if(Array.isArray(v)) return v.map(limpiarObjetos);
+    if(v && typeof v === 'object'){
+      var o = {};
+      Object.keys(v).forEach(function(k){
+        if(v[k] !== undefined) o[String(k).replace(/[.#$\[\]\/]/g,'_')] = limpiarObjetos(v[k]);
+      });
+      return o;
+    }
+    return v;
+  }
+
+  guardarTurnosNube = function(){
+    if(!_nubeLista){ msg('⏳ Esperando conexión inicial...'); return; }
+    if(!usuarioActivo || usuarioActivo.rol === 'OPERARIO'){ msg('🔒 Introduce tu PIN para guardar'); return; }
+    if(!pst || !Array.isArray(pst.personal) || pst.personal.length < 40 || !Array.isArray(pst.semanas) || pst.semanas.length !== 52){
+      msg('🛡️ Bloqueo de seguridad: plantilla incompleta, guardado cancelado');
+      return;
+    }
+    if(_maxPersBlindado >= 40 && (_maxPersBlindado - pst.personal.length) > 3){
+      msg('🛡️ Bloqueo de seguridad: no se permite borrar más de 3 operarios de golpe');
+      return;
+    }
+    _maxPersBlindado = Math.max(_maxPersBlindado, pst.personal.length);
+
+    // Cola automática si pierdes cobertura en nave
+    if(!navigator.onLine){
+      localStorage.setItem('bodion_cola_turnos_offline', JSON.stringify(pst));
+      msg('📴 Sin cobertura: guardado en móvil, se subirá solo al volver la señal');
+      return;
+    }
+
+    window._bloqueoSyncHasta = Date.now() + 12000;
+    clearTimeout(_tSaveUnificado);
+
+    _tSaveUnificado = setTimeout(function(){
+      var snapLocal = JSON.parse(JSON.stringify(pst));
+      var prevBase = _lastTurnosStr ? JSON.parse(_lastTurnosStr) : null;
+
+      fetch(DB_BASE + "turnos2027.json?t=" + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(nube){
+          // Fusión multiusuario: conservar cambios hechos por otro compañero en otras celdas o guardias
+          if(nube && Array.isArray(nube.semanas) && nube.semanas.length === 52 && prevBase && Array.isArray(prevBase.semanas)){
+            snapLocal.semanas.forEach(function(sLoc, i){
+              var sNub = nube.semanas[i], sPrv = prevBase.semanas[i];
+              if(!sNub || !sPrv) return;
+              Object.keys(sNub.asig || {}).forEach(function(pid){
+                if(sLoc.asig[pid] === sPrv.asig[pid] && sNub.asig[pid] !== sPrv.asig[pid]) sLoc.asig[pid] = sNub.asig[pid];
+              });
+              if(sLoc.guardia === sPrv.guardia && sNub.guardia !== sPrv.guardia) sLoc.guardia = sNub.guardia;
+              if(sLoc.guardiaEscuris === sPrv.guardiaEscuris && sNub.guardiaEscuris !== sPrv.guardiaEscuris) sLoc.guardiaEscuris = sNub.guardiaEscuris;
+            });
+          }
+          snapLocal._tsMod = Date.now();
+          pst = snapLocal;
+          var jsonStr = JSON.stringify(limpiarObjetos(pst));
+          _lastTurnosStr = jsonStr;
+
+          return fetch(DB_BASE + "turnos2027.json", {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: jsonStr
+          }).then(function(r){
+            if(r.ok){
+              window._bloqueoSyncHasta = Date.now() + 6000;
+              msg('☁️ Guardado y fusionado en la nube', true);
+              fetch(DB_BASE + "boveda_indestructible.json", {method:'POST', body:JSON.stringify({f:new Date().toISOString(), usr:usuarioActivo.nom, pst:pst})}).catch(function(){});
+            } else {
+              msg('⚠️ Error al guardar en Firebase (' + r.status + ')');
+            }
+          });
+        }).catch(function(){ msg('⚠️ Error de red al sincronizar antes de guardar'); });
+    }, 300);
+  };
+})();
 
 </script>
 </body>
