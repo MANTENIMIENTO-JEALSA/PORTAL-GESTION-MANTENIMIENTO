@@ -14,7 +14,7 @@
   .wrap { max-width: 820px; margin: 10px auto; padding: 0 10px 50px; }
   .hero { background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff; padding: 18px; border-radius: 12px; margin-bottom: 10px; text-align: center; }
   .hero h1 { margin: 0 0 4px; font-size: 20px; }
-  .tour-btn-big { width: 100%; background: #f59e0b; color: #0f172a; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 10px rgba(245,158,11,0.35); margin-bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .tour-btn-big { width: 100%; background: #f59e0b; color: #0f172a; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 900; cursor: pointer; margin-bottom: 12px; }
   .search-box { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e1; margin-bottom: 10px; }
   .search-inp { width: 100%; padding: 11px; font-size: 16px; border: 2px solid #0284c7; border-radius: 8px; outline: none; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -22,13 +22,13 @@
   .tabs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
   .tbtn { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; background: #fff; flex-shrink: 0; }
   .tbtn.act { background: #0f172a; color: #fff; border-color: #0f172a; }
-  .ac-card { background: #fff; border: 1px solid #cbd5e1; border-left: 6px solid #0284c7; border-radius: 10px; margin-bottom: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .ac-card { background: #fff; border: 1px solid #cbd5e1; border-left: 6px solid #0284c7; border-radius: 10px; margin-bottom: 8px; overflow: hidden; }
   .ac-head { padding: 13px 14px; font-weight: 800; font-size: 15px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px; }
   .ac-body { padding: 0 14px 14px; border-top: 1px dashed #e2e8f0; font-size: 14px; color: #334155; }
-  .ac-body ol { margin: 10px 0 10px; padding-left: 20px; }
+  .ac-body ol { margin: 10px 0; padding-left: 20px; }
   .ac-body li { margin-bottom: 7px; }
   .ej-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a; color: #14532d; padding: 8px 10px; border-radius: 6px; font-size: 13px; margin-bottom: 10px; }
-  .btn { padding: 9px 13px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; color: #fff; text-decoration: none; display: inline-block; text-align: center; }
+  .btn { padding: 8px 12px; border: none; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; color: #fff; text-decoration: none; display: inline-block; text-align: center; }
   .btn-go { background: #0284c7; width: 100%; font-size: 14px; padding: 11px; }
   .box-sec { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 13px; margin-top: 12px; }
   .inp-t { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-family: inherit; }
@@ -44,16 +44,17 @@
     <a class="btn" style="background:#0284c7;padding:6px 10px" href="index.html">← Salir</a>
   </div>
 </div>
+
 <div class="wrap">
   <div class="hero">
     <h1>👋 ¿Necesitas ayuda con el programa?</h1>
-    <p style="margin:0;font-size:13.5px;opacity:0.95">Toca cualquier pregunta de abajo para ver cómo se hace con ejemplos claros.</p>
+    <p style="margin:0;font-size:13.5px">Toca cualquier pregunta de abajo para ver cómo se hace paso a paso.</p>
   </div>
 
   <button class="tour-btn-big no-p" onclick="abrirTour()">🚀 PULSA AQUÍ: Tour Guiado Paso a Paso (7 Pasos)</button>
 
   <div class="search-box no-p">
-    <input type="text" id="bus" class="search-inp" placeholder="🔍 Escribe lo que buscas (ej: vacaciones, PIN, turno, aviso, guardia)...">
+    <input type="text" id="bus" class="search-inp" placeholder="🔍 Escribe lo que buscas (ej: vacaciones, PIN, turno, guardia)...">
     <div class="chips">
       <span class="chip" onclick="irA('PIN')">🔑 Clave (PIN)</span>
       <span class="chip" onclick="irA('vacaciones')">🏖️ Pedir días</span>
@@ -74,11 +75,11 @@
   <div id="grid"></div>
 
   <div class="box-sec">
-    <div class="ac-head" style="padding:0" onclick="var el=document.getElementById('simbolosBody');el.style.display=el.style.display==='none'?'block':'none'">
+    <div class="ac-head" style="padding:0" onclick="toggleSimbolos()">
       <span>🎨 ¿Qué significa cada letra o dibujo?</span><span>▼</span>
     </div>
     <div id="simbolosBody" style="display:none;margin-top:10px;font-size:13.5px">
-      <p style="margin:5px 0">☀️ <b>M</b> = Mañana &nbsp;|&nbsp; 🌤️ <b>T</b> = Tarde &nbsp;|&nbsp; 🌙 <b>N</b> = Noche &nbsp;|&nbsp; 🟣 <b>JP</b> = Jornada Partida</p>
+      <p style="margin:5px 0">☀️ <b>M</b> = Mañana | 🌤️ <b>T</b> = Tarde | 🌙 <b>N</b> = Noche | 🟣 <b>JP</b> = Jornada Partida</p>
       <p style="margin:5px 0">⚡ <b>LOTO / 🔥 Fuego / 🪜 Altura:</b> Avisos de seguridad obligatorios antes de tocar una máquina.</p>
       <p style="margin:5px 0">⚠️ <b>Mat:</b> Falta una pieza o material para terminar ese trabajo.</p>
       <p style="margin:5px 0">🔒 <b>Candado Rojo:</b> Bloqueado para no cambiar nada sin querer con el dedo.</p>
@@ -98,49 +99,123 @@
 <script>
 var DB_BASE = "https://" + "mantenimiento-jealsa-default-rtdb.europe-west1." + "firebasedatabase.app/";
 var usrAct = null;
-try { usrAct = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null'); } catch(e){}
+try {
+  usrAct = JSON.parse(sessionStorage.getItem('bodion_ses_usr') || localStorage.getItem('bodion_perm_usr') || 'null');
+} catch(e){}
 
 var GUIAS = [
-  { lvl:'TODOS', tit:'🔑 1. Cómo entrar y poner mi clave (PIN)',
-    pasos:['Escribe tu <b>Nº de Ficha</b> (o tu nombre) y tu <b>PIN</b>.','Si es tu primer día y entras con <b>1234</b>, el móvil te pedirá inventar tu propio PIN de 4 números.','<b>Para guardarlo como App:</b> Pulsa los 3 puntitos arriba en Chrome (o Compartir en iPhone) y dale a <i>Añadir a pantalla de inicio</i>.'],
-    ej:'Si tu ficha es 2048, pon <b>2048</b> arriba y <b>1234</b> abajo. Luego inventa tu número secreto (ej. 5820) y ya entrarás siempre con ese.',
-    btn:'🏠 Ir a Inicio', href:'index.html?mod=HOME', k:'entrar ficha pin 1234 clave movil app' },
-  { lvl:'TECNICO', tit:'📅 2. Ver qué turno me toca esta semana y el mes',
-    pasos:['Nada más entrar verás arriba un cuadro con tu <b>turno de esta semana</b> (M, T, N o JP) y los días de vacaciones que te quedan.','Si quieres mirar los próximos meses, pulsa abajo en <b>Turnos → 52 Semanas</b> y elige tu nombre en la lista.'],
-    ej:'Si hoy ves <b>Turno T</b>, esta semana vas de Tarde. En 52 Semanas puedes mirar qué turno tendrás en agosto o Navidad.',
-    btn:'📅 Ver mis Turnos', href:'index.html?mod=TURNOS', k:'turno mañana tarde noche semana mes año' },
-    { lvl:'TECNICO', tit:'🏖️ 3. Pedir vacaciones, días libres o salir por horas',
-    pasos:['En Inicio rellena el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>.','Elige si pides <b>Días completos</b> o <b>Por horas</b> (ej. de 10:00 a 12:00) y selecciona el motivo: <b>Médico</b> (no te resta días libres), <b>Compensación de jornada</b>, <b>Asuntos propios</b> u <b>Otro</b> (sí restan de tu bolsa).','Escribe una anotación si quieres detallar algo y pulsa <b>Enviar Solicitud</b>.'],
-    ej:'Si vas al médico de 10:00 a 12:00, elige <b>Por horas</b> y motivo <b>Médico</b>: tu encargado verá la nota en el cuadrante y no se te restará de tus días libres.',
-    btn:'🏖️ Ir a pedir días', href:'index.html?mod=HOME', k:'pedir vacaciones dia libre horas medico compensacion asuntos propios' },
-
-    pasos:['En tu pantalla de Inicio rellena el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>.','Elige qué pides, marca <b>desde qué día hasta qué día</b> (si cambias turno con un compañero, pon su nombre en la nota) y pulsa <b>Enviar Solicitud</b>.','Saldrá en amarillo (<i>Pendiente</i>) hasta que tu encargado lo acepte (se pondrá en verde <i>Aprobada</i>).'],
-    ej:'Si pides del lunes 10 al viernes 14 de agosto, pon <b>Del: 10/08 al: 14/08</b>. El programa ya sabe que son 5 días y no te descuenta sábados ni domingos.',
-    btn:'🏖️ Ir a pedir días', href:'index.html?mod=HOME', k:'pedir vacaciones dia libre cambio turno permuta' },
-  { lvl:'TECNICO', tit:'🔧 4. Ver qué máquinas me tocan en la Parada',
-    pasos:['Pulsa el botón naranja <b>Ver Mis Tareas en Parada</b> y verás solo las máquinas donde estás apuntado.','Fíjate siempre en las etiquetas de seguridad de arriba (<b>LOTO</b>, <b>Fuego</b>, <b>Altura</b>) antes de empezar.'],
-    ej:'Si estás apuntado en <i>Cerradora L4</i>, solo te saldrá esa máquina en pantalla con su lista de trabajos.',
-    btn:'🔧 Ir a Paradas', href:'parada.html', k:'parada maquinas trabajos loto seguridad' },
-  { lvl:'TODOS', tit:'⚠️ 5. ¿Por qué me sale un aviso rojo o amarillo?',
-    pasos:['<b>"Matriz / Guardias Protegidas":</b> Tienes que tocar primero el botón rojo del <b>Candado (🔒)</b> para poder editar.','<b>"Ya tiene ausencia en esas fechas":</b> Ya tenías vacaciones o un día libre apuntado ese mismo día.','<b>"Sin cobertura: guardado en móvil":</b> Estás en una nave sin señal; en cuanto salgas se sube solo.'],
-    ej:'No te asustes si sale un cartel rojo: el programa bloquea errores para que nunca se borre nada sin querer.',
-    btn:'🏠 Volver al Programa', href:'index.html?mod=HOME', k:'aviso rojo amarillo error candado cobertura bloqueado' },
-  { lvl:'TODOS', tit:'📞 6. Buscar teléfonos y llamar al de guardia',
-    pasos:['En la barra de abajo pulsa <b>Teléf.</b> para buscar cualquier compañero o contrata y llamarle o abrir WhatsApp directo.','En <b>Inicio</b> verás quién está de guardia en <b>Bodión</b> y <b>Escurís</b> con botón verde para llamar directo si hay urgencia.'],
-    ej:'Si el domingo hay una avería en Escurís, entras en Inicio y pulsas <b>📞 Llamar</b> al lado del nombre de guardia de Escurís.',
-    btn:'📞 Abrir Teléfonos', href:'index.html?mod=AGENDA', k:'telefono llamar guardia urgencia contrata whatsapp' },
-  { lvl:'RESPONSABLE', tit:'✅ 7. Aceptar o rechazar vacaciones de mi gente',
-    pasos:['Cuando alguien de tu taller pida días, te saldrá un <b>aviso rojo arriba</b> en Inicio y un punto rojo en <b>Turnos</b>.','Pulsa <b>Aprobar</b> (se apunta solo en el cuadrante y resta sus días) o <b>Denegar</b> poniendo el motivo.'],
-    ej:'Si las fechas coinciden con una parada programada, el programa te avisará antes de aprobar por si prefieres denegarlo.',
-    btn:'🔔 Revisar solicitudes', href:'index.html?mod=HOME', k:'aprobar denegar vacaciones encargado equipo' },
-  { lvl:'RESPONSABLE', tit:'🔒 8. Cambiar turnos, guardias o fechas de baja',
-    pasos:['En <b>Turnos → Semanal</b> cambia turnos o usa <b>Permutar</b> para intercambiar dos compañeros.','En <b>52 Semanas</b> y <b>Guardias Anuales</b> pulsa primero el <b>Candado (🔒)</b> para poder editar sin tocar nada por error.','En <b>Vac/Bajas</b> pulsa el lápiz <b>✏️</b> junto a cualquier fecha para cambiarla sin borrarla.'],
-    ej:'Si un compañero te pide cambiar solo esta semana de Mañana a Tarde, usa <b>Permutar</b> en Semanal y así no le cambias todo el año.',
-    btn:'📅 Gestionar Turnos', href:'index.html?mod=TURNOS', k:'cambiar turnos guardias candado vac bajas' },
-  { lvl:'ADMIN', tit:'👑 9. Control de usuarios, PINs y copias de seguridad',
-    pasos:['En <b>Historial</b> ves quién está conectado en directo, reinicias claves olvidadas con <b>🔄 1234</b> y eliges qué encargados aprueban a cada técnico.','Si alguien borra algo sin querer, pulsa <b>Restaurar Día</b> para volver a la copia de ayer.'],
-    ej:'Si un operario olvida su PIN, busca su nombre en Historial y pulsa <b>🔄 1234</b>; la próxima vez que entre pondrá uno nuevo.',
-    btn:'📜 Abrir Panel Admin', href:'index.html?mod=HISTORIAL', k:'admin usuarios pin historial copias restaurar' }
+  {
+    lvl: 'TODOS',
+    tit: '🔑 1. Cómo entrar y poner mi clave (PIN)',
+    pasos: [
+      'Escribe tu <b>Nº de Ficha</b> (o tu nombre) y tu <b>PIN</b>.',
+      'Si es tu primer día y entras con <b>1234</b>, el móvil te pedirá inventar tu propio PIN de 4 números.',
+      '<b>Para guardarlo como App:</b> Pulsa los 3 puntitos arriba en Chrome (o Compartir en iPhone) y dale a <i>Añadir a pantalla de inicio</i>.'
+    ],
+    ej: 'Si tu ficha es 2048, pon <b>2048</b> arriba y <b>1234</b> abajo. Luego inventa tu número secreto (ej. 5820) y ya entrarás siempre con ese.',
+    btn: '🏠 Ir a Inicio',
+    href: 'index.html?mod=HOME',
+    k: 'entrar ficha pin 1234 clave movil app'
+  },
+  {
+    lvl: 'TECNICO',
+    tit: '📅 2. Ver qué turno me toca esta semana y el mes',
+    pasos: [
+      'Nada más entrar verás arriba un cuadro con tu <b>turno de esta semana</b> (M, T, N o JP) y los días de vacaciones que te quedan.',
+      'Si quieres mirar los próximos meses, pulsa abajo en <b>Turnos → 52 Semanas</b> y elige tu nombre en la lista.'
+    ],
+    ej: 'Si hoy ves <b>Turno T</b>, esta semana vas de Tarde. En 52 Semanas puedes mirar qué turno tendrás en agosto o Navidad.',
+    btn: '📅 Ver mis Turnos',
+    href: 'index.html?mod=TURNOS',
+    k: 'turno mañana tarde noche semana mes año'
+  },
+  {
+    lvl: 'TECNICO',
+    tit: '🏖️ 3. Pedir vacaciones, días libres o salir por horas',
+    pasos: [
+      'En Inicio rellena el cuadro azul <b>Solicitar Vacaciones / Día Libre</b>.',
+      'Elige si pides <b>Días completos</b> o <b>Por horas</b> (ej. de 10:00 a 12:00) y selecciona el motivo: <b>Médico</b> (no te resta días libres), <b>Compensación de jornada</b>, <b>Asuntos propios</b> u <b>Otro</b> (sí restan de tu bolsa).',
+      'Escribe una anotación si quieres detallar algo y pulsa <b>Enviar Solicitud</b>.'
+    ],
+    ej: 'Si vas al médico de 10:00 a 12:00, elige <b>Por horas</b> y motivo <b>Médico</b>: tu encargado verá la nota en el cuadrante y no se te restará de tus días libres.',
+    btn: '🏖️ Ir a pedir días',
+    href: 'index.html?mod=HOME',
+    k: 'pedir vacaciones dia libre horas medico compensacion asuntos propios'
+  },
+  {
+    lvl: 'TECNICO',
+    tit: '🔧 4. Ver qué máquinas me tocan en la Parada',
+    pasos: [
+      'Pulsa el botón naranja <b>Ver Mis Tareas en Parada</b> y verás solo las máquinas donde estás apuntado.',
+      'Fíjate siempre en las etiquetas de seguridad de arriba (<b>LOTO</b>, <b>Fuego</b>, <b>Altura</b>) antes de empezar.'
+    ],
+    ej: 'Si estás apuntado en <i>Cerradora L4</i>, solo te saldrá esa máquina en pantalla con su lista de trabajos.',
+    btn: '🔧 Ir a Paradas',
+    href: 'parada.html',
+    k: 'parada maquinas trabajos loto seguridad'
+  },
+  {
+    lvl: 'TODOS',
+    tit: '⚠️ 5. ¿Por qué me sale un aviso rojo o amarillo?',
+    pasos: [
+      '<b>Matriz / Guardias Protegidas:</b> Tienes que tocar primero el botón rojo del <b>Candado (🔒)</b> para poder editar.',
+      '<b>Ya tiene ausencia en esas fechas:</b> Ya tenías vacaciones o un día libre apuntado ese mismo día.',
+      '<b>Sin cobertura:</b> Estás en una nave sin señal; en cuanto salgas se sube solo.'
+    ],
+    ej: 'No te asustes si sale un cartel rojo: el programa bloquea errores para que nunca se borre nada sin querer.',
+    btn: '🏠 Volver al Programa',
+    href: 'index.html?mod=HOME',
+    k: 'aviso rojo amarillo error candado cobertura bloqueado'
+  },
+  {
+    lvl: 'TODOS',
+    tit: '📞 6. Buscar teléfonos y llamar al de guardia',
+    pasos: [
+      'En la barra de abajo pulsa <b>Teléf.</b> para buscar cualquier compañero o contrata y llamarle o abrir WhatsApp directo.',
+      'En <b>Inicio</b> verás quién está de guardia en <b>Bodión</b> y <b>Escurís</b> con botón verde para llamar directo si hay urgencia.'
+    ],
+    ej: 'Si el domingo hay una avería en Escurís, entras en Inicio y pulsas <b>📞 Llamar</b> al lado del nombre de guardia de Escurís.',
+    btn: '📞 Abrir Teléfonos',
+    href: 'index.html?mod=AGENDA',
+    k: 'telefono llamar guardia urgencia contrata whatsapp'
+  },
+  {
+    lvl: 'RESPONSABLE',
+    tit: '✅ 7. Aceptar o rechazar vacaciones de mi gente',
+    pasos: [
+      'Cuando alguien de tu taller pida días, te saldrá un <b>aviso rojo arriba</b> en Inicio y un punto rojo en <b>Turnos</b>.',
+      'Pulsa <b>Aprobar</b> (se apunta solo en el cuadrante y resta sus días) o <b>Denegar</b> poniendo el motivo.'
+    ],
+    ej: 'Si las fechas coinciden con una parada programada, el programa te avisará antes de aprobar por si prefieres denegarlo.',
+    btn: '🔔 Revisar solicitudes',
+    href: 'index.html?mod=HOME',
+    k: 'aprobar denegar vacaciones encargado equipo'
+  },
+  {
+    lvl: 'RESPONSABLE',
+    tit: '🔒 8. Cambiar turnos, guardias o fechas de baja',
+    pasos: [
+      'En <b>Turnos → Semanal</b> cambia turnos o usa <b>Permutar</b> para intercambiar dos compañeros.',
+      'En <b>52 Semanas</b> y <b>Guardias Anuales</b> pulsa primero el <b>Candado (🔒)</b> para poder editar sin tocar nada por error.',
+      'En <b>Vac/Bajas</b> pulsa el lápiz <b>✏️</b> junto a cualquier fecha para cambiarla sin borrarla.'
+    ],
+    ej: 'Si un compañero te pide cambiar solo esta semana de Mañana a Tarde, usa <b>Permutar</b> en Semanal y así no le cambias todo el año.',
+    btn: '📅 Gestionar Turnos',
+    href: 'index.html?mod=TURNOS',
+    k: 'cambiar turnos guardias candado vac bajas'
+  },
+  {
+    lvl: 'ADMIN',
+    tit: '👑 9. Control de usuarios, PINs y copias de seguridad',
+    pasos: [
+      'En <b>Historial</b> ves quién está conectado en directo, reinicias claves olvidadas con <b>🔄 1234</b> y eliges qué encargados aprueban a cada técnico.',
+      'Si alguien borra algo por error, pulsa <b>Restaurar Día</b> para volver a la copia de ayer.'
+    ],
+    ej: 'Si un operario olvida su PIN, busca su nombre en Historial y pulsa <b>🔄 1234</b>; la próxima vez que entre pondrá uno nuevo.',
+    btn: '📜 Abrir Panel Admin',
+    href: 'index.html?mod=HISTORIAL',
+    k: 'admin usuarios pin historial copias restaurar'
+  }
 ];
 var TOUR_PASOS = [
   { ico:'📲', t:'Paso 1 de 7 · Ponlo como una App en tu móvil', d:'Para no tener que buscar el enlace cada día: pulsa los <b>3 puntitos arriba</b> en Chrome (o el botón <b>Compartir</b> en iPhone) y toca en <b>Añadir a pantalla de inicio</b>.' },
@@ -152,42 +227,68 @@ var TOUR_PASOS = [
   { ico:'📶', t:'Paso 7 de 7 · Sin cobertura y botón de Ayuda', d:'Si entras en una nave sin señal no pasa nada: el teléfono guarda todo y lo sube solo al salir. Y si te pierdes, pulsa siempre <b>❓ Ayuda</b> arriba.' }
 ];
 
+function toggleSimbolos(){
+  var sb = document.getElementById('simbolosBody');
+  sb.style.display = (sb.style.display === 'none') ? 'block' : 'none';
+}
+
 function abrirTour(){
-  var paso = 0, ov = document.createElement('div');
+  var paso = 0;
+  var ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.88);display:flex;align-items:center;justify-content:center;z-index:999;padding:14px';
   var bx = document.createElement('div');
-  bx.style.cssText = 'background:#fff;max-width:400px;width:100%;border-radius:14px;padding:22px;border-top:7px solid #f59e0b;text-align:center;box-shadow:0 10px 25px rgba(0,0,0,0.4)';
+  bx.style.cssText = 'background:#fff;max-width:400px;width:100%;border-radius:14px;padding:22px;border-top:7px solid #f59e0b;text-align:center';
+
   function pintarPaso(){
     var p = TOUR_PASOS[paso];
     bx.innerHTML = '<div style="font-size:38px;margin-bottom:6px">' + p.ico + '</div>' +
-      '<div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase;letter-spacing:1px">Guía Rápida</div>' +
+      '<div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase">Guía Rápida</div>' +
       '<h3 style="margin:4px 0 10px;font-size:17px;color:#0f172a">' + p.t + '</h3>' +
       '<p style="font-size:14.5px;color:#334155;margin:0 0 18px;line-height:1.5">' + p.d + '</p>';
-    var r = document.createElement('div'); r.style.cssText = 'display:flex;gap:8px;justify-content:space-between';
-    var bC = document.createElement('button'); bC.className = 'btn'; bC.style.background = '#64748b';
-    bC.textContent = paso === 0 ? 'Cerrar' : '◀ Anterior';
+    var r = document.createElement('div');
+    r.style.cssText = 'display:flex;gap:8px;justify-content:space-between';
+
+    var bC = document.createElement('button');
+    bC.className = 'btn';
+    bC.style.background = '#64748b';
+    bC.textContent = (paso === 0) ? 'Cerrar' : '◀ Anterior';
     bC.onclick = function(){ if(paso === 0) ov.remove(); else { paso--; pintarPaso(); } };
-    var bN = document.createElement('button'); bN.className = 'btn'; bN.style.cssText = 'background:#0284c7;flex:1';
+
+    var bN = document.createElement('button');
+    bN.className = 'btn';
+    bN.style.cssText = 'background:#0284c7;flex:1';
     bN.textContent = (paso < TOUR_PASOS.length - 1) ? 'Siguiente ➔' : '✅ ¡Listo, empezar!';
     bN.onclick = function(){ if(paso < TOUR_PASOS.length - 1){ paso++; pintarPaso(); } else ov.remove(); };
-    r.append(bC, bN); bx.appendChild(r);
+
+    r.append(bC, bN);
+    bx.appendChild(r);
   }
-  pintarPaso(); ov.appendChild(bx); document.body.appendChild(ov);
+  pintarPaso();
+  ov.appendChild(bx);
+  document.body.appendChild(ov);
 }
 
 var nivel = 'TECNICO', abiertaIdx = -1, listaConsultas = [];
 
 function ver(n){
-  nivel = n; abiertaIdx = -1;
+  nivel = n;
+  abiertaIdx = -1;
   ['bTec','bEnc','bAdm','bAll'].forEach(function(id){ document.getElementById(id).className = 'tbtn'; });
   var map = {TECNICO:'bTec', RESPONSABLE:'bEnc', ADMIN:'bAdm', TODOS:'bAll'};
   if(document.getElementById(map[n])) document.getElementById(map[n]).className = 'tbtn act';
   pintar();
 }
-function irA(t){ document.getElementById('bus').value = t; ver('TODOS'); }
+
+function irA(t){
+  document.getElementById('bus').value = t;
+  ver('TODOS');
+}
+
 function pintar(){
   var q = document.getElementById('bus').value.toLowerCase().trim();
-  var g = document.getElementById('grid'); g.innerHTML = '';
+  var g = document.getElementById('grid');
+  g.innerHTML = '';
+
   var filtradas = GUIAS.filter(function(it){
     if(nivel !== 'TODOS' && it.lvl !== 'TODOS' && it.lvl !== nivel) return false;
     if(q && (it.tit + ' ' + it.pasos.join(' ') + ' ' + it.ej + ' ' + it.k).toLowerCase().indexOf(q) === -1) return false;
@@ -199,14 +300,17 @@ function pintar(){
   } else {
     filtradas.forEach(function(it, idx){
       var abierta = (abiertaIdx === idx) || (q.length >= 2) || (filtradas.length === 1);
-      var c = document.createElement('div'); c.className = 'ac-card';
-      var hd = document.createElement('div'); hd.className = 'ac-head';
+      var c = document.createElement('div');
+      c.className = 'ac-card';
+      var hd = document.createElement('div');
+      hd.className = 'ac-head';
       hd.innerHTML = '<span>' + it.tit + '</span><span style="color:#0284c7">' + (abierta ? '▲' : '▼') + '</span>';
       hd.onclick = function(){ abiertaIdx = (abiertaIdx === idx) ? -1 : idx; pintar(); };
       c.appendChild(hd);
 
       if(abierta){
-        var bd = document.createElement('div'); bd.className = 'ac-body';
+        var bd = document.createElement('div');
+        bd.className = 'ac-body';
         bd.innerHTML = '<ol>' + it.pasos.map(function(p){ return '<li>' + p + '</li>'; }).join('') + '</ol>' +
           '<div class="ej-box">💡 <b>Ejemplo práctico:</b> ' + it.ej + '</div>' +
           '<a class="btn btn-go no-p" href="' + it.href + '">' + it.btn + ' →</a>';
@@ -216,7 +320,8 @@ function pintar(){
     });
   }
 
-  var fPub = document.getElementById('faqsPublicas'); fPub.innerHTML = '';
+  var fPub = document.getElementById('faqsPublicas');
+  fPub.innerHTML = '';
   var pubs = listaConsultas.filter(function(x){ return x.publica && x.respuesta; });
   if(!pubs.length){
     fPub.innerHTML = '<div style="font-size:13px;color:#64748b">Aquí aparecerán las preguntas frecuentes que Administración marque como públicas.</div>';
@@ -227,44 +332,67 @@ function pintar(){
     });
   }
 }
-
 function cargarBuzon(){
   fetch(DB_BASE + 'dudas_bodion.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ return r.json(); })
-    .then(function(arr){ listaConsultas = Array.isArray(arr) ? arr : []; pintar(); pintarBuzonUI(); })
-    .catch(function(){ document.getElementById('contenidoBuzon').textContent = 'Sin conexión con el buzón.'; });
+    .then(function(arr){
+      listaConsultas = Array.isArray(arr) ? arr : [];
+      pintar();
+      pintarBuzonUI();
+    }).catch(function(){
+      document.getElementById('contenidoBuzon').textContent = 'Sin conexión con el buzón.';
+    });
 }
 
 function guardarBuzon(arr, okTxt){
   fetch(DB_BASE + 'dudas_bodion.json', {method:'PUT', body:JSON.stringify(arr)})
-    .then(function(){ listaConsultas = arr; pintar(); pintarBuzonUI(); if(okTxt) alert(okTxt); });
+    .then(function(){
+      listaConsultas = arr;
+      pintar();
+      pintarBuzonUI();
+      if(okTxt) alert(okTxt);
+    });
 }
+
 function pintarBuzonUI(){
   var cont = document.getElementById('contenidoBuzon');
-  if(!usrAct){ cont.innerHTML = '<p style="font-size:13.5px">Entra con tu Ficha y PIN en el programa para poder escribir preguntas aquí.</p>'; return; }
+  if(!usrAct){
+    cont.innerHTML = '<p style="font-size:13.5px">Entra con tu Ficha y PIN en el programa para poder escribir preguntas aquí.</p>';
+    return;
+  }
 
   var esAdmin = (usrAct.rol === 'ADMIN');
   cont.innerHTML = '';
 
   if(!esAdmin){
-    var p = document.createElement('p'); p.style.cssText = 'font-size:13.5px;margin:0 0 8px;color:#14532d';
+    var p = document.createElement('p');
+    p.style.cssText = 'font-size:13.5px;margin:0 0 8px;color:#14532d';
     p.textContent = 'Escribe aquí tu duda. Es privada (solo la verá Administración) y te avisaremos en Inicio cuando te contestemos.';
 
     var rCatF = document.createElement('div');
     rCatF.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;align-items:center';
-    var sTema = document.createElement('select'); sTema.className = 'inp-t'; sTema.style.flex = '1';
-    ['📅 Turnos / Guardias', '🏖️ Vacaciones / Permisos', '🔧 Paradas / Máquinas', '🔑 App / PIN / Otro'].forEach(function(tm){ sTema.appendChild(new Option(tm, tm)); });
+    var sTema = document.createElement('select');
+    sTema.className = 'inp-t';
+    sTema.style.flex = '1';
+    ['📅 Turnos / Guardias', '🏖️ Vacaciones / Permisos', '🔧 Paradas / Máquinas', '🔑 App / PIN / Otro'].forEach(function(tm){
+      sTema.appendChild(new Option(tm, tm));
+    });
 
     var imgB64 = '';
-    var inpImg = document.createElement('input'); inpImg.type = 'file'; inpImg.accept = 'image/*'; inpImg.style.fontSize = '12px';
+    var inpImg = document.createElement('input');
+    inpImg.type = 'file';
+    inpImg.accept = 'image/*';
+    inpImg.style.fontSize = '12px';
     inpImg.onchange = function(ev){
-      var f = ev.target.files[0]; if(!f) return;
+      var f = ev.target.files[0];
+      if(!f) return;
       var rd = new FileReader();
       rd.onload = function(e){
         var im = new Image();
         im.onload = function(){
           var cv = document.createElement('canvas'), maxW = 650, sc = Math.min(1, maxW / im.width);
-          cv.width = im.width * sc; cv.height = im.height * sc;
+          cv.width = im.width * sc;
+          cv.height = im.height * sc;
           cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
           imgB64 = cv.toDataURL('image/jpeg', 0.65);
         };
@@ -274,12 +402,22 @@ function pintarBuzonUI(){
     };
     rCatF.append(sTema, inpImg);
 
-    var tx = document.createElement('textarea'); tx.className = 'inp-t'; tx.rows = 2; tx.placeholder = 'Escribe aquí tu pregunta...';
-    var bEnv = document.createElement('button'); bEnv.className = 'btn'; bEnv.style.cssText = 'background:#16a34a;margin-top:6px;width:100%'; bEnv.textContent = '📨 Enviar Pregunta Privada';
+    var tx = document.createElement('textarea');
+    tx.className = 'inp-t';
+    tx.rows = 2;
+    tx.placeholder = 'Escribe aquí tu pregunta...';
+
+    var bEnv = document.createElement('button');
+    bEnv.className = 'btn';
+    bEnv.style.cssText = 'background:#16a34a;margin-top:6px;width:100%';
+    bEnv.textContent = '📨 Enviar Pregunta Privada';
     bEnv.onclick = function(){
       if(!tx.value.trim()) return alert('Escribe tu pregunta primero');
       var fHoy = new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-      listaConsultas.unshift({id:'d'+Date.now(), uid:usrAct.id, nom:usrAct.nom, tema:sTema.value, fecha:fHoy, pregunta:'[' + sTema.value + '] ' + tx.value.trim(), foto:imgB64, respuesta:'', leidaPorUsr:true});
+      listaConsultas.unshift({
+        id: 'd' + Date.now(), uid: usrAct.id, nom: usrAct.nom, tema: sTema.value, fecha: fHoy,
+        pregunta: '[' + sTema.value + '] ' + tx.value.trim(), foto: imgB64, respuesta: '', publica: false, leidaPorUsr: true
+      });
       guardarBuzon(listaConsultas, '✅ Pregunta enviada. Te avisaremos en Inicio en cuanto Administración responda.');
     };
     cont.append(p, rCatF, tx, bEnv);
@@ -291,7 +429,8 @@ function pintarBuzonUI(){
       if(mod) fetch(DB_BASE + 'dudas_bodion.json', {method:'PUT', body:JSON.stringify(listaConsultas)}).catch(function(){});
 
       mias.forEach(function(m){
-        var c = document.createElement('div'); c.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-top:8px;font-size:13.5px';
+        var c = document.createElement('div');
+        c.style.cssText = 'background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-top:8px;font-size:13.5px';
         c.innerHTML = '<div><b>Tú (' + m.fecha + '):</b> ' + m.pregunta + '</div>' +
           (m.foto ? '<img src="' + m.foto + '" style="max-width:100%;border-radius:6px;margin-top:6px;border:1px solid #cbd5e1">' : '') +
           (m.respuesta ? '<div style="margin-top:6px;padding:7px;background:#dcfce7;color:#14532d;border-radius:6px"><b>✅ Respuesta:</b> ' + m.respuesta + '</div>' : '<div style="margin-top:4px;color:#d97706;font-weight:700">🟡 Pendiente de respuesta...</div>');
@@ -301,7 +440,7 @@ function pintarBuzonUI(){
   } else {
     var pend = listaConsultas.filter(function(x){ return !x.respuesta; });
     cont.innerHTML = '<strong style="font-size:14px">🔔 Preguntas por responder (' + pend.length + '):</strong>';
-    var PLANTILLAS_RESP = [
+    var PLANTILLAS = [
       'Para pedir vacaciones o días libres ve a Inicio → Solicitar Vacaciones, pon las fechas y dale a Enviar.',
       'Para editar en 52 Semanas o Guardias pulsa primero el botón rojo del Candado (🔒) arriba.',
       'Ya te he reiniciado el PIN a 1234. Entra con tu ficha y 1234 y pon tu nueva clave personal.',
@@ -314,33 +453,57 @@ function pintarBuzonUI(){
       c.innerHTML = '<div><b>👷 ' + item.nom + '</b> <small>(' + item.fecha + ')</small>: ' + item.pregunta + '</div>' +
         (item.foto ? '<img src="' + item.foto + '" style="max-width:100%;border-radius:6px;margin-top:6px;border:1px solid #cbd5e1">' : '');
 
-      var sQuick = document.createElement('select'); sQuick.className = 'inp-t'; sQuick.style.cssText = 'margin-top:6px;font-size:12.5px;background:#f8fafc';
+      var sQuick = document.createElement('select');
+      sQuick.className = 'inp-t';
+      sQuick.style.cssText = 'margin-top:6px;font-size:12.5px;background:#f8fafc';
       sQuick.appendChild(new Option('⚡ Elegir respuesta rápida (opcional)...', ''));
-      PLANTILLAS_RESP.forEach(function(pr){ sQuick.appendChild(new Option(pr, pr)); });
+      PLANTILLAS.forEach(function(pr){ sQuick.appendChild(new Option(pr, pr)); });
 
-      var rInp = document.createElement('div'); rInp.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;align-items:center';
-      var iR = document.createElement('input'); iR.className = 'inp-t'; iR.style.flex = '1'; iR.placeholder = 'Escribe tu respuesta...'; iR.value = item.respuesta || '';
+      var rInp = document.createElement('div');
+      rInp.style.cssText = 'display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;align-items:center';
+      var iR = document.createElement('input');
+      iR.className = 'inp-t';
+      iR.style.flex = '1';
+      iR.placeholder = 'Escribe tu respuesta...';
+      iR.value = item.respuesta || '';
       sQuick.onchange = function(){ if(this.value) iR.value = this.value; };
 
-      var lbP = document.createElement('label'); lbP.style.cssText = 'font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer';
-      var ckP = document.createElement('input'); ckP.type = 'checkbox'; ckP.checked = !!item.publica;
+      var lbP = document.createElement('label');
+      lbP.style.cssText = 'font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:3px;cursor:pointer';
+      var ckP = document.createElement('input');
+      ckP.type = 'checkbox';
+      ckP.checked = !!item.publica;
       lbP.append(ckP, document.createTextNode('📌 Hacer pública en FAQ'));
 
-      var bR = document.createElement('button'); bR.className = 'btn'; bR.style.background = '#0284c7'; bR.textContent = '💾 Responder';
+      var bR = document.createElement('button');
+      bR.className = 'btn';
+      bR.style.background = '#0284c7';
+      bR.textContent = '💾 Responder';
       bR.onclick = function(){
         if(!iR.value.trim()) return alert('Escribe una respuesta');
-        item.respuesta = iR.value.trim(); item.publica = ckP.checked; item.leidaPorUsr = false;
+        item.respuesta = iR.value.trim();
+        item.publica = ckP.checked;
+        item.leidaPorUsr = false;
         guardarBuzon(listaConsultas, '✅ Respuesta enviada');
       };
-      var bDel = document.createElement('button'); bDel.className = 'btn'; bDel.style.background = '#dc2626'; bDel.textContent = '🗑️';
+
+      var bDel = document.createElement('button');
+      bDel.className = 'btn';
+      bDel.style.background = '#dc2626';
+      bDel.textContent = '🗑️';
       bDel.onclick = function(){ if(confirm('¿Borrar?')){ listaConsultas.splice(idx, 1); guardarBuzon(listaConsultas); } };
-      rInp.append(iR, lbP, bR, bDel); c.append(sQuick, rInp); cont.appendChild(c);
+
+      rInp.append(iR, lbP, bR, bDel);
+      c.append(sQuick, rInp);
+      cont.appendChild(c);
     });
   }
 }
 
 document.getElementById('bus').oninput = pintar;
-if(usrAct && usrAct.rol) nivel = (usrAct.rol === 'ADMIN') ? 'ADMIN' : ((usrAct.rol === 'RESPONSABLE' || usrAct.rol === 'EDITOR') ? 'RESPONSABLE' : 'TECNICO');
+if(usrAct && usrAct.rol){
+  nivel = (usrAct.rol === 'ADMIN') ? 'ADMIN' : ((usrAct.rol === 'RESPONSABLE' || usrAct.rol === 'EDITOR') ? 'RESPONSABLE' : 'TECNICO');
+}
 ver(nivel);
 cargarBuzon();
 if(window.location.search.indexOf('tour=1') !== -1) setTimeout(abrirTour, 300);
