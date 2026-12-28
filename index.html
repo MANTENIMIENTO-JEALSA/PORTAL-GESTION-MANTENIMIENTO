@@ -6028,8 +6028,14 @@ document.addEventListener('click', function(e){
     });
   };
 })();
-
+(function(){
   var DIAS_CORTO = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+  var MOTIVOS_AUS = [
+    {id:'COMP', lbl:'🔄 Compensación de jornada (Sí resta)', resta:true},
+    {id:'MED',  lbl:'🏥 Médico (No resta)', resta:false},
+    {id:'AP',   lbl:'📋 Asuntos propios (Sí resta)', resta:true},
+    {id:'OTRO', lbl:'✍️ Otro (escribir)... (Sí resta)', resta:true}
+  ];
 
   function fmtDiaSem(iso){
     if(!iso || iso.indexOf('-') === -1) return iso || '';
@@ -6044,12 +6050,12 @@ document.addEventListener('click', function(e){
     return m2 > m1 ? Math.round(((m2 - m1) / 60) * 100) / 100 : 0;
   }
 
-  // 1. Descuento exacto de horas (8h = 1 día) en la bolsa de Vacaciones y Días Libres
-  var _saldoConHoras = saldoPersona;
+  // 1. Saldo respetando si el motivo resta o NO resta (Médico no resta)
   saldoPersona = function(p){
     var vu = 0, lu = 0;
     (pst.ausencias || []).forEach(function(a){
       if(a.pid !== p.id) return;
+      if(a.noResta === true) return;
       var h = parseFloat(a.horas) || 0;
       var equiv = h > 0 ? Math.round((h / 8) * 100) / 100 : (a.dias || 0);
       if(a.tipo === 'V') vu = Math.round((vu + equiv) * 100) / 100;
@@ -6061,13 +6067,16 @@ document.addEventListener('click', function(e){
     };
   };
 
-  // 2. Estado detallado por semana (fecha exacta, tramo horario y anotación)
-  var _estConDetalle = estadoPersonaEnSemana;
+  // 2. Estado detallado por semana (sin duplicados y con motivo/anotación completa)
   estadoPersonaEnSemana = function(p, sem){
-    var base = _estConDetalle(p, sem);
-    if(base.tipo === 'BAJA') return base;
+    var bAct = (p.bajas || []).filter(function(b){ return sem.ini <= (b.fin || '2099-12-31') && sem.fin >= (b.ini || '2000-01-01'); });
+    if(bAct.length){
+      var mB = bAct[0].motivo || 'Baja médica';
+      return {tipo:'BAJA', txt:mB, detalle:'🚫 BAJA (' + mB + ' · ' + fmtES(bAct[0].ini).slice(0,5) + '→' + fmtES(bAct[0].fin).slice(0,5) + ')', dias:5, horas:0};
+    }
+
     var aSem = (pst.ausencias || []).filter(function(a){ return a.pid === p.id && a.ini <= sem.fin && (a.fin || a.ini) >= sem.ini; });
-    if(!aSem.length) return base;
+    if(!aSem.length) return {tipo:'OK', txt:'', detalle:'', dias:0, horas:0};
 
     var dA = 0, hTot = 0, lbls = [], dets = [];
     aSem.forEach(function(a){
@@ -6078,16 +6087,17 @@ document.addEventListener('click', function(e){
       var tipoTxt = a.tipo === 'V' ? 'Vac.' : 'Lib.';
       var tramoTxt = (a.hIni && a.hFin) ? (' ' + a.hIni + '–' + a.hFin) : '';
       var notaTxt = a.nota ? (' · ' + a.nota) : '';
+      var noRestaTxt = a.noResta ? ' [No resta]' : '';
       var fechaTxt = (a.ini === (a.fin || a.ini)) ? fmtDiaSem(a.ini) : (fmtDiaSem(a.ini) + ' → ' + fmtDiaSem(a.fin));
 
       if(h > 0){
         hTot += h;
         lbls.push(tipoTxt + ' ' + h + 'h');
-        dets.push(tipoTxt + ' ' + h + 'h (' + fechaTxt + tramoTxt + notaTxt + ')');
+        dets.push(tipoTxt + ' ' + h + 'h (' + fechaTxt + tramoTxt + notaTxt + noRestaTxt + ')');
       } else {
         dA += d;
         lbls.push(tipoTxt + ' ' + d + 'd');
-        dets.push(tipoTxt + ' ' + d + 'd (' + fechaTxt + notaTxt + ')');
+        dets.push(tipoTxt + ' ' + d + 'd (' + fechaTxt + notaTxt + noRestaTxt + ')');
       }
     });
 
@@ -6100,81 +6110,93 @@ document.addEventListener('click', function(e){
       horas: hTot
     };
   };
-  // 3. Solicitudes de Inicio con selector Días/Horas, Tramo Horario (10:00–12:00) y Anotación
-  var _appConSolHoras = renderApp;
+  // 3. Solicitudes de Inicio con desplegable de Motivos + Anotación + Tramo Horario
+  var _appConMotivosSol = renderApp;
   renderApp = function(){
-    _appConSolHoras();
+    _appConMotivosSol();
     var boxBuzon = document.getElementById('boxBuzonSolicitudes');
     if(!boxBuzon) return;
 
+    // Al aprobar una solicitud pendiente, extraer horas, tramo, motivo y si resta
     boxBuzon.querySelectorAll('.row').forEach(function(r){
       var bOk = r.querySelector('.btn.b2');
-      if(!bOk || r.dataset.tramoHook) return;
-      r.dataset.tramoHook = '1';
+      if(!bOk || r.dataset.motivoHook) return;
+      r.dataset.motivoHook = '1';
       var origOk = bOk.onclick;
       bOk.onclick = function(){
         var txtRow = r.textContent || '';
         var mTr = txtRow.match(/\[(\d+(?:\.\d+)?)h(?:\s+(\d{2}:\d{2})-(\d{2}:\d{2}))?\]/);
+        var noRestaFlag = txtRow.indexOf('[NO_RESTA]') !== -1;
         var mNota = txtRow.match(/📝\s*(.+)$/);
         if(origOk) origOk();
-        if(mTr || mNota){
-          setTimeout(function(){
-            var ult = pst.ausencias[pst.ausencias.length - 1];
-            if(ult){
-              if(mTr){
-                ult.horas = parseFloat(mTr[1]); ult.dias = 0;
-                if(mTr[2] && mTr[3]){ ult.hIni = mTr[2]; ult.hFin = mTr[3]; }
-              }
-              if(mNota){
-                ult.nota = mNota[1].replace(/\[[^\]]+\]\s*/g, '').replace(/✅ Aprobar.*$/, '').trim();
-              }
-              guardarTurnosNube();
+        setTimeout(function(){
+          var ult = pst.ausencias[pst.ausencias.length - 1];
+          if(ult){
+            if(mTr){
+              ult.horas = parseFloat(mTr[1]); ult.dias = 0;
+              if(mTr[2] && mTr[3]){ ult.hIni = mTr[2]; ult.hFin = mTr[3]; }
             }
-          }, 180);
-        }
+            if(noRestaFlag) ult.noResta = true;
+            if(mNota){
+              ult.nota = mNota[1].replace(/\[[^\]]+\]\s*/g, '').replace(/✅ Aprobar.*$/, '').trim();
+            }
+            guardarTurnosNube();
+          }
+        }, 180);
       };
     });
 
     var selTipo = boxBuzon.querySelector('select');
     var btnEnv = Array.from(boxBuzon.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Enviar Solicitud') !== -1; });
-    if(selTipo && btnEnv && !document.getElementById('selModoTramoSol')){
-      var sModo = el('select','inp-sm'); sModo.id = 'selModoTramoSol';
+    if(selTipo && btnEnv && !document.getElementById('selMotivoSolPro')){
+      var sModo = el('select','inp-sm');
       sModo.append(new Option('📆 Días completos', 'DIAS'), new Option('⏱️ Por horas', 'HORAS'));
 
       var wHoras = el('span',''); wHoras.style.cssText = 'display:none;align-items:center;gap:4px';
       var iH1 = el('input','inp-sm'); iH1.type = 'time'; iH1.value = '10:00';
       var iH2 = el('input','inp-sm'); iH2.type = 'time'; iH2.value = '12:00';
       wHoras.append(el('span','','De:'), iH1, el('span','','a:'), iH2);
-
       sModo.onchange = function(){ wHoras.style.display = (this.value === 'HORAS') ? 'inline-flex' : 'none'; };
-      selTipo.parentNode.insertBefore(sModo, selTipo.nextSibling);
-      selTipo.parentNode.insertBefore(wHoras, sModo.nextSibling);
+
+      var sMot = el('select','inp-sm'); sMot.id = 'selMotivoSolPro';
+      MOTIVOS_AUS.forEach(function(m){ sMot.appendChild(new Option(m.lbl, m.id)); });
 
       var iNota = boxBuzon.querySelector('input[placeholder*="Nota"]');
-      if(iNota) iNota.placeholder = 'Anotación / Motivo (ej. Médico, asunto propio, permuta...)';
+      if(iNota) iNota.placeholder = 'Detalle / Anotación (opcional o obligatorio si eliges Otro)...';
+
+      selTipo.parentNode.insertBefore(sModo, selTipo.nextSibling);
+      selTipo.parentNode.insertBefore(wHoras, sModo.nextSibling);
+      selTipo.parentNode.insertBefore(sMot, wHoras.nextSibling);
 
       var origEnv = btnEnv.onclick;
       btnEnv.onclick = function(){
-        if(sModo.value === 'HORAS' && iNota){
+        var mObj = MOTIVOS_AUS.find(function(x){ return x.id === sMot.value; }) || MOTIVOS_AUS[0];
+        var txtUsr = iNota ? iNota.value.trim() : '';
+        if(mObj.id === 'OTRO' && !txtUsr) return msg('Escribe el motivo en el cuadro de anotación');
+
+        var pref = '';
+        if(sModo.value === 'HORAS'){
           var hrs = calcHorasDeTramo(iH1.value, iH2.value);
           if(hrs <= 0) return msg('La hora de fin debe ser mayor que la de inicio');
-          var tagH = '[' + hrs + 'h ' + iH1.value + '-' + iH2.value + '] ';
-          if(iNota.value.indexOf(tagH) === -1) iNota.value = tagH + iNota.value.trim();
+          pref += '[' + hrs + 'h ' + iH1.value + '-' + iH2.value + '] ';
         }
+        if(!mObj.resta) pref += '[NO_RESTA] ';
+        var motClean = mObj.lbl.replace(/^[^a-zA-ZÀ-ÿ]+/, '').split('(')[0].trim();
+        if(iNota) iNota.value = pref + (mObj.id === 'OTRO' ? txtUsr : (motClean + (txtUsr ? ' - ' + txtUsr : '')));
         if(origEnv) origEnv();
       };
     }
   };
-  // 4. Tooltip en 52 Semanas + Insignias y Alerta Parcial en Semanal + Registro con horas en Vac/Bajas + Parte WA
-  var _renderCompletoTurnos = renderTurnos;
+  // 4. Semanal (separar Ausentes vs Bajas + tooltips) + 52 Semanas + Vac/Bajas con Motivos y Lápiz editable
+  var _renderTurnosProFinal = renderTurnos;
   renderTurnos = function(root){
-    _renderCompletoTurnos(root);
+    _renderTurnosProFinal(root);
 
     if(subVistaTurnos === 'SEMANAL'){
       var sem = pst.semanas[semSelIdx] || pst.semanas[0];
       if(!sem) return;
 
-      // A) Insignia junto al nombre si tiene día/horas libres esa semana
+      // A) Insignias junto al nombre en turnos + aviso parciales en mínimos
       root.querySelectorAll('.grid .card').forEach(function(card){
         var parcialesCard = 0;
         card.querySelectorAll('.fila-tec').forEach(function(fila){
@@ -6189,11 +6211,11 @@ document.addEventListener('click', function(e){
             parcialesCard++;
             var tag = el('span','badge-info-sem', ' 📅 ' + (est.detalle || est.txt));
             tag.style.cssText = 'display:inline-block;margin-left:5px;padding:1px 6px;border-radius:8px;font-size:10.5px;font-weight:800;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc';
+            tag.title = est.detalle || est.txt;
             st.appendChild(tag);
           }
         });
 
-        // B) Aviso en el semáforo de mínimos si hay técnicos con ausencia parcial en ese turno
         if(parcialesCard > 0){
           var hCard = card.firstElementChild;
           var badgeMin = hCard ? hCard.querySelector('span[style*="float:right"]') : null;
@@ -6205,29 +6227,52 @@ document.addEventListener('click', function(e){
         }
       });
 
-      // C) Incluir las notas parciales al pulsar "📲 Parte Turnos WA"
-      var bWa = document.getElementById('btnWaSemanal');
-      if(bWa && !bWa.dataset.waNotasOk){
-        bWa.dataset.waNotasOk = '1';
-        var origWa = bWa.onclick;
-        bWa.onclick = function(){
-          if(origWa) origWa();
-          setTimeout(function(){
-            if(!navigator.clipboard || !navigator.clipboard.readText) return;
-            navigator.clipboard.readText().then(function(txt){
-              if(!txt) return;
-              var modTxt = txt;
-              pst.personal.forEach(function(p){
-                var est = estadoPersonaEnSemana(p, sem);
-                if((est.tipo === 'PARCIAL' || est.horas > 0 || est.dias > 0) && modTxt.indexOf(p.n) !== -1 && modTxt.indexOf(p.n + ' [📅') === -1){
-                  modTxt = modTxt.split(p.n).join(p.n + ' [📅 ' + (est.detalle || est.txt) + ']');
-                }
-              });
-              if(modTxt !== txt) navigator.clipboard.writeText(modTxt).catch(function(){});
-            }).catch(function(){});
-          }, 150);
-        };
-      }
+      // B) Separar tarjeta "AUSENTES / BAJAS" en 2 tarjetas limpias: "🏖️ AUSENTES" y "🚫 BAJAS MÉDICAS"
+      root.querySelectorAll('#appRoot > .box').forEach(function(sec){
+        var titEl = sec.firstElementChild;
+        if(!titEl || titEl.textContent.indexOf('🏭 ') !== 0) return;
+        var talNom = titEl.textContent.replace(/^🏭\s*/,'').split(' (')[0].trim();
+        var talReal = TALLERES_LISTA.find(function(t){ return normTxt(t) === normTxt(talNom); });
+        var gridT = sec.querySelector('.grid');
+        if(!talReal || !gridT) return;
+
+        Array.from(gridT.querySelectorAll('.card')).forEach(function(c){
+          if(c.firstElementChild && c.firstElementChild.textContent.indexOf('AUSENTES / BAJAS') !== -1) c.remove();
+        });
+
+        var evT = evaluarSemana(sem, [talReal], tipoPersFiltro);
+        var ausList = (evT.efectivos.ausentes || []).filter(function(a){ return a.est.tipo !== 'BAJA'; });
+        var bajList = (evT.efectivos.ausentes || []).filter(function(a){ return a.est.tipo === 'BAJA'; });
+
+        if(ausList.length){
+          var cAus = el('div','card');
+          cAus.style.cssText = 'border-top:4px solid #16a34a;background:#f0fdf4';
+          cAus.appendChild(el('strong','','🏖️ AUSENTES · VAC. / LIBRES (' + ausList.length + ')'));
+          ausList.forEach(function(a){
+            var r = el('div','fila-tec'); r.style.cssText = 'background:#fff;border-left:4px solid #16a34a';
+            r.title = a.est.detalle || a.est.txt;
+            var b = el('span','t-badge t-V', a.est.detalle || a.est.txt);
+            b.style.cssText = 'background:#dcfce7;color:#166534;border:1px solid #86efac;text-align:right';
+            r.append(el('strong','', a.p.n), b);
+            cAus.appendChild(r);
+          });
+          gridT.appendChild(cAus);
+        }
+
+        if(bajList.length){
+          var cBaj = el('div','card');
+          cBaj.style.cssText = 'border-top:4px solid #dc2626;background:#fef2f2';
+          cBaj.appendChild(el('strong','','🚫 BAJAS MÉDICAS (' + bajList.length + ')'));
+          bajList.forEach(function(a){
+            var r = el('div','fila-tec'); r.style.cssText = 'background:#fff;border-left:4px solid #dc2626';
+            r.title = a.est.detalle || a.est.txt;
+            var b = el('span','t-badge t-B', a.est.txt);
+            r.append(el('strong','', a.p.n), b);
+            cBaj.appendChild(r);
+          });
+          gridT.appendChild(cBaj);
+        }
+      });
       return;
     }
 
@@ -6264,9 +6309,38 @@ document.addEventListener('click', function(e){
 
     if(subVistaTurnos === 'VAC'){
       root.querySelectorAll('.grid .card').forEach(function(card){
+        var nomDiv = card.querySelector('div[style*="font-weight:800"]');
+        var nomL = nomDiv ? normTxt(nomDiv.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'')) : '';
+        var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
+
+        // Mostrar anotación y horas en los registros existentes
+        if(pObj){
+          card.querySelectorAll('div[style*="border-radius:6px"]').forEach(function(boxS){
+            var tit = boxS.firstElementChild ? boxS.firstElementChild.textContent : '';
+            var tp = tit.indexOf('Vacaciones') !== -1 ? 'V' : (tit.indexOf('Días Libres') !== -1 ? 'L' : '');
+            if(!tp) return;
+            var lista = pst.ausencias.filter(function(a){ return a.pid === pObj.id && a.tipo === tp; });
+            boxS.querySelectorAll('.row').forEach(function(r, idx){
+              var reg = lista[idx];
+              if(!reg) return;
+              var spTxt = r.firstElementChild;
+              if(spTxt && !spTxt.dataset.notaPintada){
+                spTxt.dataset.notaPintada = '1';
+                var extra = (reg.horas > 0 ? (' [' + reg.horas + 'h' + (reg.hIni ? ' ' + reg.hIni + '–' + reg.hFin : '') + ']') : '') +
+                            (reg.nota ? (' · 📝 ' + reg.nota) : '') + (reg.noResta ? ' (No resta)' : '');
+                if(extra) spTxt.innerHTML += '<span style="color:#0369a1;font-weight:700">' + extra + '</span>';
+              }
+            });
+          });
+        }
+
+        // Formulario de alta con Motivo + Horas + Anotación
         var fBox = card.querySelector('div[style*="background:#fff;border:1px solid #cbd5e1"]');
         var btnSv = fBox ? fBox.querySelector('.btn.b1') : null;
-        if(!fBox || !btnSv || fBox.querySelector('.inp-nota-vac')) return;
+        if(!fBox || !btnSv || fBox.querySelector('.sel-mot-vac')) return;
+
+        var sMotV = el('select','inp-sm sel-mot-vac');
+        MOTIVOS_AUS.forEach(function(m){ sMotV.appendChild(new Option(m.lbl, m.id)); });
 
         var rH = el('div'); rH.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap';
         var sModV = el('select','inp-sm'); sModV.append(new Option('Días completos','DIAS'), new Option('Por horas','HORAS'));
@@ -6276,20 +6350,29 @@ document.addEventListener('click', function(e){
         wHV.append(iH1V, el('span','','a'), iH2V);
         sModV.onchange = function(){ wHV.style.display = (this.value==='HORAS')?'inline-flex':'none'; };
 
-        var iNot = el('input','inp-sm inp-nota-vac'); iNot.placeholder = 'Anotación / Motivo (visible en 52 Sem)...'; iNot.style.flex = '1';
+        var iNot = el('input','inp-sm'); iNot.placeholder = 'Anotación / Detalle...'; iNot.style.flex = '1';
         rH.append(sModV, wHV, iNot);
+        fBox.insertBefore(sMotV, btnSv);
         fBox.insertBefore(rH, btnSv);
 
         var origSv = btnSv.onclick;
         btnSv.onclick = function(){
-          var esH = (sModV.value === 'HORAS'), hrsV = esH ? calcHorasDeTramo(iH1V.value, iH2V.value) : 0, nV = iNot.value.trim();
+          var mObj = MOTIVOS_AUS.find(function(x){ return x.id === sMotV.value; }) || MOTIVOS_AUS[0];
+          var txtU = iNot.value.trim();
+          if(mObj.id === 'OTRO' && !txtU) return msg('Escribe la anotación del motivo');
+          var esH = (sModV.value === 'HORAS'), hrsV = esH ? calcHorasDeTramo(iH1V.value, iH2V.value) : 0;
           if(esH && hrsV <= 0) return msg('Revisa el tramo horario');
+
+          var motClean = mObj.lbl.replace(/^[^a-zA-ZÀ-ÿ]+/, '').split('(')[0].trim();
+          var notaFinal = (mObj.id === 'OTRO') ? txtU : (motClean + (txtU ? ' - ' + txtU : ''));
+
           if(origSv) origSv();
           setTimeout(function(){
             var ult = pst.ausencias[pst.ausencias.length - 1];
-            if(ult && (hrsV > 0 || nV)){
+            if(ult){
               if(hrsV > 0){ ult.horas = hrsV; ult.dias = 0; ult.hIni = iH1V.value; ult.hFin = iH2V.value; }
-              if(nV) ult.nota = nV;
+              ult.nota = notaFinal;
+              ult.noResta = !mObj.resta;
               guardarTurnosNube(); renderApp();
             }
           }, 150);
@@ -6300,7 +6383,8 @@ document.addEventListener('click', function(e){
 
   if(_nubeLista) renderApp();
 })();
-
 </script>
 </body>
 </html>
+
+ 
