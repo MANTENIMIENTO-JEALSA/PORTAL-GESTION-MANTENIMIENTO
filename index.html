@@ -6050,12 +6050,10 @@ document.addEventListener('click', function(e){
     return m2 > m1 ? Math.round(((m2 - m1) / 60) * 100) / 100 : 0;
   }
 
-  // 1. Saldo respetando si el motivo resta o NO resta (Médico no resta)
   saldoPersona = function(p){
     var vu = 0, lu = 0;
     (pst.ausencias || []).forEach(function(a){
-      if(a.pid !== p.id) return;
-      if(a.noResta === true) return;
+      if(a.pid !== p.id || a.noResta === true) return;
       var h = parseFloat(a.horas) || 0;
       var equiv = h > 0 ? Math.round((h / 8) * 100) / 100 : (a.dias || 0);
       if(a.tipo === 'V') vu = Math.round((vu + equiv) * 100) / 100;
@@ -6067,7 +6065,6 @@ document.addEventListener('click', function(e){
     };
   };
 
-  // 2. Estado detallado por semana (sin duplicados y con motivo/anotación completa)
   estadoPersonaEnSemana = function(p, sem){
     var bAct = (p.bajas || []).filter(function(b){ return sem.ini <= (b.fin || '2099-12-31') && sem.fin >= (b.ini || '2000-01-01'); });
     if(bAct.length){
@@ -6101,23 +6098,21 @@ document.addEventListener('click', function(e){
       }
     });
 
-    var esCompleta = (dA >= 5);
     return {
-      tipo: esCompleta ? aSem[0].tipo : 'PARCIAL',
+      tipo: (dA >= 5) ? aSem[0].tipo : 'PARCIAL',
       txt: lbls.join(' + '),
       detalle: dets.join(' | '),
       dias: dA,
       horas: hTot
     };
   };
-  // 3. Solicitudes de Inicio con desplegable de Motivos + Anotación + Tramo Horario
+
   var _appConMotivosSol = renderApp;
   renderApp = function(){
     _appConMotivosSol();
     var boxBuzon = document.getElementById('boxBuzonSolicitudes');
     if(!boxBuzon) return;
 
-    // Al aprobar una solicitud pendiente, extraer horas, tramo, motivo y si resta
     boxBuzon.querySelectorAll('.row').forEach(function(r){
       var bOk = r.querySelector('.btn.b2');
       if(!bOk || r.dataset.motivoHook) return;
@@ -6137,9 +6132,7 @@ document.addEventListener('click', function(e){
               if(mTr[2] && mTr[3]){ ult.hIni = mTr[2]; ult.hFin = mTr[3]; }
             }
             if(noRestaFlag) ult.noResta = true;
-            if(mNota){
-              ult.nota = mNota[1].replace(/\[[^\]]+\]\s*/g, '').replace(/✅ Aprobar.*$/, '').trim();
-            }
+            if(mNota) ult.nota = mNota[1].replace(/\[[^\]]+\]\s*/g, '').replace(/✅ Aprobar.*$/, '').trim();
             guardarTurnosNube();
           }
         }, 180);
@@ -6162,7 +6155,7 @@ document.addEventListener('click', function(e){
       MOTIVOS_AUS.forEach(function(m){ sMot.appendChild(new Option(m.lbl, m.id)); });
 
       var iNota = boxBuzon.querySelector('input[placeholder*="Nota"]');
-      if(iNota) iNota.placeholder = 'Detalle / Anotación (opcional o obligatorio si eliges Otro)...';
+      if(iNota) iNota.placeholder = 'Detalle / Anotación (obligatorio si eliges Otro)...';
 
       selTipo.parentNode.insertBefore(sModo, selTipo.nextSibling);
       selTipo.parentNode.insertBefore(wHoras, sModo.nextSibling);
@@ -6187,7 +6180,6 @@ document.addEventListener('click', function(e){
       };
     }
   };
-  // 4. Semanal (separar Ausentes vs Bajas + tooltips) + 52 Semanas + Vac/Bajas con Motivos y Lápiz editable
   var _renderTurnosProFinal = renderTurnos;
   renderTurnos = function(root){
     _renderTurnosProFinal(root);
@@ -6196,7 +6188,6 @@ document.addEventListener('click', function(e){
       var sem = pst.semanas[semSelIdx] || pst.semanas[0];
       if(!sem) return;
 
-      // A) Insignias junto al nombre en turnos + aviso parciales en mínimos
       root.querySelectorAll('.grid .card').forEach(function(card){
         var parcialesCard = 0;
         card.querySelectorAll('.fila-tec').forEach(function(fila){
@@ -6227,7 +6218,6 @@ document.addEventListener('click', function(e){
         }
       });
 
-      // B) Separar tarjeta "AUSENTES / BAJAS" en 2 tarjetas limpias: "🏖️ AUSENTES" y "🚫 BAJAS MÉDICAS"
       root.querySelectorAll('#appRoot > .box').forEach(function(sec){
         var titEl = sec.firstElementChild;
         if(!titEl || titEl.textContent.indexOf('🏭 ') !== 0) return;
@@ -6313,7 +6303,6 @@ document.addEventListener('click', function(e){
         var nomL = nomDiv ? normTxt(nomDiv.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'')) : '';
         var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
 
-        // Mostrar anotación y horas en los registros existentes
         if(pObj){
           card.querySelectorAll('div[style*="border-radius:6px"]').forEach(function(boxS){
             var tit = boxS.firstElementChild ? boxS.firstElementChild.textContent : '';
@@ -6334,7 +6323,6 @@ document.addEventListener('click', function(e){
           });
         }
 
-        // Formulario de alta con Motivo + Horas + Anotación
         var fBox = card.querySelector('div[style*="background:#fff;border:1px solid #cbd5e1"]');
         var btnSv = fBox ? fBox.querySelector('.btn.b1') : null;
         if(!fBox || !btnSv || fBox.querySelector('.sel-mot-vac')) return;
@@ -6386,5 +6374,3 @@ document.addEventListener('click', function(e){
 </script>
 </body>
 </html>
-
- 
