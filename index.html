@@ -5816,16 +5816,34 @@ document.addEventListener('click', function(e){
     var bTop = document.getElementById('btnAyudaTop');
     if(bTop) bTop.textContent = '❓ Ayuda' + txtBadge;
     var bMob = document.getElementById('btnAyudaMob');
-    if(bMob) bMob.textContent = '❓' + txtBadge;
+    if(bMob) bMob.textContent = '❓ Ayuda' + txtBadge;
 
-    if(moduloActivo === 'HOME' && nAvisos > 0 && !document.getElementById('bannerAvisoDudaHome')){
-      var root = document.getElementById('appRoot');
-      if(!root) return;
+    var root = document.getElementById('appRoot');
+    if(!root || moduloActivo !== 'HOME' || !usuarioActivo) return;
+
+    // 1. Aviso de pregunta nueva (Admin) o respuesta recibida (Usuario)
+    if(nAvisos > 0 && !document.getElementById('bannerAvisoDudaHome')){
       var ban = el('div','box'); ban.id = 'bannerAvisoDudaHome';
       ban.style.cssText = 'border-left:5px solid #16a34a;background:#f0fdf4;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
       ban.innerHTML = '<strong>' + (usuarioActivo.rol === 'ADMIN' ? ('💬 Tienes ' + nAvisos + ' pregunta(s) nueva(s) de usuarios en Ayuda') : '✅ Administración ha respondido a tu pregunta en Ayuda') + '</strong>' +
         '<a class="btn b2" href="guia.html#zonaBuzon" style="text-decoration:none">Ver ahora →</a>';
       root.insertBefore(ban, root.firstChild);
+    }
+
+    // 2. Bienvenida automática con Tour de 1 minuto la primera vez que entra el usuario
+    var kTourVisto = 'bodion_tour_visto_' + usuarioActivo.id;
+    if(!localStorage.getItem(kTourVisto) && !document.getElementById('bannerBienvenidaTour')){
+      var banT = el('div','box no-p'); banT.id = 'bannerBienvenidaTour';
+      banT.style.cssText = 'border:2px solid #f59e0b;background:#fffbeb;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px';
+      var izqT = el('div');
+      izqT.innerHTML = '<strong style="color:#92400e">👋 ¡Hola ' + usuarioActivo.nom + '! ¿Es tu primera vez aquí?</strong><div style="font-size:12px;color:#78350f">Mira la guía rápida de 1 minuto para aprender a usar el programa.</div>';
+      var derT = el('div'); derT.style.cssText = 'display:flex;gap:6px';
+      var bVerT = el('a','btn b6','🚀 Ver Guía Rápida'); bVerT.href = 'guia.html?tour=1'; bVerT.style.textDecoration = 'none';
+      bVerT.onclick = function(){ localStorage.setItem(kTourVisto, '1'); };
+      var bCerT = el('button','btn b5','Ya sé usarlo');
+      bCerT.onclick = function(){ localStorage.setItem(kTourVisto, '1'); banT.remove(); };
+      derT.append(bVerT, bCerT); banT.append(izqT, derT);
+      root.insertBefore(banT, root.firstChild);
     }
   }
 
@@ -5838,7 +5856,9 @@ document.addEventListener('click', function(e){
     }
     var mob = document.querySelector('.mob-top-acc');
     if(mob && !document.getElementById('btnAyudaMob')){
-      var m = document.createElement('a'); m.id='btnAyudaMob'; m.className='btn b8'; m.href='guia.html'; m.textContent='❓'; m.style.textDecoration='none'; mob.insertBefore(m, mob.firstChild);
+      var m = document.createElement('a'); m.id='btnAyudaMob'; m.className='btn b8'; m.href='guia.html'; m.textContent='❓ Ayuda';
+      m.style.cssText = 'text-decoration:none;font-weight:800;padding:5px 8px!important;white-space:nowrap';
+      mob.insertBefore(m, mob.firstChild);
     }
     actualizarBadgesAyuda();
   };
@@ -5850,11 +5870,6 @@ document.addEventListener('click', function(e){
   setTimeout(revisarDudasNube, 1200);
   setInterval(function(){ if(!document.hidden) revisarDudasNube(); }, 15000);
 })();
-
 </script>
 </body>
 </html>
-
-
-
-  
