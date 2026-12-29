@@ -6760,6 +6760,61 @@ document.addEventListener('click', function(e){
 
   if(moduloActivo === 'TURNOS') renderApp();
 })();
+(function(){
+  var _renderPorPermisos = renderTurnos;
+  renderTurnos = function(root){
+    _renderPorPermisos(root);
+    if(!usuarioActivo || usuarioActivo.rol === 'ADMIN') return;
+
+    var esGestorTurnos = window.tienePermiso('turnos') || window.tienePermiso('matriz') || window.tienePermiso('vacEdit');
+
+    // 1. Ocultar ajustes de mínimos/puestos y botón "Editar Turnos" si no tiene permiso
+    var bCfg = Array.from(root.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Mínimos / Puestos') !== -1; });
+    if(bCfg && !window.tienePermiso('matriz')) bCfg.style.display = 'none';
+
+    var bEdM = Array.from(root.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Editar Turnos') !== -1; });
+    if(bEdM && !window.tienePermiso('turnos')) bEdM.style.display = 'none';
+
+    var bPerm = Array.from(root.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Permutar') !== -1; });
+    if(bPerm && !window.tienePermiso('turnos')) bPerm.style.display = 'none';
+
+    // 2. Filtrar pestañas de Turnos según los permisos reales del usuario o su grupo
+    var tabsBar = root.querySelector('.tabs');
+    if(tabsBar){
+      Array.from(tabsBar.querySelectorAll('.tab-btn')).forEach(function(tb){
+        var txt = tb.textContent.split('(')[0].trim();
+        var mostrar = true;
+
+        if(txt.indexOf('Vac') !== -1) mostrar = window.tienePermiso('vacEdit') || window.tienePermiso('aprobar');
+        else if(txt.indexOf('Plantilla') !== -1) mostrar = window.tienePermiso('plantilla');
+        else if(txt.indexOf('Contratas') !== -1) mostrar = window.tienePermiso('contratas');
+        else if(txt.indexOf('Ciclos') !== -1) mostrar = window.tienePermiso('matriz');
+        else if(txt.indexOf('Festivos') !== -1) mostrar = window.tienePermiso('festivos');
+        else if(txt.indexOf('Equidad') !== -1) mostrar = esGestorTurnos;
+
+        if(!mostrar) tb.style.display = 'none';
+      });
+    }
+  };
+
+  // Ocultar también en Inicio/Barra superior las tarjetas/botones a los que el usuario no tenga permiso
+  var _appPorPermisos = renderApp;
+  renderApp = function(){
+    _appPorPermisos();
+    if(!usuarioActivo || usuarioActivo.rol === 'ADMIN') return;
+
+    // En Inicio: ocultar tarjeta de Paradas o Planificación si es un técnico sin acceso de edición (dejando su acceso directo en Hoja de Ruta)
+    if(moduloActivo === 'HOME'){
+      document.querySelectorAll('.p-card').forEach(function(card){
+        var tit = card.textContent || '';
+        if(tit.indexOf('Planificación') !== -1 && !window.tienePermiso('plan') && !window.tienePermiso('turnos')) card.style.display = 'none';
+      });
+    }
+  };
+
+  if(_nubeLista) renderApp();
+})();
+
 </script>
 </body>
 </html>
