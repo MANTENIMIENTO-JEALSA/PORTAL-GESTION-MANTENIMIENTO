@@ -1225,9 +1225,23 @@ function renderTurnos(root){
       if(_matrizDesbloqueada){
         var gO = el('span','no-p'); gO.style.cssText = 'display:inline-flex;gap:2px';
         var bU = el('button','btn b5','▲'); bU.style.cssText='padding:1px 4px;font-size:9px'; bU.disabled=(idxVis===0);
-        bU.onclick = function(ev){ ev.stopPropagation(); var iA=pst.personal.indexOf(p), o=vis[idxVis-1], iO=pst.personal.indexOf(o); pushUndoT(); pst.personal[iA]=o; pst.personal[iO]=p; guardarTurnosNube(); renderApp(); };
+                bU.onclick = function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var iA = pst.personal.findIndex(function(x){return x.id===p.id;});
+          var iO = pst.personal.findIndex(function(x){return x.id===vis[idxVis-1].id;});
+          if(iA===-1 || iO===-1) return;
+          pushUndoT(); var tmp=pst.personal[iA]; pst.personal[iA]=pst.personal[iO]; pst.personal[iO]=tmp;
+          _bloqueoSyncHasta = Date.now() + 15000; guardarTurnosNube(); renderApp();
+        };
         var bD = el('button','btn b5','▼'); bD.style.cssText='padding:1px 4px;font-size:9px'; bD.disabled=(idxVis===vis.length-1);
-        bD.onclick = function(ev){ ev.stopPropagation(); var iA=pst.personal.indexOf(p), o=vis[idxVis+1], iO=pst.personal.indexOf(o); pushUndoT(); pst.personal[iA]=o; pst.personal[iO]=p; guardarTurnosNube(); renderApp(); };
+        bD.onclick = function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var iA = pst.personal.findIndex(function(x){return x.id===p.id;});
+          var iO = pst.personal.findIndex(function(x){return x.id===vis[idxVis+1].id;});
+          if(iA===-1 || iO===-1) return;
+          pushUndoT(); var tmp=pst.personal[iA]; pst.personal[iA]=pst.personal[iO]; pst.personal[iO]=tmp;
+          _bloqueoSyncHasta = Date.now() + 15000; guardarTurnosNube(); renderApp();
+        };
         gO.append(bU,bD); wN.appendChild(gO);
       }
       tdN.appendChild(wN); tr.appendChild(tdN);
@@ -1430,7 +1444,15 @@ function renderTurnos(root){
       var sal = saldoPersona(p), infoC = CATS_CUSTOM[getCatPersona(p)] || CATS_CUSTOM['MECANICO'];
       var card = el('div','card'); card.style.cssText = 'border-top:4px solid '+infoC.br+';background:'+infoC.bg;
       var hd = el('div','row');
-      hd.innerHTML = '<div><b>'+infoC.ico+' '+p.n+'</b><div style="font-size:11px;color:#64748b">'+p.taller+'</div><span class="t-badge t-V">Vac: '+sal.vacRest+'/'+sal.vacTot+'</span> <span class="t-badge t-L">Lib: '+sal.libRest+'/'+sal.libTot+'</span></div>';
+           var infoDiv = el('div');
+      infoDiv.innerHTML = '<b>'+infoC.ico+' '+p.n+'</b><div style="font-size:11px;color:#64748b">'+p.taller+'</div>';
+      var bVSal = el('span','t-badge t-V','Vac: '+sal.vacRest+'/'+sal.vacTot); bVSal.style.cursor='pointer'; bVSal.title='Clic para editar días totales de vacaciones';
+      bVSal.onclick = function(){ var nv=prompt('Días totales de VACACIONES al año para '+p.n+':', p.vacTot||22); if(nv!==null && !isNaN(parseFloat(nv))){ pushUndoT(); p.vacTot=parseFloat(nv); guardarTurnosNube(); renderApp(); } };
+      var bLSal = el('span','t-badge t-L','Lib: '+sal.libRest+'/'+sal.libTot); bLSal.style.cssText='cursor:pointer;margin-left:4px'; bLSal.title='Clic para editar días libres totales';
+      bLSal.onclick = function(){ var nl=prompt('Días LIBRES totales al año para '+p.n+':', p.libTot||10); if(nl!==null && !isNaN(parseFloat(nl))){ pushUndoT(); p.libTot=parseFloat(nl); guardarTurnosNube(); renderApp(); } };
+      infoDiv.append(bVSal, bLSal);
+      hd.appendChild(infoDiv);
+
       var abTipo = window._cardFormOpen[p.id] || '', cB = el('div'); cB.style.cssText = 'display:flex;gap:3px;flex-wrap:wrap';
       [{k:'V',l:'+ Vac'},{k:'L',l:'+ Lib'},{k:'B',l:'+ Baja'}].forEach(function(bt){
         var b = el('button','btn '+(abTipo===bt.k?'b1':'b5'), abTipo===bt.k?'▲':bt.l); b.style.padding='3px 7px';
@@ -1591,7 +1613,14 @@ function renderTurnos(root){
         var botR = el('div'); botR.style.cssText = 'display:flex;gap:4px;align-items:center;width:100%';
         var sC = el('select','inp-sm'); sC.style.cssText='font-size:11px;flex:1;min-width:0';
         Object.keys(CATS_CUSTOM).forEach(function(k){ var o=new Option(CATS_CUSTOM[k].lbl,k); if(k===ck)o.selected=true; sC.appendChild(o); });
-        sC.onchange = function(){ pushUndoT(); aplicarCatPersona(p,this.value); guardarTurnosNube(); renderApp(); };
+                sC.onchange = function(){
+          pushUndoT();
+          aplicarCatPersona(p, this.value);
+          if(p.tipo === 'PROPIO' && (!p.vacTot || p.vacTot === 0)){ p.vacTot = 22; p.libTot = 10; }
+          if(p.tipo !== 'PROPIO'){ p.vacTot = 0; p.libTot = 0; }
+          guardarTurnosNube(); renderApp();
+        };
+
 
         var sM = el('select','inp-sm'); sM.style.cssText='font-size:11px;flex:1;min-width:0';
         TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'&&t!=='Externos'){ var o=new Option(t,t); if(t===tal)o.selected=true; sM.appendChild(o); } });
