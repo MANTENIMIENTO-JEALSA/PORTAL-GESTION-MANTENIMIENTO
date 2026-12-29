@@ -146,8 +146,8 @@ function aplicarCatPersona(p, catKey){
 function esExtP(p){ return p.tipo === 'EXT' || p.cat === 'EXTERNO'; }
 function esApoyoP(p){
   if(!p) return false;
-  var c = String(p.cat||'').toLowerCase(), n = String(p.n||'').toLowerCase();
-  return c.indexOf('apoyo') !== -1 || n.indexOf('apoyo') !== -1 || (p.cat && p.cat.indexOf('CAT_') === 0 && p.tipo !== 'EXT' && p.tipo !== 'DUAL' && p.rol === 'OPERARIO');
+  var lbl = (window.CATS_CUSTOM && window.CATS_CUSTOM[p.cat]) ? String(window.CATS_CUSTOM[p.cat].lbl||'') : String(p.cat||'');
+  return lbl.toLowerCase().indexOf('apoyo') !== -1 || String(p.n||'').toLowerCase().indexOf('apoyo') !== -1;
 }
 
 
