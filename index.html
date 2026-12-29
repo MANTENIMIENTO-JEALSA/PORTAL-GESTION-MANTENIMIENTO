@@ -1366,29 +1366,41 @@ function renderTurnos(root){
 
     var listaBod = _cfgG.bodion.concat(_cfgG.mixtos); nombresPlantilla.forEach(function(n){ if(listaBod.indexOf(n)===-1) listaBod.push(n); });
     var listaEsc = _cfgG.escuris.concat(_cfgG.mixtos).concat(listaBod);
-    var gridM = el('div'); gridM.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px';
-    var mesesN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    for(var m = 0; m < 12; m++){
-      var ms = String(m+1).padStart(2,'0'), semsM = pst.semanas.filter(function(s){ return s.ini.slice(5,7)===ms; });
-      if(!semsM.length) continue;
-      var cardM = el('div','box'); cardM.style.padding = '8px'; cardM.innerHTML = '<strong>🗓️ ' + mesesN[m] + ' 2027</strong>';
-      semsM.forEach(function(s){
-        var r = el('div','guardia-fila-mob'); r.style.cssText = 'display:grid;grid-template-columns:85px 1fr 1fr;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:11.5px';
-        if(_guardiaFiltroNom && s.guardia!==_guardiaFiltroNom && s.guardiaEscuris!==_guardiaFiltroNom) r.style.opacity = '0.3';
-        r.innerHTML = '<b>S'+s.num+' ('+fmtES(s.ini).slice(0,5)+')</b>';
-        var sB = el('select','inp-sm'); sB.disabled = !(puedeG && _guardiasDesbloqueadas); sB.appendChild(new Option('🔵 —',''));
-        listaBod.forEach(function(n){ var o=new Option('🔵 '+n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
-        if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option('🔵 '+s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
-        sB.onchange = function(){ pushUndoT(); s.guardia=this.value; guardarTurnosNube(); renderApp(); };
-        var sE = el('select','inp-sm'); sE.disabled = !(puedeG && _guardiasDesbloqueadas); sE.appendChild(new Option('🟢 —',''));
-        listaEsc.forEach(function(n){ var o=new Option('🟢 '+n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
-        if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option('🟢 '+s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
-        sE.onchange = function(){ pushUndoT(); s.guardiaEscuris=this.value; guardarTurnosNube(); renderApp(); };
-        r.append(sB, sE); cardM.appendChild(r);
-      });
-      gridM.appendChild(cardM);
-    }
-    root.appendChild(gridM);
+    var gridM = el('div'); gridM.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(395px,1fr));gap:10px';
+ var mesesN = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ for(var m = 0; m < 12; m++){
+   var ms = String(m+1).padStart(2,'0'), semsM = pst.semanas.filter(function(s){ return s.ini.slice(5,7)===ms; });
+   if(!semsM.length) continue;
+   var cardM = el('div','box'); cardM.style.cssText = 'padding:9px;overflow:hidden;min-width:0;margin-bottom:0';
+   cardM.innerHTML = '<strong>🗓️ ' + mesesN[m] + ' 2027</strong>';
+   semsM.forEach(function(s){
+     var r = el('div','guardia-fila-mob');
+     r.style.cssText = 'display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:11.5px;min-width:0';
+     if(_guardiaFiltroNom && s.guardia!==_guardiaFiltroNom && s.guardiaEscuris!==_guardiaFiltroNom) r.style.opacity = '0.3';
+     var bSem = el('b','', 'S'+s.num+' ('+fmtES(s.ini).slice(0,5)+')');
+     bSem.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+     r.appendChild(bSem);
+
+     var sB = el('select','inp-sm');
+     sB.style.cssText = 'width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis';
+     sB.disabled = !(puedeG && _guardiasDesbloqueadas); sB.appendChild(new Option('🔵 —',''));
+     listaBod.forEach(function(n){ var o=new Option('🔵 '+n,n); if(s.guardia===n)o.selected=true; sB.appendChild(o); });
+     if(s.guardia && listaBod.indexOf(s.guardia)===-1){ var o1=new Option('🔵 '+s.guardia,s.guardia); o1.selected=true; sB.appendChild(o1); }
+     sB.onchange = function(){ pushUndoT(); s.guardia=this.value; guardarTurnosNube(); renderApp(); };
+
+     var sE = el('select','inp-sm');
+     sE.style.cssText = 'width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis';
+     sE.disabled = !(puedeG && _guardiasDesbloqueadas); sE.appendChild(new Option('🟢 —',''));
+     listaEsc.forEach(function(n){ var o=new Option('🟢 '+n,n); if(s.guardiaEscuris===n)o.selected=true; sE.appendChild(o); });
+     if(s.guardiaEscuris && listaEsc.indexOf(s.guardiaEscuris)===-1){ var o2=new Option('🟢 '+s.guardiaEscuris,s.guardiaEscuris); o2.selected=true; sE.appendChild(o2); }
+     sE.onchange = function(){ pushUndoT(); s.guardiaEscuris=this.value; guardarTurnosNube(); renderApp(); };
+
+     r.append(sB, sE); cardM.appendChild(r);
+   });
+   gridM.appendChild(cardM);
+ }
+ root.appendChild(gridM);
+
   }
 
     else if(subVistaTurnos === 'VAC'){
