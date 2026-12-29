@@ -56,6 +56,8 @@ table.mat-t td.nom-fijo{position:sticky;left:0;background:#f8fafc;font-weight:70
 .msg{position:fixed;bottom:14px;right:14px;background:#16a34a;color:#fff;padding:9px 14px;border-radius:6px;font-weight:700;display:none;z-index:999}
 .mob-bar{display:none}
 #btnTopFlotante{position:fixed;bottom:76px;right:12px;width:40px;height:40px;border-radius:50%;background:#0f172a;color:#fff;border:2px solid #0284c7;font-size:16px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:240;box-shadow:0 3px 8px rgba(0,0,0,0.3);cursor:pointer}
+.box select:disabled{color:#0f172a!important;opacity:1!important;-webkit-text-fill-color:#0f172a!important;background:#f8fafc!important;font-weight:700!important}
+
 @media (max-width:768px){
   body{padding-bottom:68px}.top-nav{padding:7px 9px}.nav-btns{display:none!important}
   .nav-brand{font-size:12.5px!important}
@@ -71,7 +73,9 @@ table.mat-t td.nom-fijo{position:sticky;left:0;background:#f8fafc;font-weight:70
   body.mob-edit-turnos .fila-tec{display:flex!important;justify-content:space-between!important;width:100%!important;margin:2px 0!important}
   body:not(.mob-talleres-open) .talleres-pills{display:none!important}
   table.mat-t td.nom-fijo{min-width:95px!important;max-width:105px!important;font-size:10.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .guardia-fila-mob{grid-template-columns:1fr!important;gap:6px!important;padding:9px 10px!important}
+ 
+
+ .guardia-fila-mob{grid-template-columns:1fr!important;gap:6px!important;padding:9px 10px!important}
   .guardia-subh-mob{display:none!important}
 }
 @media print{
@@ -1376,7 +1380,9 @@ function renderTurnos(root){
    semsM.forEach(function(s){
      var r = el('div','guardia-fila-mob');
      r.style.cssText = 'display:grid;grid-template-columns:78px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #f1f5f9;font-size:11.5px;min-width:0';
-     if(_guardiaFiltroNom && s.guardia!==_guardiaFiltroNom && s.guardiaEscuris!==_guardiaFiltroNom) r.style.opacity = '0.3';
+     var esMatchG = (_guardiaFiltroNom && (s.guardia === _guardiaFiltroNom || s.guardiaEscuris === _guardiaFiltroNom));
+if(esMatchG) r.style.cssText += ';background:#fef08a;border:2px solid #eab308;border-radius:6px;padding:4px 5px;font-weight:800';
+
      var bSem = el('b','', 'S'+s.num+' ('+fmtES(s.ini).slice(0,5)+')');
      bSem.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
      r.appendChild(bSem);
