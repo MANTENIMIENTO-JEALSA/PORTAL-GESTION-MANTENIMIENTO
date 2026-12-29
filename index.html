@@ -2340,36 +2340,65 @@ function renderApp(){
   };
 })();
 (function(){
-  // 1. Acordeón rápido "🔔 Próximas Ausencias" en la barra superior de Turnos
+   // 1. Acordeón rápido "🔔 Próximas Ausencias" con filtros de Vacaciones, Libres y Bajas
   var _renderConProxBar = renderTurnos;
   renderTurnos = function(root){
     _renderConProxBar(root);
     if(document.getElementById('barProxAusFinal')) return;
 
+    var sIni = semSelIdx || 0, sFin = Math.min(51, sIni + _proxAusSems - 1), items = [];
+    for(var i = sIni; i <= sFin; i++){
+      var s = pst.semanas[i];
+      pst.personal.forEach(function(p){
+        if(talleresActivos.indexOf(p.taller) === -1 && talleresActivos.indexOf(p.tallerDiario) === -1) return;
+        var e = estadoPersonaEnSemana(p, s);
+        if(e.tipo === 'OK') return;
+        var esB = (e.tipo === 'BAJA');
+        var esV = (e.tipo === 'V' || (e.txt && e.txt.indexOf('Vac') !== -1));
+        var esL = (e.tipo === 'L' || (e.txt && e.txt.indexOf('Lib') !== -1));
+        if(esB && !_verB) return;
+        if(!esB && esV && !esL && !_verV) return;
+        if(!esB && esL && !esV && !_verL) return;
+        if(!esB && esV && esL && !_verV && !_verL) return;
+        items.push({sem:s.num, fIni:fmtES(s.ini).slice(0,5), nom:p.n, tal:p.taller, det:(e.detalle || e.txt), esB:esB});
+      });
+    }
+
     var barA = el('div','box no-p'); barA.id = 'barProxAusFinal';
     barA.style.cssText = 'border-left:5px solid #d97706;background:#fffbeb;margin-bottom:8px;padding:7px 10px';
-    var rT = el('div','row'), izq = el('div'); izq.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
-    var tit = el('strong','','🔔 Próximas Ausencias (' + _proxAusSems + ' sem.) ' + (_proxAusOpen ? '▲' : '▼'));
+    var rT = el('div','row'), izq = el('div'); izq.style.cssText = 'display:flex;gap:7px;align-items:center;flex-wrap:wrap';
+    var tit = el('strong','','🔔 Próximas Ausencias (' + items.length + ') ' + (_proxAusOpen ? '▲' : '▼'));
     tit.style.cursor = 'pointer';
     tit.onclick = function(){ _proxAusOpen = !_proxAusOpen; renderApp(); };
+
     var sS = el('select','inp-sm');
     [1,2,3,4,8].forEach(function(n){ var o=new Option(n+' sem.',n); if(_proxAusSems===n)o.selected=true; sS.appendChild(o); });
     sS.onchange = function(){ _proxAusSems = parseInt(this.value,10); _proxAusOpen = true; renderApp(); };
-    izq.append(tit, sS); rT.appendChild(izq); barA.appendChild(rT);
+    izq.append(tit, sS);
+
+    [
+      {l:'🏖️ Vacaciones', g:function(){return _verV;}, s:function(v){_verV=v;}},
+      {l:'📅 Libres', g:function(){return _verL;}, s:function(v){_verL=v;}},
+      {l:'🚫 Bajas', g:function(){return _verB;}, s:function(v){_verB=v;}}
+    ].forEach(function(flt){
+      var lb = el('label');
+      lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;cursor:pointer;background:#fff;border:1px solid #fcd34d;padding:2px 7px;border-radius:10px';
+      var ck = el('input'); ck.type = 'checkbox'; ck.checked = flt.g();
+      ck.onchange = function(){ flt.s(this.checked); _proxAusOpen = true; renderApp(); };
+      lb.append(ck, el('span','', flt.l));
+      izq.appendChild(lb);
+    });
+
+    rT.appendChild(izq); barA.appendChild(rT);
 
     if(_proxAusOpen){
       var lst = el('div'); lst.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px dashed #fcd34d;display:flex;flex-direction:column;gap:3px;font-size:12px';
-      var sIni = semSelIdx || 0, sFin = Math.min(51, sIni + _proxAusSems - 1), items = [];
-      for(var i = sIni; i <= sFin; i++){
-        var s = pst.semanas[i];
-        pst.personal.forEach(function(p){
-          if(talleresActivos.indexOf(p.taller) === -1 && talleresActivos.indexOf(p.tallerDiario) === -1) return;
-          var e = estadoPersonaEnSemana(p, s);
-          if(e.tipo !== 'OK') items.push('<b>S'+s.num+'</b> · <b>'+p.n+'</b> ['+p.taller+']: ' + (e.detalle || e.txt));
-        });
-      }
-      if(!items.length) lst.textContent = '🟢 Sin ausencias ni bajas en las próximas ' + _proxAusSems + ' semanas para los talleres marcados.';
-      else items.forEach(function(tx){ var d=el('div'); d.innerHTML=tx; lst.appendChild(d); });
+      if(!items.length) lst.textContent = '🟢 Sin ausencias con los filtros marcados en las próximas ' + _proxAusSems + ' semanas.';
+      else items.forEach(function(it){
+        var d = el('div');
+        d.innerHTML = '<b>S' + it.sem + ' (' + it.fIni + ')</b> · <b>' + it.nom + '</b> [' + it.tal + ']: ' + it.det;
+        lst.appendChild(d);
+      });
       barA.appendChild(lst);
     }
     root.insertBefore(barA, root.children[1] || null);
