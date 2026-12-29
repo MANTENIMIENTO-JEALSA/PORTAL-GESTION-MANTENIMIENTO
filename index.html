@@ -6814,6 +6814,61 @@ document.addEventListener('click', function(e){
 
   if(_nubeLista) renderApp();
 })();
+(function(){
+  var _renderAvisoProxSem = renderTurnos;
+  renderTurnos = function(root){
+    _renderAvisoProxSem(root);
+    if(subVistaTurnos !== 'SEMANAL') return;
+
+    var semAct = pst.semanas[semSelIdx];
+    var semSig = pst.semanas[semSelIdx + 1];
+    if(!semAct || !semSig) return;
+
+    // 1. Poner insignia "🔜 Vac./Lib. próx. sem" junto al nombre en la semana actual
+    root.querySelectorAll('.fila-tec').forEach(function(fila){
+      var st = fila.querySelector('strong');
+      if(!st || st.querySelector('.badge-prox-sem')) return;
+      var nomL = normTxt(st.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/,'').replace(/\s*\[[^\]]+\]/g,'').replace(/\s*📅.*$/,''));
+      var pObj = pst.personal.find(function(x){ return normTxt(x.n) === nomL; });
+      if(!pObj) return;
+
+      var estSig = estadoPersonaEnSemana(pObj, semSig);
+      if(estSig && estSig.tipo !== 'OK' && estSig.tipo !== 'BAJA'){
+        var tagP = el('span','badge-prox-sem', ' 🔜 Próx. sem: ' + estSig.txt);
+        tagP.style.cssText = 'display:inline-block;margin-left:5px;padding:1px 6px;border-radius:8px;font-size:10px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #f59e0b';
+        tagP.title = 'Semana S' + semSig.num + ': ' + (estSig.detalle || estSig.txt);
+        st.appendChild(tagP);
+      }
+    });
+
+    // 2. Añadir también línea resumen al final del parte de WhatsApp ("⚠️ Próx. semana: ...")
+    var bWa = document.getElementById('btnWaSemanal');
+    if(bWa && !bWa.dataset.waProxOk){
+      bWa.dataset.waProxOk = '1';
+      var origWaP = bWa.onclick;
+      bWa.onclick = function(){
+        if(origWaP) origWaP();
+        setTimeout(function(){
+          if(!navigator.clipboard || !navigator.clipboard.readText) return;
+          navigator.clipboard.readText().then(function(txt){
+            if(!txt || txt.indexOf('Próxima semana') !== -1) return;
+            var avisosSig = [];
+            pst.personal.forEach(function(p){
+              if(talleresActivos.indexOf(p.taller) === -1) return;
+              var eS = estadoPersonaEnSemana(p, semSig);
+              if(eS && eS.tipo !== 'OK' && eS.tipo !== 'BAJA') avisosSig.push(p.n + ' (' + eS.txt + ')');
+            });
+            if(avisosSig.length){
+              navigator.clipboard.writeText(txt + '\n\n🔜 *Aviso próxima semana (S' + semSig.num + '):* ' + avisosSig.join(', ')).catch(function(){});
+            }
+          }).catch(function(){});
+        }, 200);
+      };
+    }
+  };
+
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
+})();
 
 </script>
 </body>
