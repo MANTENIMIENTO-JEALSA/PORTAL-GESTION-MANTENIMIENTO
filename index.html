@@ -6557,6 +6557,154 @@ document.addEventListener('click', function(e){
 
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
 })();
+(function(){
+  var _cfgBarrasT = { talleresOcultos: ['Guardia Emergencias'], tabsOcultas: [], tallerDefecto: '' };
+  var _panelCfgBarrasOpen = false;
+
+  fetch(DB_BASE + 'cfg_barras_turnos.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && typeof d === 'object'){
+        if(Array.isArray(d.talleresOcultos)) _cfgBarrasT.talleresOcultos = d.talleresOcultos;
+        if(Array.isArray(d.tabsOcultas)) _cfgBarrasT.tabsOcultas = d.tabsOcultas;
+        if(d.tallerDefecto) _cfgBarrasT.tallerDefecto = d.tallerDefecto;
+        if(_cfgBarrasT.tallerDefecto && talleresActivos.length === 1 && talleresActivos[0] === 'Cierre'){
+          talleresActivos = [_cfgBarrasT.tallerDefecto];
+        }
+        if(moduloActivo === 'TURNOS') renderApp();
+      }
+    }).catch(function(){});
+
+  function guardarCfgBarras(){
+    if(!usuarioActivo || usuarioActivo.rol !== 'ADMIN') return;
+    fetch(DB_BASE + 'cfg_barras_turnos.json', {method:'PUT', body:JSON.stringify(_cfgBarrasT)})
+      .then(function(){ msg('☁️ Configuración de botones guardada', true); });
+  }
+
+  var _renderConfigUniversal = renderTurnos;
+  renderTurnos = function(root){
+    _renderConfigUniversal(root);
+
+    // 1. Aplicar visibilidad y orden a la barra de Talleres
+    var pills = root.querySelector('.talleres-pills');
+    if(pills){
+      Array.from(pills.querySelectorAll('button')).forEach(function(btn){
+        var txt = btn.textContent.replace(/^[☑️⬜🌐]\s*/, '').trim();
+        if(txt === 'Todos') return;
+        if(_cfgBarrasT.talleresOcultos.indexOf(txt) !== -1) btn.style.display = 'none';
+      });
+    }
+
+    // 2. Aplicar visibilidad a las pestañas de Turnos
+    var tabsBar = root.querySelector('.tabs');
+    if(tabsBar){
+      Array.from(tabsBar.querySelectorAll('.tab-btn')).forEach(function(tb){
+        var nomTab = tb.textContent.split('(')[0].trim();
+        if(_cfgBarrasT.tabsOcultas.indexOf(nomTab) !== -1) tb.style.display = 'none';
+      });
+    }
+
+    // 3. Añadir botón "🎛️ Configurar Botones" en la barra superior (solo Admin)
+    var topR = root.querySelector('.box .row');
+    if(topR && usuarioActivo && usuarioActivo.rol === 'ADMIN' && !document.getElementById('btnCfgBarrasTop')){
+      var bCfgB = el('button','btn ' + (_panelCfgBarrasOpen ? 'b1' : 'b7') + ' no-p', _panelCfgBarrasOpen ? '🎛️ Cerrar Config. ▲' : '🎛️ Botones');
+      bCfgB.id = 'btnCfgBarrasTop';
+      bCfgB.onclick = function(){ _panelCfgBarrasOpen = !_panelCfgBarrasOpen; renderApp(); };
+      topR.appendChild(bCfgB);
+    }
+
+    // 4. Panel desplegable completo para mover, ocultar, borrar o elegir taller por defecto
+    if(_panelCfgBarrasOpen && usuarioActivo && usuarioActivo.rol === 'ADMIN'){
+      var pan = el('div','box no-p');
+      pan.style.cssText = 'border:2px solid #7c3aed;background:#faf5ff;margin-bottom:10px;font-size:12px';
+      pan.innerHTML = '<strong style="color:#5b21b6;font-size:13px">🎛️ CONFIGURADOR DE BOTONES Y PESTAÑAS DE TURNOS</strong>';
+
+      // A) Ordenar, ocultar o borrar botones de Talleres
+      var secT = el('div'); secT.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #c4b5fd';
+      secT.innerHTML = '<b>1. Botones de Talleres (Ordenar ◀▶, Mostrar/Ocultar 👁️ o Borrar 🗑️):</b>';
+      var listT = el('div'); listT.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+
+      TALLERES_LISTA.forEach(function(tal, idx){
+        var oculto = _cfgBarrasT.talleresOcultos.indexOf(tal) !== -1;
+        var chip = el('div');
+        chip.style.cssText = 'display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:14px;border:1px solid #cbd5e1;background:' + (oculto ? '#f1f5f9;opacity:0.65' : '#fff;font-weight:700');
+
+        if(idx > 0){
+          var bL = el('button','btn b5','◀'); bL.style.cssText = 'padding:1px 4px;font-size:9px';
+          bL.onclick = function(){ var tmp = TALLERES_LISTA[idx-1]; TALLERES_LISTA[idx-1] = tal; TALLERES_LISTA[idx] = tmp; fetch(DB_BASE+"cfg_plantilla_bodion.json",{method:'PUT',body:JSON.stringify({talleres:TALLERES_LISTA,cats:window.CATS_CUSTOM||CATS_DEF})}); renderApp(); };
+          chip.appendChild(bL);
+        }
+        if(idx < TALLERES_LISTA.length - 1){
+          var bR = el('button','btn b5','▶'); bR.style.cssText = 'padding:1px 4px;font-size:9px';
+          bR.onclick = function(){ var tmp = TALLERES_LISTA[idx+1]; TALLERES_LISTA[idx+1] = tal; TALLERES_LISTA[idx] = tmp; fetch(DB_BASE+"cfg_plantilla_bodion.json",{method:'PUT',body:JSON.stringify({talleres:TALLERES_LISTA,cats:window.CATS_CUSTOM||CATS_DEF})}); renderApp(); };
+          chip.appendChild(bR);
+        }
+
+        var bVis = el('button','btn ' + (oculto ? 'b5' : 'b2'), oculto ? '🚫 Oculto' : '👁️ Visible');
+        bVis.style.cssText = 'padding:1px 6px;font-size:10px';
+        bVis.onclick = function(){
+          if(oculto) _cfgBarrasT.talleresOcultos = _cfgBarrasT.talleresOcultos.filter(function(x){ return x !== tal; });
+          else _cfgBarrasT.talleresOcultos.push(tal);
+          guardarCfgBarras(); renderApp();
+        };
+
+        chip.append(el('span','', tal), bVis);
+        if(tal !== 'Cierre'){
+          var bDel = el('b','','×'); bDel.style.cssText = 'cursor:pointer;color:#dc2626;padding:0 3px;font-size:14px';
+          bDel.title = 'Eliminar botón definitivamente';
+          bDel.onclick = function(){
+            if(!confirm('¿Eliminar definitivamente "' + tal + '"? (Si tiene personal pasará a Cierre)')) return;
+            pst.personal.forEach(function(p){ if(p.taller === tal) p.taller = 'Cierre'; });
+            TALLERES_LISTA.splice(idx, 1);
+            fetch(DB_BASE+"cfg_plantilla_bodion.json",{method:'PUT',body:JSON.stringify({talleres:TALLERES_LISTA,cats:window.CATS_CUSTOM||CATS_DEF})});
+            guardarTurnosNube(); renderApp();
+          };
+          chip.appendChild(bDel);
+        }
+        listT.appendChild(chip);
+      });
+      secT.appendChild(listT);
+
+      // B) Mostrar u ocultar pestañas de Turnos
+      var secP = el('div'); secP.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #c4b5fd';
+      secP.innerHTML = '<b>2. Pestañas visibles en Turnos (desmarca las que no uses):</b>';
+      var listP = el('div'); listP.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-top:6px';
+      if(tabsBar){
+        Array.from(tabsBar.querySelectorAll('.tab-btn')).forEach(function(tb){
+          var nomTab = tb.textContent.split('(')[0].trim();
+          var lb = el('label'); lb.style.cssText = 'display:inline-flex;align-items:center;gap:3px;background:#fff;border:1px solid #cbd5e1;padding:3px 7px;border-radius:6px;font-weight:700;cursor:pointer';
+          var ck = el('input'); ck.type = 'checkbox'; ck.checked = (_cfgBarrasT.tabsOcultas.indexOf(nomTab) === -1);
+          ck.onchange = function(){
+            if(this.checked) _cfgBarrasT.tabsOcultas = _cfgBarrasT.tabsOcultas.filter(function(x){ return x !== nomTab; });
+            else if(_cfgBarrasT.tabsOcultas.indexOf(nomTab) === -1) _cfgBarrasT.tabsOcultas.push(nomTab);
+            guardarCfgBarras(); renderApp();
+          };
+          lb.append(ck, el('span','', nomTab)); listP.appendChild(lb);
+        });
+      }
+      secP.appendChild(listP);
+
+      // C) Taller seleccionado por defecto al entrar
+      var secD = el('div'); secD.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #c4b5fd;display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+      secD.appendChild(el('strong','','3. Taller abierto por defecto al entrar:'));
+      var sDef = el('select','inp-sm');
+      TALLERES_LISTA.forEach(function(t){
+        if(_cfgBarrasT.talleresOcultos.indexOf(t) === -1){
+          var o = new Option(t, t);
+          if((_cfgBarrasT.tallerDefecto || 'Cierre') === t) o.selected = true;
+          sDef.appendChild(o);
+        }
+      });
+      sDef.onchange = function(){ _cfgBarrasT.tallerDefecto = this.value; talleresActivos = [this.value]; guardarCfgBarras(); renderApp(); };
+      secD.appendChild(sDef);
+
+      pan.append(secT, secP, secD);
+      root.insertBefore(pan, root.children[1] || null);
+    }
+  };
+
+  if(moduloActivo === 'TURNOS') renderApp();
+})();
 
 </script>
 </body>
