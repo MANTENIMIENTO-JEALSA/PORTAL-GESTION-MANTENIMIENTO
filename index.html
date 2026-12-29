@@ -6869,6 +6869,49 @@ document.addEventListener('click', function(e){
 
   if(moduloActivo === 'TURNOS' && subVistaTurnos === 'SEMANAL') renderApp();
 })();
+(function(){
+  var _histFixRoles = abrirModalHistorial;
+  window.abrirModalHistorial = abrirModalHistorial = function(){
+    // 1. Guardar posición del cursor en el buscador antes de redibujar
+    var activeEl = document.activeElement;
+    var eraBuscador = activeEl && activeEl.tagName === 'INPUT' && (activeEl.placeholder || '').toLowerCase().indexOf('buscar') !== -1;
+    var cursorPos = eraBuscador ? (activeEl.selectionStart || activeEl.value.length) : -1;
+
+    // 2. Normalizar roles nuevos a los grupos visuales del modal sin perder su permiso real
+    var backupRols = {};
+    (listaUsuarios || []).forEach(function(u){
+      if(u.rol === 'ENCARGADO' || u.rol === 'JEFE_TALLER'){ backupRols[u.id] = u.rol; u.rol = 'RESPONSABLE'; }
+      else if(u.rol === 'ESPECIALISTA'){ backupRols[u.id] = u.rol; u.rol = 'TECNICO'; }
+    });
+
+    _histFixRoles();
+
+    // 3. Restaurar su rol granular exacto en memoria y en el desplegable
+    (listaUsuarios || []).forEach(function(u){
+      if(backupRols[u.id]) u.rol = backupRols[u.id];
+    });
+
+    var bx = document.querySelector('#modLog .box');
+    if(!bx) return;
+
+    bx.querySelectorAll('select').forEach(function(sel){
+      var cardU = sel.closest('div') && sel.closest('div').parentNode ? sel.closest('div').parentNode.parentNode : null;
+      var inps = cardU ? cardU.querySelectorAll('input') : [];
+      var nomU = inps[1] ? inps[1].value.trim() : '';
+      var uObj = listaUsuarios.find(function(x){ return x.nom.trim() === nomU; });
+      if(uObj && backupRols[uObj.id]) sel.value = backupRols[uObj.id];
+    });
+
+    // 4. Devolver el foco al buscador para seguir escribiendo sin volver a pinchar
+    if(eraBuscador){
+      var nuevoBus = Array.from(bx.querySelectorAll('input')).find(function(i){ return (i.placeholder || '').toLowerCase().indexOf('buscar') !== -1; });
+      if(nuevoBus){
+        nuevoBus.focus();
+        try { nuevoBus.setSelectionRange(cursorPos, cursorPos); } catch(e){}
+      }
+    }
+  };
+})();
 
 </script>
 </body>
