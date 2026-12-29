@@ -2261,6 +2261,55 @@ function renderApp(){
     }
   }, true);
 })();
+(function(){
+  // 1. CSS anti-desbordamiento para Semanal, Contratas y Vac/Bajas en cualquier pantalla
+  var stAntiDesborde = document.createElement('style');
+  stAntiDesborde.textContent =
+    '.fila-tec{flex-wrap:wrap!important;max-width:100%!important}' +
+    '.fila-tec strong{min-width:0!important;word-break:break-word!important}' +
+    '@media(max-width:768px){' +
+    '.fila-tec > div{max-width:100%!important;flex-wrap:wrap!important}' +
+    '.badge-info-sem,.badge-prox-sem{white-space:normal!important;display:inline-block!important;margin-top:2px!important}' +
+    '}';
+  document.head.appendChild(stAntiDesborde);
+
+  // 2. Escudo anti-doble-clic en botones de Guardar / Enviar / Crear / Aprobar
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    var txt = btn.textContent || '';
+    if(txt.indexOf('Guardar') !== -1 || txt.indexOf('Enviar') !== -1 || txt.indexOf('Crear') !== -1 || txt.indexOf('Aprobar') !== -1){
+      if(btn.dataset.lockDobleClic === '1'){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      btn.dataset.lockDobleClic = '1';
+      setTimeout(function(){ delete btn.dataset.lockDobleClic; }, 1200);
+    }
+  }, true);
+
+  // 3. Aviso claro si alguien toca un selector bloqueado por candado en Guardias Anuales
+  document.addEventListener('pointerdown', function(e){
+    var sel = e.target.closest('select');
+    if(sel && sel.disabled && subVistaTurnos === 'GUARDIAS'){
+      msg('🔒 Pulsa primero el botón rojo "Guardias Protegidas" arriba para editar');
+    }
+  }, true);
+
+  // 4. Posicionar automáticamente en la semana en curso al entrar en 2027
+  var _semAutoDetectada = false;
+  var _syncConSemActual = sincronizarTodo;
+  sincronizarTodo = function(av){
+    _syncConSemActual(av);
+    if(!_semAutoDetectada && pst && Array.isArray(pst.semanas) && pst.semanas.length === 52){
+      _semAutoDetectada = true;
+      var hoyIso = new Date().toISOString().slice(0, 10);
+      var idxHoy = pst.semanas.findIndex(function(s){ return hoyIso >= s.ini && hoyIso <= s.fin; });
+      if(idxHoy !== -1) semSelIdx = idxHoy;
+    }
+  };
+})();
 
 </script>
 </body>
