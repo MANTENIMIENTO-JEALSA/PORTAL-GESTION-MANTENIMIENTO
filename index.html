@@ -34,7 +34,9 @@ html,body{overflow-x:hidden;max-width:100vw;width:100%;font-family:'Segoe UI',sa
 .tab-btn{padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#334155;font-weight:700;font-size:12px;cursor:pointer;flex-shrink:0}
 .tab-btn.active{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(345px,1fr));gap:10px}
-.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:7px;overflow:hidden;min-width:0}
+.fila-tec select,.fila-tec button{flex-shrink:0}
+
 .fila-tec{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 7px;background:#f8fafc;border-radius:5px;font-size:12px;border-left:3px solid #cbd5e1}
 .t-badge{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:800;font-size:11px;text-align:center;min-width:26px}
 .t-M{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}.t-T{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd}
@@ -1549,24 +1551,55 @@ function renderTurnos(root){
       };
       rA.append(iN, sCatA, bA); card.appendChild(rA);
 
-      pers.forEach(function(p, idxP){
+           pers.forEach(function(p, idxP){
         var ck = getCatPersona(p), info = CATS_CUSTOM[ck] || CATS_CUSTOM['MECANICO'];
-        var f = el('div','fila-tec'); f.style.cssText = 'background:'+info.bg+';border-left:4px solid '+info.br;
-        var izq = el('div'); izq.style.cssText = 'display:flex;align-items:center;gap:4px';
-        var bU = el('button','btn b5','▲'); bU.style.cssText='padding:1px 4px;font-size:9px'; bU.disabled=(idxP===0);
-        bU.onclick = function(){ var i1=pst.personal.indexOf(p), o=pers[idxP-1], i2=pst.personal.indexOf(o); pushUndoT(); pst.personal[i1]=o; pst.personal[i2]=p; guardarTurnosNube(); renderApp(); };
-        var bD = el('button','btn b5','▼'); bD.style.cssText='padding:1px 4px;font-size:9px'; bD.disabled=(idxP===pers.length-1);
-        bD.onclick = function(){ var i1=pst.personal.indexOf(p), o=pers[idxP+1], i2=pst.personal.indexOf(o); pushUndoT(); pst.personal[i1]=o; pst.personal[i2]=p; guardarTurnosNube(); renderApp(); };
-        izq.append(bU, bD, el('strong','',info.ico+' '+p.n));
+        var f = el('div','fila-tec');
+        f.style.cssText = 'flex-direction:column;align-items:stretch;gap:5px;background:'+info.bg+';border-left:4px solid '+info.br+';overflow:hidden';
 
-        var der = el('div'); der.style.cssText = 'display:flex;gap:3px;align-items:center';
-        var sC = el('select','inp-sm'); sC.style.fontSize='10.5px'; Object.keys(CATS_CUSTOM).forEach(function(k){ var o=new Option(CATS_CUSTOM[k].lbl,k); if(k===ck)o.selected=true; sC.appendChild(o); });
-        sC.onchange = function(){ pushUndoT(); aplicarCatPersona(p,this.value); guardarTurnosNube(); renderApp(); };
-        var sM = el('select','inp-sm'); sM.style.fontSize='10.5px'; TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'&&t!=='Externos'){ var o=new Option(t,t); if(t===tal)o.selected=true; sM.appendChild(o); } });
-        sM.onchange = function(){ pushUndoT(); p.taller=this.value; guardarTurnosNube(); renderApp(); };
-        var bDel = el('button','btn b4','🗑️'); bDel.style.padding='2px 5px';
+        var topR = el('div','row');
+        var izq = el('div'); izq.style.cssText = 'display:flex;align-items:center;gap:5px;flex:1;min-width:0';
+        var bU = el('button','btn b5','▲'); bU.style.cssText='padding:2px 6px;font-size:10px;flex-shrink:0'; bU.disabled=(idxP===0);
+        bU.onclick = function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var i1 = pst.personal.findIndex(function(x){return x.id===p.id;});
+          var i2 = pst.personal.findIndex(function(x){return x.id===pers[idxP-1].id;});
+          if(i1===-1 || i2===-1) return;
+          pushUndoT();
+          var tmp = pst.personal[i1]; pst.personal[i1] = pst.personal[i2]; pst.personal[i2] = tmp;
+          _bloqueoSyncHasta = Date.now() + 15000;
+          guardarTurnosNube(); renderApp();
+        };
+        var bD = el('button','btn b5','▼'); bD.style.cssText='padding:2px 6px;font-size:10px;flex-shrink:0'; bD.disabled=(idxP===pers.length-1);
+        bD.onclick = function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          var i1 = pst.personal.findIndex(function(x){return x.id===p.id;});
+          var i2 = pst.personal.findIndex(function(x){return x.id===pers[idxP+1].id;});
+          if(i1===-1 || i2===-1) return;
+          pushUndoT();
+          var tmp = pst.personal[i1]; pst.personal[i1] = pst.personal[i2]; pst.personal[i2] = tmp;
+          _bloqueoSyncHasta = Date.now() + 15000;
+          guardarTurnosNube(); renderApp();
+        };
+        var nm = el('strong','', info.ico + ' ' + p.n);
+        nm.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        izq.append(bU, bD, nm);
+
+        var bDel = el('button','btn b4','🗑️'); bDel.style.cssText='padding:2px 6px;font-size:11px;flex-shrink:0';
         bDel.onclick = function(){ if(confirm('¿Eliminar a '+p.n+'?')){ pushUndoT(); pst.personal=pst.personal.filter(function(x){return x.id!==p.id;}); guardarTurnosNube(); renderApp(); } };
-        der.append(sC, sM, bDel); f.append(izq, der); card.appendChild(f);
+        topR.append(izq, bDel);
+
+        var botR = el('div'); botR.style.cssText = 'display:flex;gap:4px;align-items:center;width:100%';
+        var sC = el('select','inp-sm'); sC.style.cssText='font-size:11px;flex:1;min-width:0';
+        Object.keys(CATS_CUSTOM).forEach(function(k){ var o=new Option(CATS_CUSTOM[k].lbl,k); if(k===ck)o.selected=true; sC.appendChild(o); });
+        sC.onchange = function(){ pushUndoT(); aplicarCatPersona(p,this.value); guardarTurnosNube(); renderApp(); };
+
+        var sM = el('select','inp-sm'); sM.style.cssText='font-size:11px;flex:1;min-width:0';
+        TALLERES_LISTA.forEach(function(t){ if(t!=='Guardia Emergencias'&&t!=='Externos'){ var o=new Option(t,t); if(t===tal)o.selected=true; sM.appendChild(o); } });
+        sM.onchange = function(){ pushUndoT(); p.taller=this.value; guardarTurnosNube(); renderApp(); };
+
+        botR.append(sC, sM);
+        f.append(topR, botR);
+        card.appendChild(f);
       });
       gridP.appendChild(card);
     });
@@ -2192,6 +2225,41 @@ function renderApp(){
       }
     }
   };
+})();
+(function(){
+  // 1. Conservar siempre la posición exacta del scroll en cualquier vista (Plantilla, 52 Semanas, Vac/Bajas, Guardias, Contratas)
+  var _renderSinSalto = renderApp;
+  renderApp = function(){
+    var scrollYAct = window.scrollY || document.documentElement.scrollTop || 0;
+    var wrapMat = document.querySelector('#appRoot div[style*="overflow-x"]');
+    var scrollXMat = wrapMat ? wrapMat.scrollLeft : 0;
+
+    _renderSinSalto();
+
+    requestAnimationFrame(function(){
+      if(scrollYAct > 0) window.scrollTo(0, scrollYAct);
+      var nuevoWrap = document.querySelector('#appRoot div[style*="overflow-x"]');
+      if(nuevoWrap && scrollXMat > 0) nuevoWrap.scrollLeft = scrollXMat;
+    });
+  };
+
+  // 2. Acelerar pushUndoT para pulsaciones rápidas (▲▲▲, ▼▼▼, ◀◀◀, ▶▶▶) sin congelar el navegador
+  var _ultimoUndoMs = 0;
+  pushUndoT = function(){
+    if(!usuarioActivo || (_portalCongeladoAdmin && usuarioActivo.rol !== 'ADMIN')){ msg('🔒 Edición bloqueada'); throw 'locked'; }
+    var ahora = Date.now();
+    if(ahora - _ultimoUndoMs < 450) return;
+    _ultimoUndoMs = ahora;
+    undoTurnos.push(JSON.stringify(pst));
+    if(undoTurnos.length > 8) undoTurnos.shift();
+  };
+
+  // 3. Evitar que la sincronización en segundo plano interrumpa mientras pulsas botones seguidos
+  document.addEventListener('click', function(e){
+    if(e.target.closest('button, select, input')){
+      _bloqueoSyncHasta = Math.max(_bloqueoSyncHasta, Date.now() + 6000);
+    }
+  }, true);
 })();
 
 </script>
