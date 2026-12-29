@@ -6370,6 +6370,194 @@ document.addEventListener('click', function(e){
 
   if(_nubeLista) renderApp();
 })();
+(function(){
+  var _pincelMatriz = 'CICLAR', _filaResaltadaMat = '';
+
+  function moverOperarioGlobal(pObj, dir){
+    if(!window._matrizDesbloqueada){ msg('🔒 Pulsa primero el Candado para ordenar'); return; }
+    window._reiniciarAutoLockMatriz && window._reiniciarAutoLockMatriz();
+    var idxAct = pst.personal.findIndex(function(x){ return x.id === pObj.id; });
+    if(idxAct === -1) return;
+
+    var visibles = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1 && !esApoyoP(p); });
+    var posVis = visibles.findIndex(function(x){ return x.id === pObj.id; });
+    var posDest = posVis + dir;
+    if(posDest < 0 || posDest >= visibles.length) return;
+
+    var otro = visibles[posDest];
+    var idxOtro = pst.personal.findIndex(function(x){ return x.id === otro.id; });
+    pushUndoT();
+    pst.personal[idxAct] = otro;
+    pst.personal[idxOtro] = pObj;
+    guardarTurnosNube();
+    renderApp();
+  }
+
+  var _renderMatPro52 = renderTurnos;
+  renderTurnos = function(root){
+    _renderMatPro52(root);
+    if(subVistaTurnos !== 'MATRIZ') return;
+
+    var tbody = root.querySelector('table.mat-t tbody');
+    if(!tbody) return;
+
+    // 1. Reordenar filas de la tabla respetando tu orden manual de Plantilla (sin pisarlo por categoría)
+    var visOrdenado = pst.personal.filter(function(p){ return talleresActivos.indexOf(p.taller) !== -1 && !esApoyoP(p); });
+    var filasTr = Array.from(tbody.querySelectorAll('tr')).filter(function(tr){ return tr.querySelector('td.nom-fijo'); });
+
+    var mapaTr = {};
+    filasTr.forEach(function(tr){
+      var td = tr.querySelector('td.nom-fijo');
+      var nom = td ? normTxt(td.textContent.replace(/^[^a-zA-ZÀ-ÿ0-9]+/, '')) : '';
+      var pMatch = visOrdenado.find(function(x){ return normTxt(x.n) === nom; });
+      if(pMatch) mapaTr[pMatch.id] = tr;
+    });
+
+    tbody.innerHTML = '';
+    var ultTal = '';
+    visOrdenado.forEach(function(p, idxVis){
+      var tr = mapaTr[p.id];
+      if(!tr) return;
+
+      if(talleresActivos.length > 1 && (p.taller || 'Cierre') !== ultTal){
+        ultTal = p.taller || 'Cierre';
+        var trSep = document.createElement('tr');
+        var tdSep = document.createElement('td');
+        tdSep.colSpan = 53;
+        tdSep.style.cssText = 'background:#e0f2fe;color:#0369a1;font-weight:900;text-align:left;padding:4px 8px;font-size:11px';
+        tdSep.textContent = '🏭 ' + ultTal.toUpperCase();
+        trSep.appendChild(tdSep);
+        tbody.appendChild(trSep);
+      }
+
+      // Resaltado de fila si el usuario pinchó sobre este nombre
+      if(_filaResaltadaMat){
+        if(_filaResaltadaMat === p.id){
+          tr.style.outline = '2.5px solid #0284c7';
+          tr.style.opacity = '1';
+        } else {
+          tr.style.outline = 'none';
+          tr.style.opacity = '0.32';
+        }
+      }
+
+      // Botones ▲ / ▼ en la columna fija del nombre + clic para resaltar fila
+      var tdNom = tr.querySelector('td.nom-fijo');
+      if(tdNom && !tdNom.dataset.ordenOk){
+        tdNom.dataset.ordenOk = '1';
+        var txtOrig = tdNom.textContent;
+        tdNom.innerHTML = '';
+        tdNom.style.cursor = 'pointer';
+
+        var wrapN = el('div');
+        wrapN.style.cssText = 'display:flex;align-items:center;gap:4px;justify-content:space-between';
+
+        var spNom = el('span','', txtOrig);
+        spNom.style.flex = '1';
+        spNom.title = 'Clic para resaltar toda la fila de ' + p.n;
+        spNom.onclick = function(){ _filaResaltadaMat = (_filaResaltadaMat === p.id) ? '' : p.id; renderApp(); };
+        wrapN.appendChild(spNom);
+
+        if(window._matrizDesbloqueada){
+          var grpOrd = el('span','no-p');
+          grpOrd.style.cssText = 'display:inline-flex;gap:2px;flex-shrink:0';
+          var bUp = el('button','btn b5','▲'); bUp.style.cssText = 'padding:1px 4px;font-size:9px'; bUp.disabled = (idxVis === 0);
+          bUp.onclick = function(ev){ ev.stopPropagation(); moverOperarioGlobal(p, -1); };
+          var bDn = el('button','btn b5','▼'); bDn.style.cssText = 'padding:1px 4px;font-size:9px'; bDn.disabled = (idxVis === visOrdenado.length - 1);
+          bDn.onclick = function(ev){ ev.stopPropagation(); moverOperarioGlobal(p, 1); };
+          grpOrd.append(bUp, bDn);
+          wrapN.appendChild(grpOrd);
+        }
+        tdNom.appendChild(wrapN);
+      }
+      tbody.appendChild(tr);
+    });
+    // 2. Pincel Rápido de Turnos en la barra superior de 52 Semanas
+    var topM = root.querySelector('.box.row.no-p div');
+    if(topM && window._matrizDesbloqueada && !document.getElementById('selPincelMatriz')){
+      var sPin = el('select','inp-sm');
+      sPin.id = 'selPincelMatriz';
+      sPin.style.cssText = 'background:#fefce8;border:2px solid #eab308;color:#854d0e;font-weight:800';
+      [
+        ['CICLAR', '🖌️ Pincel: Rotar (1 clic)'],
+        ['M', '🖌️ Pintar: ☀️ M'],
+        ['T', '🖌️ Pintar: 🌤️ T'],
+        ['N', '🖌️ Pintar: 🌙 N'],
+        ['N (D-V)', '🖌️ Pintar: N (D-V)'],
+        ['N (L-S)', '🖌️ Pintar: N (L-S)'],
+        ['JP', '🖌️ Pintar: 🟣 JP'],
+        ['', '🖌️ Pintar: ⬜ Vacío']
+      ].forEach(function(op){
+        var o = new Option(op[1], op[0]);
+        if(_pincelMatriz === op[0]) o.selected = true;
+        sPin.appendChild(o);
+      });
+      sPin.onchange = function(){ _pincelMatriz = this.value; };
+      topM.insertBefore(sPin, topM.children[1] || null);
+    }
+
+    // 3. Aplicar Pincel Rápido al hacer clic en cualquier celda de semana
+    if(window._matrizDesbloqueada){
+      visOrdenado.forEach(function(p){
+        var tr = mapaTr[p.id];
+        if(!tr) return;
+        var tds = tr.querySelectorAll('td');
+        pst.semanas.forEach(function(s, sIdx){
+          var td = tds[sIdx + 1];
+          if(!td) return;
+          td.onclick = function(){
+            if(!window._matrizDesbloqueada){ msg('🔒 Matriz bloqueada'); return; }
+            window._reiniciarAutoLockMatriz && window._reiniciarAutoLockMatriz();
+            if(!usuarioActivo || !window.tienePermiso('matriz')){ msg('🔒 Sin permiso para editar'); return; }
+
+            var nxt = _pincelMatriz;
+            if(_pincelMatriz === 'CICLAR'){
+              var ord = ['M','T','N','N (D-V)','N (L-S)','JP',''];
+              var act = s.asig[p.id] || '';
+              nxt = ord[(ord.indexOf(act) + 1) % ord.length];
+            }
+            s.asig[p.id] = nxt;
+            td.textContent = nxt;
+            td.style.background = coloresMatriz[nxt.split(' ')[0]] || '#fff';
+
+            window._pausarSyncMatriz = Date.now() + 8000;
+            clearTimeout(window._tSaveMatrizDirecto);
+            window._tSaveMatrizDirecto = setTimeout(function(){
+              var j = JSON.stringify(pst);
+              _lastTurnosStr = j;
+              fetch(DB_BASE + "turnos2027.json", {method:'PUT', body:j})
+                .then(function(r){ if(r.ok) msg('☁️ Cambios de matriz guardados', true); });
+            }, 900);
+          };
+        });
+      });
+    }
+
+    // 4. Mejorar Exportar Excel (.xls) para que respete tu orden e incluya anotaciones y horas
+    var bEx = Array.from(root.querySelectorAll('button')).find(function(b){ return b.textContent.indexOf('Exportar Excel') !== -1; });
+    if(bEx && !bEx.dataset.exNotasOk){
+      bEx.dataset.exNotasOk = '1';
+      bEx.onclick = function(){
+        var h = '<table border="1"><tr><th>Taller</th><th>Trabajador</th>' + pst.semanas.map(function(s){ return '<th>S' + s.num + ' (' + fmtES(s.ini).slice(0,5) + ')</th>'; }).join('') + '</tr>';
+        visOrdenado.forEach(function(p){
+          h += '<tr><td>' + (p.taller || 'Cierre') + '</td><td><b>' + p.n + '</b></td>' + pst.semanas.map(function(s){
+            var e = estadoPersonaEnSemana(p, s);
+            var v = e.tipo !== 'OK' ? (e.detalle || e.txt) : (s.asig[p.id] || '');
+            var bg = e.tipo === 'BAJA' ? '#fee2e2' : (e.tipo !== 'OK' ? '#dcfce7' : (coloresMatriz[(s.asig[p.id]||'').split(' ')[0]] || '#ffffff'));
+            return '<td style="background:' + bg + '">' + v + '</td>';
+          }).join('') + '</tr>';
+        });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\uFEFF' + h + '</table>'], {type:'application/vnd.ms-excel;charset=utf-8'}));
+        a.download = 'Cuadrante_52_Semanas_Bodion_2027.xls';
+        a.click();
+      };
+    }
+  };
+
+  if(moduloActivo === 'TURNOS' && subVistaTurnos === 'MATRIZ') renderApp();
+})();
+
 </script>
 </body>
 </html>
