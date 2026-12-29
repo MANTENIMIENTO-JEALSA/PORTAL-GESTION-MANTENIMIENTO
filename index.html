@@ -2384,6 +2384,34 @@ function renderApp(){
   }, false);
 })();
 
+(function(){
+  // 1. Pulido CSS específico para pantallas de teléfono móvil (360px - 768px)
+  var stMobAudit = document.createElement('style');
+  stMobAudit.textContent = '@media(max-width:768px){' +
+    '#modLog .box{padding:8px!important;max-width:98vw!important}' +
+    '#modLog .row{gap:5px!important}' +
+    '#modLog select.inp-sm{max-width:100%!important;flex:1!important}' +
+    '.hoy-panel .row button{width:100%!important;margin-top:4px!important}' +
+    '}';
+  document.head.appendChild(stMobAudit);
+
+  // 2. Asegurar placeholder claro en edición rápida (✏️) de Vac/Bajas y aviso táctil en móvil
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    if(b.textContent === '✏️'){
+      setTimeout(function(){
+        document.querySelectorAll('.frm-ed-v input[type="text"], .frm-ed-v input:not([type])').forEach(function(inp){
+          if(!inp.placeholder) inp.placeholder = 'Motivo / Anotación...';
+        });
+      }, 30);
+    }
+    if(b.textContent.indexOf('Editar Turnos') !== -1){
+      var activo = document.body.classList.contains('mob-edit-turnos');
+      msg(activo ? '✏️ Modo edición táctil activado' : '🔒 Desplegables ocultos (modo lectura móvil)', true);
+    }
+  });
+})();
 
 </script>
 </body>
