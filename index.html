@@ -2436,6 +2436,42 @@ function renderApp(){
   stMobPills.textContent = '@media(max-width:768px){.talleres-pills .btn{min-height:36px!important;padding:6px 10px!important;font-size:12px!important}}';
   document.head.appendChild(stMobPills);
 })();
+(function(){
+  // 1. En Contratas -> Modo Diario, mostrar también el selector de turno (M/T/N/JP) junto al taller
+  var _renderContratasTurno = renderTurnos;
+  renderTurnos = function(root){
+    _renderContratasTurno(root);
+    if(subVistaTurnos !== 'CONTRATAS' || _modoActivoC !== 'DIARIO') return;
+
+    var semAct = pst.semanas[semSelIdx] || pst.semanas[0];
+    if(!semAct) return;
+
+    root.querySelectorAll('.grid .card .fila-tec').forEach(function(fila){
+      var st = fila.querySelector('strong');
+      var selDest = fila.querySelector('select');
+      if(!st || !selDest || selDest.value === 'NO_VA' || fila.querySelector('.sel-tur-ext-d')) return;
+
+      var nom = normTxt(st.textContent);
+      var pObj = pst.personal.find(function(x){ return esExtP(x) && normTxt(x.n) === nom; });
+      if(!pObj) return;
+
+      var sTur = el('select','inp-sm sel-tur-ext-d');
+      sTur.style.cssText = 'background:#dbeafe;color:#1e40af;font-weight:800';
+      ['M','T','N','N (D-V)','N (L-S)','JP'].forEach(function(tc){
+        var o = new Option('Turno ' + tc, tc);
+        if((semAct.asig[pObj.id] || 'M') === tc) o.selected = true;
+        sTur.appendChild(o);
+      });
+      sTur.onchange = function(){
+        pushUndoT();
+        semAct.asig[pObj.id] = this.value;
+        guardarTurnosNube();
+        renderApp();
+      };
+      fila.insertBefore(sTur, fila.lastElementChild);
+    });
+  };
+})();
 
 </script>
 </body>
