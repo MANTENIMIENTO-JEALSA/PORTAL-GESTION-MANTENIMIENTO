@@ -2412,6 +2412,30 @@ function renderApp(){
     }
   });
 })();
+(function(){
+  // 1. Seleccionar automáticamente al usuario conectado en "Ficha 12 Meses" y en "52 Semanas (móvil)"
+  var _usrAutoSelOk = false;
+  var _appConAutoUsr = renderApp;
+  renderApp = function(){
+    if(!_usrAutoSelOk && usuarioActivo && _nubeLista && Array.isArray(pst.personal)){
+      var pYo = pst.personal.find(function(x){ return (usuarioActivo.pid && x.id === usuarioActivo.pid) || normTxt(x.n) === normTxt(usuarioActivo.nom); });
+      if(pYo){
+        _usrAutoSelOk = true;
+        tecAnualSel = pYo.id;
+        _tecMatMobSel = pYo.id;
+        if(pYo.taller && pYo.taller !== 'Externos' && pYo.taller !== 'Guardia Emergencias' && !_cfgBarrasT.tallerDefecto){
+          talleresActivos = [pYo.taller];
+        }
+      }
+    }
+    _appConAutoUsr();
+  };
+
+  // 2. Botones de talleres más cómodos para el pulgar en móvil (min-height 36px)
+  var stMobPills = document.createElement('style');
+  stMobPills.textContent = '@media(max-width:768px){.talleres-pills .btn{min-height:36px!important;padding:6px 10px!important;font-size:12px!important}}';
+  document.head.appendChild(stMobPills);
+})();
 
 </script>
 </body>
