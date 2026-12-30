@@ -1620,8 +1620,21 @@ if(esMatchG) r.style.cssText += ';background:#fef08a;border:2px solid #eab308;bo
           _bloqueoSyncHasta = Date.now() + 15000;
           guardarTurnosNube(); renderApp();
         };
-        var nm = el('strong','', info.ico + ' ' + p.n);
-        nm.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+               var nm = el('strong','', info.ico + ' ' + p.n + ' ✏️');
+        nm.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer';
+        nm.title = 'Clic para cambiar el nombre';
+        nm.onclick = function(){
+          var viejo = p.n, nuevo = prompt('Editar nombre del trabajador:', viejo);
+          if(!nuevo || !nuevo.trim() || nuevo.trim() === viejo) return;
+          nuevo = nuevo.trim();
+          pushUndoT();
+          p.n = nuevo;
+          pst.semanas.forEach(function(s){ if(s.guardia===viejo) s.guardia=nuevo; if(s.guardiaEscuris===viejo) s.guardiaEscuris=nuevo; });
+          ['bodion','escuris','mixtos'].forEach(function(k){ var ix=_cfgG[k].indexOf(viejo); if(ix!==-1) _cfgG[k][ix]=nuevo; });
+          var uVinc = listaUsuarios.find(function(u){ return (u.pid && u.pid===p.id) || normTxt(u.nom)===normTxt(viejo); });
+          if(uVinc){ uVinc.nom = nuevo; saveUsuarios(); }
+          guardarTurnosNube(); renderApp(); msg('✅ Nombre actualizado', true);
+        };
         izq.append(bU, bD, nm);
 
         var bDel = el('button','btn b4','🗑️'); bDel.style.cssText='padding:2px 6px;font-size:11px;flex-shrink:0';
