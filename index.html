@@ -1483,13 +1483,18 @@ if(esMatchG) r.style.cssText += ';background:#fef08a;border:2px solid #eab308;bo
         var i1 = el('input','inp-sm'); i1.type='date'; i1.value='2027-07-05'; var i2 = el('input','inp-sm'); i2.type='date'; i2.value='2027-07-05';
         var sMot = el('select','inp-sm'); MOTIVOS_AUS.forEach(function(m){ sMot.appendChild(new Option(m.lbl,m.id)); });
         var sMod = el('select','inp-sm'); sMod.append(new Option('Días completos','DIAS'), new Option('Por horas','HORAS'));
-        var iH1 = el('input','inp-sm'); iH1.type='time'; iH1.value='10:00'; var iH2 = el('input','inp-sm'); iH2.type='time'; iH2.value='12:00';
+               var wHrsV = el('div'); wHrsV.style.cssText = 'display:none;gap:5px;align-items:center';
+        var iH1 = el('input','inp-sm'); iH1.type='time'; iH1.value='10:00'; iH1.style.flex='1';
+        var iH2 = el('input','inp-sm'); iH2.type='time'; iH2.value='12:00'; iH2.style.flex='1';
+        wHrsV.append(el('span','','De:'), iH1, el('span','','a:'), iH2);
+        sMod.onchange = function(){ wHrsV.style.display = (this.value === 'HORAS') ? 'flex' : 'none'; };
         var iNot = el('input','inp-sm'); iNot.placeholder = abTipo==='B'?'Motivo baja...':'Anotación / Detalle...';
         var bSv = el('button','btn b2','💾 Guardar');
         bSv.onclick = function(){
           if(abTipo === 'B'){ pushUndoT(); p.bajas.push({id:'b'+Date.now(), motivo:iNot.value.trim()||'Baja', ini:i1.value, fin:i2.value}); window._cardFormOpen[p.id]=''; guardarTurnosNube(); renderApp(); return; }
           var mObj = MOTIVOS_AUS.find(function(x){return x.id===sMot.value;}) || MOTIVOS_AUS[0];
           var esH = (sMod.value==='HORAS'), hrs = esH ? calcHorasDeTramo(iH1.value,iH2.value) : 0;
+          if(esH && hrs<=0) return msg('La hora de fin debe ser mayor que la de inicio');
           var d = esH ? 0 : contarDiasLaborables(i1.value, i2.value);
           if(!esH && d<=0) return msg('Revisa fechas');
           var motC = mObj.lbl.replace(/^[^a-zA-ZÀ-ÿ]+/,'').split('(')[0].trim();
@@ -1497,7 +1502,7 @@ if(esMatchG) r.style.cssText += ';background:#fef08a;border:2px solid #eab308;bo
           pushUndoT(); pst.ausencias.push({id:'au'+Date.now(), pid:p.id, tipo:abTipo, ini:i1.value, fin:i2.value, dias:d, horas:hrs, hIni:esH?iH1.value:'', hFin:esH?iH2.value:'', nota:nFin, noResta:!mObj.resta});
           window._cardFormOpen[p.id]=''; guardarTurnosNube(); renderApp();
         };
-        fBox.append(i1, i2); if(abTipo!=='B') fBox.append(sMot, sMod, iH1, iH2); fBox.append(iNot, bSv); card.appendChild(fBox);
+        fBox.append(i1, i2); if(abTipo!=='B') fBox.append(sMot, sMod, wHrsV); fBox.append(iNot, bSv); card.appendChild(fBox);
       }
 
       [{tit:'🏖️ Vacaciones',list:pst.ausencias.filter(function(a){return a.pid===p.id&&a.tipo==='V';}),isB:false},
